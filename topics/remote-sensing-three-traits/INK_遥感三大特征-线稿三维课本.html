@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一颗卫星的三副眼镜 · 遥感影像三大特征三维线稿课本</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='24' y='24' width='16' height='16' fill='%23fbf6ea' stroke='%231c2433' stroke-width='3'/%3E%3Crect x='2' y='26' width='20' height='12' fill='%23f3d79a' stroke='%231c2433' stroke-width='2.5'/%3E%3Crect x='42' y='26' width='20' height='12' fill='%23f3d79a' stroke='%231c2433' stroke-width='2.5'/%3E%3Cline x1='32' y1='10' x2='32' y2='24' stroke='%23c8961e' stroke-width='3'/%3E%3Ccircle cx='32' cy='8' r='3.5' fill='%23c8961e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#fbf6ea; --paper2:#f6efdd; --desk:#ddd2ba; --edge:#cfc4ae;
+  --ink:#1c2433; --ink2:#4a5161; --ink3:#7c7566;
+  --gold:#c8961e; --gold-l:#f3d79a;
+  --red:#9a3b2a; --blue:#2a5d8f; --green:#2f7d55;
+  --serif:"Source Serif 4",Georgia,"Songti SC",serif;
+  --hand:"Caveat Variable","Segoe Print","KaiTi",cursive;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 50% -10%,#efe6d2 0%,var(--desk) 60%,#cfc3a8 100%);
+  color:var(--ink); font-family:var(--serif); font-size:16px; line-height:1.72;
+  padding:22px 16px 96px; -webkit-font-smoothing:antialiased;
+}
+.book{max-width:1340px;margin:0 auto;}
+.spread{
+  display:grid;grid-template-columns:1fr 1fr;
+  background:var(--paper);
+  box-shadow:0 18px 46px rgba(40,30,12,.26), 0 2px 0 rgba(255,255,255,.5) inset;
+  border-radius:3px; overflow:hidden; position:relative;
+  margin-bottom:26px;
+}
+.page{padding:26px 30px 30px;min-height:660px;position:relative;}
+.page.left{border-right:1px dashed var(--edge);background:
+  linear-gradient(90deg,rgba(0,0,0,.022),rgba(0,0,0,0) 60px),
+  linear-gradient(270deg,rgba(0,0,0,.030),rgba(0,0,0,0) 40px),var(--paper);}
+.page.right{background:
+  linear-gradient(180deg,rgba(255,255,255,.5),rgba(0,0,0,.012) 40%,rgba(0,0,0,.03)),
+  var(--paper2);}
+.pageno{position:absolute;bottom:12px;font-size:11px;color:var(--ink3);letter-spacing:.14em;}
+.page.left .pageno{right:18px;} .page.right .pageno{left:18px;}
+
+/* —— 标题 —— */
+h1.booktitle{font-size:44px;line-height:1.14;margin:8px 0 6px;letter-spacing:.02em;}
+h1.booktitle small{display:block;font-size:16px;color:var(--ink2);letter-spacing:.3em;font-weight:400;margin-top:10px;}
+h2.chapter{font-size:25px;margin:0 0 4px;letter-spacing:.02em;}
+.kicker{font-family:var(--hand);font-size:21px;color:var(--red);margin:0 0 2px;letter-spacing:.02em;}
+.rule{height:1px;background:repeating-linear-gradient(90deg,var(--ink) 0 12px,transparent 12px 20px);opacity:.35;margin:16px 0 18px;}
+p{margin:0 0 12px;}
+.lead{font-size:17.5px;}
+.hand{font-family:var(--hand);font-size:20px;color:var(--ink2);}
+.tiny{font-size:12.5px;color:var(--ink3);line-height:1.6;}
+
+/* —— 舞台 —— */
+.stage{
+  position:relative;width:100%;aspect-ratio:1.20/1;
+  background:linear-gradient(175deg,#fffdf6,var(--paper2));
+  border:1px solid var(--edge);border-radius:4px;overflow:hidden;
+  box-shadow:0 3px 10px rgba(60,45,20,.10) inset;
+}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab;}
+.stage canvas.dragging{cursor:grabbing;}
+.stagetag{
+  position:absolute;left:10px;top:8px;font-family:var(--hand);font-size:17px;
+  color:var(--ink2);background:rgba(251,246,234,.8);padding:1px 8px;border-radius:3px;pointer-events:none;
+}
+.stagehint{
+  position:absolute;right:10px;bottom:8px;font-size:11.5px;color:var(--ink3);
+  background:rgba(251,246,234,.78);padding:1px 7px;border-radius:3px;pointer-events:none;
+}
+
+/* —— 按钮 —— */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;}
+.btn{
+  font-family:var(--serif);font-size:14.5px;color:var(--ink);
+  background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;
+  padding:6px 13px;cursor:pointer;transition:transform .12s,background .15s,color .15s;
+  box-shadow:2px 2px 0 rgba(28,36,51,.16);
+}
+.btn:hover{background:#fff;}
+.btn:active{transform:translate(2px,2px);box-shadow:0 0 0 rgba(0,0,0,0);}
+.btn.on{background:var(--ink);color:var(--paper);}
+.btn.gold{border-color:var(--gold);color:#8a5f08;}
+.btn.gold.on{background:var(--gold);color:#fff;}
+.btn:disabled{opacity:.42;cursor:not-allowed;}
+.btn.big{font-size:16px;padding:9px 18px;}
+
+/* —— 讲解卡 —— */
+.capcard{
+  background:var(--paper);border:1px solid var(--edge);border-left:4px solid var(--red);
+  border-radius:3px;padding:12px 15px;margin:14px 0;min-height:92px;
+  box-shadow:0 2px 7px rgba(60,45,20,.07);
+}
+.capcard b{color:var(--red);}
+
+/* —— 读数表 —— */
+table.readout{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px;}
+table.readout th,table.readout td{border-bottom:1px solid var(--edge);padding:5px 6px;text-align:right;}
+table.readout th{color:var(--ink3);font-weight:600;font-size:12px;letter-spacing:.05em;}
+table.readout th:first-child,table.readout td:first-child{text-align:left;}
+table.readout td.zero{color:var(--green);font-weight:700;}
+table.readout td.bad{color:var(--red);}
+table.readout tr.selrow td{background:rgba(200,150,30,.10);}
+
+/* —— 预测题 —— */
+.q{margin:0 0 16px;}
+.q .qt{font-weight:600;font-size:15.5px;margin-bottom:5px;}
+.q .opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+.opt{
+  font-size:14px;border:1.4px solid var(--edge);background:var(--paper);
+  padding:3px 11px;border-radius:2px;cursor:pointer;transition:.15s;
+}
+.opt:hover{border-color:var(--ink2);}
+.opt.sel{border-color:var(--ink);background:#fff;font-weight:600;}
+.opt.right{border-color:var(--green);background:rgba(47,125,85,.10);color:var(--green);font-weight:700;}
+.opt.wrong{border-color:var(--red);background:rgba(154,59,42,.09);color:var(--red);}
+.q .verdict{font-size:13.5px;color:var(--ink2);min-height:20px;}
+.q .verdict.ok{color:var(--green);font-weight:600;}
+.q .verdict.no{color:var(--red);font-weight:600;}
+/* 翻盖 */
+.flap{perspective:1100px;margin-top:6px;}
+.flapinner{position:relative;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.4,.1,.2,1);}
+.flap.open .flapinner{transform:rotateX(178deg);}
+.flapface{
+  backface-visibility:hidden;background:var(--paper2);
+  border:1px solid var(--edge);border-radius:3px;padding:10px 13px;font-size:13.5px;
+  line-height:1.65;box-shadow:0 2px 6px rgba(60,45,20,.08);
+}
+.flapface.back{
+  transform:rotateX(180deg);background:#fffdf6;border-color:var(--gold);
+}
+.flapface .lid{
+  display:inline-block;font-family:var(--hand);font-size:17px;color:var(--red);
+  border-bottom:1.5px dashed var(--red);padding-bottom:1px;
+}
+
+/* —— 印章 —— */
+.stamp{
+  width:112px;height:112px;border:3.5px double var(--red);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  color:var(--red);font-weight:700;font-size:15px;line-height:1.28;
+  transform:rotate(-13deg) scale(1.9);opacity:0;pointer-events:none;
+  transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .3s;
+  background:rgba(154,59,42,.04);
+}
+.stamp.on{transform:rotate(-13deg) scale(1);opacity:.92;}
+.stampwrap{height:126px;display:flex;align-items:center;justify-content:flex-start;margin-top:6px;}
+
+/* —— 滑块 —— */
+input[type=range]{width:100%;accent-color:var(--red);}
+.sliderrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px;}
+.sliderrow .lab{font-size:13px;color:var(--ink2);min-width:80px;}
+.sliderrow .val{font-family:var(--hand);font-size:22px;color:var(--red);min-width:56px;text-align:right;}
+
+/* —— 目录 —— */
+.toc{margin-top:18px;}
+.tocitem{display:flex;gap:14px;padding:11px 0;border-bottom:1px dashed var(--edge);}
+.tocitem .n{font-family:var(--hand);font-size:25px;color:var(--red);min-width:34px;}
+.tocitem .t{font-size:17px;font-weight:600;}
+.tocitem .d{font-size:13.5px;color:var(--ink2);}
+
+/* —— 导航 —— */
+.navbar{display:flex;justify-content:space-between;align-items:center;margin:0 auto 16px;max-width:1340px;gap:12px;}
+.navbar .mid{font-size:13px;color:var(--ink3);letter-spacing:.1em;}
+.navbtn{
+  font-family:var(--serif);font-size:15px;padding:7px 16px;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--paper);border-radius:3px;color:var(--ink);
+  box-shadow:2px 2px 0 rgba(28,36,51,.16);
+}
+.navbtn:active{transform:translate(2px,2px);box-shadow:none;}
+.navbtn[disabled]{opacity:.35;cursor:not-allowed;}
+.spread{display:none;} .spread.on{display:grid;}
+
+.footnote{font-size:12.5px;color:var(--ink3);line-height:1.66;}
+.footnote a{color:var(--blue);}
+h3.sub{font-size:17px;margin:16px 0 6px;color:var(--ink);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* —— 底部字幕轨（页面底部的解说字幕） —— */
+.subbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:linear-gradient(180deg,rgba(251,246,234,.97),rgba(243,235,218,.99));
+  border-top:1.6px solid var(--ink);
+  box-shadow:0 -8px 26px rgba(40,30,12,.20);
+}
+/* 关闭字幕：只收起文字与圆点，保留控制条（否则连开关都点不到） */
+.subbar.off .subtext,.subbar.off .subdots{display:none;}
+.subbar.off .subwrap{justify-content:flex-end;}
+.subbar.off{border-top-color:var(--edge);box-shadow:0 -3px 12px rgba(40,30,12,.10);}
+.subwrap{max-width:1340px;margin:0 auto;padding:8px 16px 9px;display:flex;gap:14px;align-items:flex-start;}
+.subdots{display:flex;gap:5px;flex:0 0 auto;}
+.subdot{
+  width:25px;height:25px;border-radius:50%;border:1.4px solid var(--ink3);
+  background:transparent;color:var(--ink3);font-family:var(--serif);font-size:11.5px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.16s;
+}
+.subdot:hover{border-color:var(--ink);color:var(--ink);}
+.subdot.done{border-color:var(--ink2);color:var(--ink2);}
+.subdot.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700;}
+.subtext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--ink);}
+.subline{display:block;}
+.subtext b{color:var(--red);}
+.subtext .subnum{display:block;font-family:var(--hand);font-size:15.5px;color:var(--gold);
+  margin-top:2px;padding-left:0;border-left:none;letter-spacing:.01em;}
+.subctl{display:flex;gap:6px;flex:0 0 auto;align-self:center;}
+.subbtn{
+  font-family:var(--serif);font-size:12.5px;padding:4px 10px;cursor:pointer;
+  border:1.2px solid var(--ink3);background:var(--paper);border-radius:3px;color:var(--ink2);
+}
+.subbtn:hover{border-color:var(--ink);color:var(--ink);}
+.subbtn:active{transform:translate(1px,1px);}
+.subbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.subbar.off+.book{margin-bottom:0;}
+
+/* —— 打印（单网页可直印成讲义） —— */
+@media print{
+  body{background:#fff;padding:0;}
+  .navbar,.subbar{display:none !important;}
+  .spread{display:grid !important;break-after:page;box-shadow:none;border-radius:0;
+    max-width:none;margin:0;}
+  .spread:last-of-type{break-after:auto;}
+  .page{min-height:auto;}
+  .btn,.subbtn{display:none;}
+  .flap .flapface.back{transform:none;}
+}
+@media(max-width:980px){
+  .spread{grid-template-columns:1fr;}
+  .page.left{border-right:none;border-bottom:1px dashed var(--edge);}
+  h1.booktitle{font-size:32px;}
+  .subwrap{flex-wrap:wrap;gap:8px;}
+  .subtext{flex-basis:100%;order:3;font-size:15px;}
+  .subctl{margin-left:auto;}
+}
+</style>
+</head>
+<body>
+<div class="navbar">
+  <button class="navbtn" id="btnPrev">← 上一页</button>
+  <span class="mid" id="navMid">封面 · 目录</span>
+  <button class="navbtn" id="btnNext">下一页 →</button>
+</div>
+<div class="book" id="book">
+
+<!-- ============ 封面 · 目录 ============ -->
+<section class="spread on" id="spCover">
+  <div class="page left">
+    <p class="kicker">Three-Dimensional Ink Book · Remote Sensing</p>
+    <h1 class="booktitle">一颗卫星的三副眼镜<small>遥感影像三大特征 · 三维线稿课本</small></h1>
+    <div class="rule"></div>
+    <p class="lead">一张遥感影像不只是"照片"。卫星给每一寸土地留了<b>三种指纹</b>：
+      <b>几何</b>（在哪、多大）、<b>光谱</b>（是什么）、<b>时间</b>（怎么变）。</p>
+    <p class="tiny">这本书用<b>真三维</b>的场景把三种指纹摊开给你看：卫星、像元网格、光谱曲线、
+      物候曲线全都在同一个空间里。每一根线都有空间坐标，每一个读数都能验算。</p>
+
+    <div class="toc">
+      <div class="tocitem"><span class="n">Ⅰ</span><span><span class="t">先辨指纹</span><br>
+        <span class="d">三道可判定的题：反射峰在哪、小路谁能看清、麦田靠什么现形。翻盖前先猜。</span></span></div>
+      <div class="tocitem"><span class="n">Ⅱ</span><span><span class="t">三特征演示</span><br>
+        <span class="d">五步三维演示：一次成像 → 几何特征 → 光谱特征 → 时间特征 → 三指合诊。</span></span></div>
+      <div class="tocitem"><span class="n">Ⅲ</span><span><span class="t">麦田规则挑战</span><br>
+        <span class="d">拖动三条物候阈值，把冬小麦从森林、裸地、绿肥里唯一锁定，拿到印章。</span></span></div>
+      <div class="tocitem"><span class="n">Ⅳ</span><span><span class="t">后记</span><br>
+        <span class="d">三条结论、一个术语表，以及这套三维引擎是怎么搭起来的。</span></span></div>
+    </div>
+    <p class="tiny" style="margin-top:18px">建议：先在观察页写下你的猜测，再看演示。
+      <b>猜错比不看更有价值</b>——错在哪，才是这一课的教具。</p>
+    <div class="pageno">Ⅰ</div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageCover">
+      <span class="stagetag">预告 · 卫星正在成像</span>
+      <span class="stagehint">拖动可旋转</span>
+    </div>
+    <p class="tiny" style="margin-top:10px">右页不是示意图：卫星视场光锥、像元网格、三个 NDVI 读数
+      都在三维空间里算过。那三个彩色像元分别暗示了<b>植被、水体、裸土</b>的光谱差异。</p>
+    <div class="pageno">Ⅱ</div>
+  </div>
+</section>
+
+<!-- ============ 观察页 ============ -->
+<section class="spread" id="spWatch">
+  <div class="page left">
+    <p class="kicker">Ⅰ · 先辨指纹</p>
+    <h2 class="chapter">三道题，先猜一把</h2>
+    <div class="rule"></div>
+    <p class="tiny">下面三题<b>不要先看书</b>。每题翻盖后有原理，答错比不看更有价值。</p>
+
+    <div class="q" data-q="1" data-ans="1">
+      <div class="qt">① 健康植被的反射率曲线，在哪形成<b>反射峰</b>？</div>
+      <div class="opts">
+        <span class="opt">红光 0.66 μm</span><span class="opt">近红外 0.83 μm</span><span class="opt">绿光 0.55 μm</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface"><span class="lid">翻盖看答案</span><br>
+          <span class="tiny">提示：叶绿素"吃什么颜色的光"？叶片内部海绵状叶肉结构对哪种波段近乎"透明"？</span></div>
+        <div class="flapface back"><b>答案：近红外 0.83 μm。</b><br>
+          <span class="tiny">叶绿素在红光 0.66 μm 有强烈吸收（ρ 仅 <b>0.04</b>）——那是它的"食物"；
+          而叶片内部海绵状叶肉结构在近红外反复散射，反射率冲到 <b>0.54</b>。
+          这一谷一峰就是植被的"光谱签名"，也是 NDVI 公式的物理来源。</span></div>
+      </div></div>
+    </div>
+
+    <div class="q" data-q="2" data-ans="1">
+      <div class="qt">② 一条 <b>3 m 宽</b>的田间小路，哪幅影像能分清？</div>
+      <div class="opts">
+        <span class="opt">Landsat 30 m</span><span class="opt">高分 1 m</span><span class="opt">两幅都一样</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface"><span class="lid">翻盖看答案</span><br>
+          <span class="tiny">提示：小路宽是一个像元的百分之几？10% 的信号混进一个像元，还认得出吗？</span></div>
+        <div class="flapface back"><b>答案：高分 1 m。</b><br>
+          <span class="tiny">30 m 影像里小路只占像元的 <b>10%</b>——它与农田混成一个"混合像元"，信号被稀释；
+          10 m 影像里占 <b>30%</b>，开始露头；1 m 影像里小路横跨 <b>3 个像元</b>，边缘清晰。
+          <b>空间分辨率决定"最小可分细节"</b>——这是几何特征的第一问。</span></div>
+      </div></div>
+    </div>
+
+    <div class="q" data-q="3" data-ans="0">
+      <div class="qt">③ 冬小麦和常绿森林<b>夏天都是绿色</b>，靠什么区分？</div>
+      <div class="opts">
+        <span class="opt">时序物候曲线</span><span class="opt">单景光谱</span><span class="opt">影像文件大小</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface"><span class="lid">翻盖看答案</span><br>
+          <span class="tiny">提示：6 月底麦田里发生了什么？森林里发生了什么？</span></div>
+        <div class="flapface back"><b>答案：时序物候曲线。</b><br>
+          <span class="tiny">6 月底冬小麦收割，NDVI 从 0.45 <b>跳水到 0.10</b>（骤降 0.67）；
+          常绿森林全年维持 0.7~0.9 不落。<b>单景光谱会骗人，时间曲线不会</b>——
+          这正是"时间特征"的威力，也是挑战页三条规则的来源。</span></div>
+      </div></div>
+    </div>
+    <div class="pageno">Ⅲ</div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageWatch">
+      <span class="stagetag">预览 · 三个像元，三种 NDVI</span>
+      <span class="stagehint">拖动旋转 · 滚轮缩放</span>
+    </div>
+    <p class="tiny" style="margin-top:10px">
+      地面上三个彩色像元的 NDVI 读数：<b>+0.86</b>（植被）、<b>−0.34</b>（水体）、<b>+0.12</b>（裸土）。
+      卫星的金色视场光锥罩着整幅 480 m 研究区。</p>
+    <div class="pageno">Ⅳ</div>
+  </div>
+</section>
+
+<!-- ============ 演示页 ============ -->
+<section class="spread" id="spDemo">
+  <div class="page left">
+    <p class="kicker">Ⅱ · 三特征演示</p>
+    <h2 class="chapter">五步，三维实况</h2>
+    <div class="rule"></div>
+    <div class="btnrow">
+      <button class="btn gold" id="btnPlay">▶ 自动演示</button>
+      <button class="btn step" data-step="1">① 一次成像</button>
+      <button class="btn step" data-step="2">② 几何特征</button>
+      <button class="btn step" data-step="3">③ 光谱特征</button>
+      <button class="btn step" data-step="4">④ 时间特征</button>
+      <button class="btn step" data-step="5">⑤ 三指合诊</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="btnGsd30">GSD 30 m</button>
+      <button class="btn" id="btnGsd10">GSD 10 m</button>
+      <button class="btn" id="btnGsd1">GSD 1 m</button>
+    </div>
+    <div class="capcard" id="demoCap">点上面的①~⑤逐步看，或按「▶ 自动演示」从头跑一遍。</div>
+
+    <h3 class="sub">实时读数</h3>
+    <table class="readout" id="roTable">
+      <thead id="roHead"><tr><th>加载中</th></tr></thead>
+      <tbody id="roBody"></tbody>
+    </table>
+    <p class="tiny" style="margin-top:8px">绿 = 守住了，红 = 被牺牲或不足。所有读数由页面内核实时算出。</p>
+    <div class="pageno">Ⅴ</div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageDemo">
+      <span class="stagetag" id="demoTag">① 一次成像</span>
+      <span class="stagehint">拖动旋转 · 滚轮缩放</span>
+    </div>
+    <p class="tiny" style="margin-top:10px" id="demoNote">
+      三维场景由一套自研的软件渲染器绘制（<b>不用 WebGL</b>）：真三维坐标、透视投影、
+      画家算法遮挡、收锋墨迹。<b>因此在任何浏览器里都能跑起来</b>。</p>
+    <div class="pageno">Ⅵ</div>
+  </div>
+</section>
+
+<!-- ============ 挑战页 ============ -->
+<section class="spread" id="spPlay">
+  <div class="page left">
+    <p class="kicker">Ⅲ · 麦田规则挑战</p>
+    <h2 class="chapter">把冬小麦锁定出来</h2>
+    <div class="rule"></div>
+    <p class="lead">四块地各自带三个读数：<b>峰值</b>（NDVI_max）、<b>中期</b>（median）、<b>骤降</b>（max−min）。
+      你的任务：调三条阈值 <b>t1 / t2 / t3</b>，让<b>冬小麦田全过、其余三块各败一条</b>。</p>
+
+    <div class="sliderrow">
+      <span class="lab">t1 峰值下限</span>
+      <input type="range" id="t1Slider" min="0" max="0.95" step="0.01" value="0.95">
+      <span class="val" id="t1Val">0.95</span>
+    </div>
+    <div class="sliderrow">
+      <span class="lab">t2 中期上限</span>
+      <input type="range" id="t2Slider" min="0" max="0.95" step="0.01" value="0.20">
+      <span class="val" id="t2Val">0.20</span>
+    </div>
+    <div class="sliderrow">
+      <span class="lab">t3 骤降下限</span>
+      <input type="range" id="t3Slider" min="0" max="0.95" step="0.01" value="0.95">
+      <span class="val" id="t3Val">0.95</span>
+    </div>
+
+    <table class="readout" id="chTable">
+      <thead><tr><th>地块</th><th>峰值</th><th>中期</th><th>骤降</th><th>判定</th></tr></thead>
+      <tbody id="chBody"></tbody>
+    </table>
+
+    <div class="btnrow"><button class="btn big gold" id="btnJudge">判定</button>
+      <button class="btn" id="btnResetCh">归零</button></div>
+    <div class="verdict" id="chVerdict" style="margin-top:8px"></div>
+    <div class="stampwrap"><div class="stamp" id="stamp">制图员认证<br>物候规则</div></div>
+    <p class="tiny" id="chHint">提示：森林中期常绿、裸地峰值过低、绿肥没有收割骤降——每块地只留一条"活路"。</p>
+    <div class="pageno">Ⅶ</div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stagePlay">
+      <span class="stagetag">挑战 · 三条阈值，四块地</span>
+      <span class="stagehint">拖动左页滑块，右页实时判定</span>
+    </div>
+    <p class="tiny" style="margin-top:10px">金色粗框 = 通过全部规则；红虚框 = 被某条规则排除（框上写明败因）。
+      规则与知识库《冬小麦提取案例》一致：mask1 峰值过滤非植被、mask2 中期过滤森林、mask3 骤降过滤越冬绿被。</p>
+    <div class="pageno">Ⅷ</div>
+  </div>
+</section>
+
+<!-- ============ 后记 ============ -->
+<section class="spread" id="spBack">
+  <div class="page left">
+    <p class="kicker">Ⅳ · 后记</p>
+    <h2 class="chapter">三句结论</h2>
+    <div class="rule"></div>
+    <p class="lead">① 几何特征是<b>像元的空间骨架</b>：GSD 决定最小可分细节（30 m 下 3 m 小路只是 10% 的混合信号），
+      定位精度决定坐标可信度（无控 17.33 m → 有控 0.77 m）。</p>
+    <p class="lead">② 光谱特征是<b>地物的颜色指纹</b>：叶绿素红光吸收谷（ρ=0.04）与叶肉近红外反射峰（ρ=0.54）
+      铸成 NDVI——植被 +0.86、水体 −0.34、裸土 +0.12，一个数认一种地物。</p>
+    <p class="lead">③ 时间特征是<b>地物的节律签名</b>：16 天重访采样物候曲线，峰值 0.79 与骤降 0.67 是麦田独有的组合。
+      <b>单景光谱会骗人，时序不会</b>。</p>
+    <h3 class="sub">这个三维场景是怎么成立的</h3>
+    <p class="tiny">没有用 WebGL，也没有用 three.js。整套引擎是一千行以内的 Canvas 2D 软件三维：
+      三维向量与透视投影、轨道相机、画家算法深度排序、收锋墨迹描边、纸面排线阴影。
+      它必须这样写：这套教材要交付到<b>任何一台没有硬件加速的机器</b>上也能打开，包括教室里的旧一体机。</p>
+    <div class="pageno">Ⅸ</div>
+  </div>
+  <div class="page right">
+    <h3 class="sub">术语表</h3>
+    <p class="tiny"><b>GSD（地面采样距离）</b>：一个像元代表的地面边长，Landsat 30 m / Sentinel-2 10 m / 快鸟 0.61 m。<br>
+      <b>混合像元</b>：多种地物落进同一个像元，信号被面积加权稀释（小路占 10% 即是）。<br>
+      <b>光谱曲线</b>：反射率随波长变化的"签名"曲线，红光谷 + 近红外峰是植被的确定性标志。<br>
+      <b>NDVI</b>：归一化植被指数 = (ρ_NIR − ρ_Red)/(ρ_NIR + ρ_Red)，健康植被约 +0.8 以上，水体为负。<br>
+      <b>重访周期</b>：卫星重复过顶的时间间隔，Landsat 16 天 / Sentinel-2 5 天。<br>
+      <b>物候规则</b>：用多时相 NDVI 的峰 / 中期 / 骤降三条阈值过滤地物（冬小麦提取的经典做法）。</p>
+    <h3 class="sub">公式速查</h3>
+    <p class="tiny">像元数 = (研究区边长 / GSD)²　→　480 m @ 30 m = 16 × 16 = 256<br>
+      混合比 = 细节宽度 / GSD　→　3 m 小路 @ 30 m = 10%<br>
+      NDVI = (ρ_NIR − ρ_Red) / (ρ_NIR + ρ_Red)<br>
+      冬小麦规则：NDVI_max &gt; 0.33 ∧ NDVI_median &lt; 0.50 ∧ (max−min) &gt; 0.50<br>
+      资源三号定位：无控 17.33 m → 有控 0.77 m</p>
+    <h3 class="sub">继续往下</h3>
+    <p class="tiny">辐射定标与地表温度反演（亮温 = DN × 系数 + 偏移）、高光谱的"百级波段"、
+      SAR 侧视成像的几何畸变（陡坡 31%~35%），以及影像产品 0~4 级分级与 GEE / AI Earth 云平台实践。</p>
+
+    <h3 class="sub">这份文件怎么用</h3>
+    <p class="tiny"><b>只有一个 HTML 文件</b>，没有图片、没有脚本库、没有网络请求——
+      拷到 U 盘、丢进邮箱、放在校园网盘都能直接打开，教室里的旧一体机也能跑。</p>
+    <p class="tiny">用 Chrome / Edge 打开后：<b>← →</b> 翻页，<b>C</b> 开关字幕，
+      <b>Ctrl+P</b> 直接印成讲义（会自动展开所有页，去掉按钮和字幕条）。</p>
+    <p class="tiny">底部那条字幕带就是本书的讲解轨：<b>每一句都带一个可测量的量</b>，
+      跟着动画逐句推进；也可以点「上一句 / 下一句」自己走，或点五个圆点跳步。</p>
+    <div class="pageno">Ⅹ</div>
+  </div>
+</section>
+</div>
+
+<!-- ============ 底部字幕轨 ============ -->
+<div class="subbar" id="subbar">
+  <div class="subwrap">
+    <div class="subdots" id="subDots"></div>
+    <div class="subtext" id="subText"></div>
+    <div class="subctl">
+      <button class="subbtn" id="btnSubPrev" title="上一句">◀ 上一句</button>
+      <button class="subbtn" id="btnSubNext" title="下一句">下一句 ▶</button>
+      <button class="subbtn" id="btnSubToggle" title="显示/隐藏字幕">字幕</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ============================================================
+   遥感影像三大特征内核（纯函数，可被 QC 直接验算）
+   ------------------------------------------------------------
+   世界模型：
+     几何特征 —— GSD（地面采样距离）与像元数、混合像元、定位精度
+     光谱特征 —— 三条解析反射率曲线 ρ(λ) 与 NDVI
+     时间特征 —— 冬小麦物候 NDVI 曲线（分段线性关键点）+ 16 天重访采样
+     规则合成 —— 三阈值物候规则（峰值 / 中期 / 骤降）与四块地判定
+   全部数值口径与《遥感智能计算》教学笔记一致：
+     Landsat 30m / Sentinel-2 10m / 快鸟 0.61m；
+     红光 0.66μm、近红外 0.83μm（快鸟波段中心）；
+     无控定位 17.33m、有控 0.77m（资源三号）；
+     重访 16 天（TM/Landsat）。
+   ============================================================ */
+(function(global){
+'use strict';
+var DEG=Math.PI/180;
+
+/* ---------------- 几何特征 ---------------- */
+var SAT={
+  landsat :{name:'Landsat',    gsd:30,   revisit:16},
+  sentinel:{name:'Sentinel-2', gsd:10,   revisit:5},
+  kuainiao:{name:'快鸟',       gsd:0.61, revisit:1}
+};
+var DEMO_FIELD_M=480;            /* 演示研究区边长（m），480×480m */
+var ERR_FREE=17.33, ERR_GCP=0.77;/* 资源三号：无控平面误差 / 有控综合误差（m） */
+
+/* 480m 地面按 gsd 切成 n×n 像元 */
+function cellCount(gsd){
+  var n=Math.round(DEMO_FIELD_M/gsd);
+  return {n:n,total:n*n};
+}
+/* 混合像元：宽 roadW 米的小路占一个 gsd 像元的比例 */
+function mixedRatio(gsd,roadW){ return roadW/gsd; }
+/* 小路横跨几个像元 */
+function pathCells(gsd,roadW){ return roadW/gsd; }
+
+/* ---------------- 光谱特征 ---------------- */
+/* 健康植被：红光吸收谷（叶绿素）+ 近红外反射峰（叶肉海绵组织） */
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+function rhoVeg(lam){  return 0.035+0.515*sigmoid((lam-0.75)/0.02); }
+/* 水体：波长越长吸收越强，近红外几乎全吸收 */
+function rhoWater(lam){return 0.02+0.16*Math.exp(-(lam-0.50)/0.14); }
+/* 裸土：随波长缓升 */
+function rhoSoil(lam){ return 0.18+0.30*(lam-0.40)/0.60; }
+
+var BAND_RED=0.66, BAND_NIR=0.83;   /* 波段中心（μm） */
+var RHO={veg:rhoVeg,water:rhoWater,soil:rhoSoil};
+var KINDS=['veg','water','soil'];
+var KIND_NAME={veg:'健康植被',water:'水体',soil:'裸土'};
+var KIND_COL={veg:'#2f7d55',water:'#2a5d8f',soil:'#8a6a3c'};
+
+function ndvi(rNir,rRed){ return (rNir-rRed)/(rNir+rRed); }
+function ndviAt(kind){ var r=RHO[kind]; return ndvi(r(BAND_NIR),r(BAND_RED)); }
+/* 一个像元在两个波段上的采样值 + NDVI */
+function pixelAt(kind){
+  var r=RHO[kind],red=r(BAND_RED),nir=r(BAND_NIR);
+  return {red:red,nir:nir,ndvi:ndvi(nir,red)};
+}
+/* 光谱曲线（供场景绘制与 QC 连续性检查） */
+function curvePoints(kind,lam0,lam1,n){
+  var out=[],i,r=RHO[kind];
+  for(i=0;i<=n;i++){
+    var lam=lam0+(lam1-lam0)*i/n;
+    out.push({lam:lam,rho:r(lam)});
+  }
+  return out;
+}
+
+/* ---------------- 时间特征 ---------------- */
+/* 冬小麦 NDVI 物候关键点。day=0 为 10月1日，271 为次年 6月30日。
+   播种期(10-11月)≈0.15 → 越冬(12-2月)≈0.25 → 旺长峰(3-4月)0.83
+   → 成熟(6月初)0.45 → 收割后 0.10 */
+var PHENO=[
+  [0,0.12],[15,0.15],[45,0.18],[92,0.24],[123,0.28],
+  [151,0.45],[182,0.72],[197,0.83],[212,0.80],[227,0.66],
+  [242,0.45],[255,0.28],[271,0.10]
+];
+var REVISIT=16;   /* Landsat 重访周期（天） */
+var DAY_END=271;
+
+function phenN(day){
+  var p=PHENO,i;
+  if(day<=p[0][0])return p[0][1];
+  for(i=1;i<p.length;i++){
+    if(day<=p[i][0]){
+      var a=p[i-1],b=p[i],t=(day-a[0])/(b[0]-a[0]);
+      return a[1]+(b[1]-a[1])*t;
+    }
+  }
+  return p[p.length-1][1];
+}
+/* 重访采样日：0,16,32,...（≤271） */
+function visitDays(){
+  var out=[],d=0;
+  while(d<=DAY_END){out.push(d);d+=REVISIT;}
+  return out;
+}
+/* 采样序列的规则量：峰值 / 中期 / 最小 / 骤降幅
+   —— 16 天采样恰好错过峰顶：max≈0.79 < 真峰 0.83（漏峰是可测量量） */
+function ruleStats(){
+  var days=visitDays(),vals=[],i,max=-9,min=9;
+  for(i=0;i<days.length;i++){
+    var v=phenN(days[i]);
+    vals.push(v);
+    if(v>max)max=v;
+    if(v<min)min=v;
+  }
+  var sorted=vals.slice().sort(function(a,b){return a-b;});
+  var median=sorted[Math.floor(sorted.length/2)];
+  return {max:max,min:min,median:median,drop:max-min,peakTrue:phenN(197)};
+}
+
+/* ---------------- 挑战：四块地 × 三阈值规则 ----------------
+   规则（对齐知识库冬小麦提取案例）：
+     c1 峰值  NDVI_max  > t1   → 排除水体 / 不透水面 / 裸地
+     c2 中期  NDVI_median < t2 → 排除常绿森林
+     c3 骤降  drop = max−min > t3 → 排除越冬绿被（无收割签名）
+   四块地读数取自 16 天采样月合成口径（与 ruleStats 同源） */
+var PARCELS=[
+  {id:'wheat', name:'冬小麦田', max:0.79, median:0.27, min:0.12, expectedFail:''},
+  {id:'forest',name:'常绿森林', max:0.88, median:0.80, min:0.72, expectedFail:'c2'},
+  {id:'fallow',name:'冬闲裸地', max:0.25, median:0.15, min:0.10, expectedFail:'c1'},
+  {id:'grass', name:'越冬绿肥', max:0.75, median:0.42, min:0.34, expectedFail:'c3'}
+];
+var FAIL_TEXT={c1:'峰值过低 · 非生长植被',c2:'中期常绿 · 疑似森林',c3:'无收割骤降 · 越冬绿被'};
+
+function parcelVerdict(p,t1,t2,t3){
+  var drop=p.max-p.min;
+  var c1=p.max>t1, c2=p.median<t2, c3=drop>t3;
+  var fail=!c1?'c1':(!c2?'c2':(!c3?'c3':''));
+  return {pass:c1&&c2&&c3,fail:fail,drop:drop,c1:c1,c2:c2,c3:c3};
+}
+function judgeAll(t1,t2,t3){
+  var out=[],i,n=0;
+  for(i=0;i<PARCELS.length;i++){
+    var v=parcelVerdict(PARCELS[i],t1,t2,t3);
+    out.push(v);
+    if(v.pass)n++;
+  }
+  return {res:out,n:n,perfect:(n===1&&out[0].pass&&out[0].fail==='')};
+}
+/* 解空间中心（QC 与演示第⑤步共用） */
+function centerSolution(){ return {t1:0.50,t2:0.62,t3:0.55}; }
+
+global.PHYS={
+  DEG:DEG,SAT:SAT,DEMO_FIELD_M:DEMO_FIELD_M,ERR_FREE:ERR_FREE,ERR_GCP:ERR_GCP,
+  cellCount:cellCount,mixedRatio:mixedRatio,pathCells:pathCells,
+  BAND_RED:BAND_RED,BAND_NIR:BAND_NIR,RHO:RHO,KINDS:KINDS,
+  KIND_NAME:KIND_NAME,KIND_COL:KIND_COL,
+  ndvi:ndvi,ndviAt:ndviAt,pixelAt:pixelAt,curvePoints:curvePoints,
+  PHENO:PHENO,REVISIT:REVISIT,DAY_END:DAY_END,
+  phenN:phenN,visitDays:visitDays,ruleStats:ruleStats,
+  PARCELS:PARCELS,FAIL_TEXT:FAIL_TEXT,
+  parcelVerdict:parcelVerdict,judgeAll:judgeAll,centerSolution:centerSolution
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   INK3D —— 纯 Canvas 2D 的软件三维线稿引擎（零 WebGL 依赖）
+   ------------------------------------------------------------
+   为什么不用 three.js：
+     1) 线稿的本质是「笔画」，Canvas 2D 的描边/填充才是它的原生介质；
+     2) WebGL 缺失会让整页退化成静态图（用户上一版就栽在这）；
+     3) 自研引擎体积 < 20KB，单文件交付、零外链、零失败模式。
+
+   核心能力：
+     · 三维坐标 → 透视投影（轨道相机，可拖）
+     · 画家算法深度排序（远→近），实现遮挡
+     · 曲面可见性背面剔除（球面/柱面的法线测试）
+     · 墨迹笔画：确定性抖动 + 两端收锋 + 变宽填充（不是 lineWidth 死线）
+     · 纸面排线阴影（hatch）、球体剪影填色
+     · 屏幕→世界射线（射线与球求交，反解经纬度）
+   ============================================================ */
+(function(global){
+'use strict';
+var NEAR=0.06;
+
+/* ---------------- 向量 ---------------- */
+function V(x,y,z){return{x:x,y:y,z:z};}
+function add(a,b){return V(a.x+b.x,a.y+b.y,a.z+b.z);}
+function sub(a,b){return V(a.x-b.x,a.y-b.y,a.z-b.z);}
+function mul(a,s){return V(a.x*s,a.y*s,a.z*s);}
+function dot(a,b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+function cross(a,b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+function len(a){return Math.sqrt(dot(a,a));}
+function norm(a){var l=len(a);return l>1e-9?V(a.x/l,a.y/l,a.z/l):V(0,0,1);}
+function lerp3(a,b,t){return V(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}
+
+/* ---------------- 确定性随机 ---------------- */
+function hashStr(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+function rng(seed){var x=(seed>>>0)||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+
+/* ---------------- 相机 ---------------- */
+function Camera(o){
+  o=o||{};
+  this.yaw=o.yaw!==undefined?o.yaw:-0.62;
+  this.pitch=o.pitch!==undefined?o.pitch:0.30;
+  this.dist=o.dist!==undefined?o.dist:9.0;
+  this.tx=o.tx||0; this.ty=o.ty||0; this.tz=o.tz||0;
+  this.fov=o.fov!==undefined?o.fov:0.62;
+}
+Camera.prototype.eye=function(){
+  var cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);
+  return V(this.tx+this.dist*cp*Math.sin(this.yaw),this.ty+this.dist*sp,this.tz+this.dist*cp*Math.cos(this.yaw));
+};
+Camera.prototype.basis=function(){
+  var e=this.eye();
+  var f=norm(sub(V(this.tx,this.ty,this.tz),e));
+  var r=norm(cross(f,V(0,1,0)));
+  var u=cross(r,f);
+  return {e:e,f:f,r:r,u:u};
+};
+Camera.prototype.focal=function(H){return (H/2)/Math.tan(this.fov/2);};
+Camera.prototype.toView=function(B,p){var d=sub(p,B.e);return V(dot(d,B.r),dot(d,B.u),dot(d,B.f));};
+/* 屏幕像素 → 世界方向 */
+Camera.prototype.rayDir=function(B,sx,sy,W,H,focal){
+  var x=(sx-W/2)/focal, y=-(sy-H/2)/focal;
+  return norm(add(add(mul(B.f,1),mul(B.r,x)),mul(B.u,y)));
+};
+
+/* ---------------- 场景项构造 ---------------- */
+function stroke(pts,o){
+  o=o||{};
+  return {t:'stroke',pts:pts,closed:!!o.closed,color:o.color||'#1c2433',
+          width:o.width||1.2,taper:o.taper!==false,seed:o.seed||1,
+          vis:o.vis||null,dash:o.dash||null,alpha:o.alpha===undefined?1:o.alpha};
+}
+function fill(pts,o){
+  o=o||{};
+  return {t:'fill',pts:pts,color:o.color||'#fbf6ea',alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||null,edgeWidth:o.edgeWidth||1.1,seed:o.seed||7};
+}
+function disc(c,r,o){
+  o=o||{};
+  return {t:'disc',c:c,r:r,color:o.color||'#fbf6ea',alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||'#1c2433',edgeWidth:o.edgeWidth||1.3,seed:o.seed||3,seg:o.seg||48};
+}
+function hatch(pts,o){
+  o=o||{};
+  return {t:'hatch',pts:pts,color:o.color||'#8d8474',spacing:o.spacing||5,angle:o.angle===undefined?0.62:o.angle,
+          lw:o.lw||0.7,alpha:o.alpha===undefined?0.55:o.alpha};
+}
+function label(pos,text,o){
+  o=o||{};
+  return {t:'label',pos:pos,text:text,color:o.color||'#1c2433',size:o.size||12,
+          anchor:o.anchor||'middle',bg:o.bg||null,weight:o.weight||'600',
+          family:o.family||'"Caveat Variable","Segoe Print","KaiTi",cursive',
+          baseline:o.baseline||'middle',maxWidth:o.maxWidth||0};
+}
+
+/* ---------------- 墨迹描边（收锋 + 抖动） ---------------- */
+function inkPath(ctx,pts,color,width,seed,taper,alpha){
+  if(!pts||pts.length<2)return;
+  var n=pts.length,rnd=rng(seed);
+  var p=new Array(n);
+  for(var i=0;i<n;i++)p[i]={x:pts[i].x,y:pts[i].y};
+  for(var i=1;i<n-1;i++){
+    var dx=p[i+1].x-p[i-1].x,dy=p[i+1].y-p[i-1].y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var amp=(n>12?0.85:1.25);
+    p[i].x+=(-dy/l)*(rnd()-0.5)*amp;
+    p[i].y+=( dx/l)*(rnd()-0.5)*amp;
+  }
+  var w=new Array(n);
+  for(var i=0;i<n;i++){
+    var t=n===1?0.5:i/(n-1);
+    var prof=taper?(0.28+0.72*Math.sin(Math.PI*Math.min(0.999,Math.max(0.001,t)))):1;
+    w[i]=Math.max(0.32,width*prof);
+  }
+  var L=[],Rr=[];
+  for(var i=0;i<n;i++){
+    var a=(i===0)?p[0]:p[i-1],b=(i===n-1)?p[n-1]:p[i+1];
+    var dx=b.x-a.x,dy=b.y-a.y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var nx=-dy/l,ny=dx/l;
+    L.push({x:p[i].x+nx*w[i]/2,y:p[i].y+ny*w[i]/2});
+    Rr.push({x:p[i].x-nx*w[i]/2,y:p[i].y-ny*w[i]/2});
+  }
+  ctx.beginPath();
+  ctx.moveTo(L[0].x,L[0].y);
+  for(var i=1;i<n;i++)ctx.lineTo(L[i].x,L[i].y);
+  for(var i=n-1;i>=0;i--)ctx.lineTo(Rr[i].x,Rr[i].y);
+  ctx.closePath();
+  ctx.globalAlpha=alpha===undefined?1:alpha;
+  ctx.fillStyle=color;
+  ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 排线阴影 ---------------- */
+function hatchPoly(ctx,poly,color,spacing,angle,lw,alpha){
+  if(poly.length<3)return;
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(var i=0;i<poly.length;i++){
+    if(poly[i].x<minX)minX=poly[i].x; if(poly[i].x>maxX)maxX=poly[i].x;
+    if(poly[i].y<minY)minY=poly[i].y; if(poly[i].y>maxY)maxY=poly[i].y;
+  }
+  var ca=Math.cos(angle),sa=Math.sin(angle);
+  var dx=ca,dy=sa;               /* 排线方向 */
+  var nx=-sa,ny=ca;              /* 法向 */
+  var dmin=1e9,dmax=-1e9,i,j;
+  for(i=0;i<poly.length;i++){
+    var d=poly[i].x*nx+poly[i].y*ny;
+    if(d<dmin)dmin=d; if(d>dmax)dmax=d;
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.globalAlpha=alpha;
+  ctx.lineCap='round';
+  var steps=Math.max(2,Math.floor((dmax-dmin)/spacing)+1);
+  for(var s=0;s<=steps;s++){
+    var d=dmin+s*spacing;
+    var segs=[];
+    for(i=0;i<poly.length;i++){
+      var a=poly[i],b=poly[(i+1)%poly.length];
+      var da=a.x*nx+a.y*ny-d, db=b.x*nx+b.y*ny-d;
+      if((da<=0&&db>0)||(da>0&&db<=0)){
+        var t=da/(da-db);
+        segs.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      }
+    }
+    if(segs.length<2)continue;
+    segs.sort(function(p,q){return (p.x*dx+p.y*dy)-(q.x*dx+q.y*dy);});
+    for(j=0;j+1<segs.length;j+=2){
+      ctx.beginPath();
+      ctx.moveTo(segs[j].x,segs[j].y);
+      ctx.lineTo(segs[j+1].x,segs[j+1].y);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 主渲染 ---------------- */
+function render(ctx,W,H,cam,items,opts){
+  opts=opts||{};
+  var B=cam.basis(), focal=cam.focal(H);
+  var prepared=[];
+  var i,j;
+
+  function proj(v){ return {x:W/2+v.x*focal/v.z, y:H/2-v.y*focal/v.z, z:v.z}; }
+
+  for(i=0;i<items.length;i++){
+    var it=items[i];
+    if(it.hidden||it.alpha===0)continue;
+
+    if(it.t==='label'){
+      var vz=B.f.x*(it.pos.x-B.e.x)+B.f.y*(it.pos.y-B.e.y)+B.f.z*(it.pos.z-B.e.z);
+      if(vz<NEAR)continue;
+      prepared.push({z:vz,it:it,kind:'label'});
+      continue;
+    }
+    if(it.t==='disc'){
+      var dv=sub(it.c,B.e), d=len(dv);
+      if(d<=it.r)continue;
+      var vz2=dot(dv,B.f);
+      if(vz2<NEAR)continue;
+      var sx=W/2+dot(dv,B.r)*focal/vz2, sy=H/2-dot(dv,B.u)*focal/vz2;
+      var rr=it.r*focal/Math.sqrt(d*d-it.r*it.r);
+      prepared.push({z:vz2,it:it,kind:'disc',sx:sx,sy:sy,rr:rr});
+      continue;
+    }
+    /* stroke / fill / hatch：顶点变换 + 可见性切分 */
+    var src=it.pts;
+    if(!src||src.length<2)continue;
+    var runs=[];
+    if(it.t==='stroke'&&it.vis){
+      var cur=[];
+      for(j=0;j<src.length;j++){
+        var ok=it.vis(src[j]);
+        if(ok){cur.push(src[j]);}
+        else{if(cur.length>1)runs.push(cur);cur=[];}
+      }
+      if(cur.length>1)runs.push(cur);
+      if(it.closed&&runs.length>1){
+        /* 闭合曲线：首尾同段则合并 */
+        var first=runs[0],last=runs[runs.length-1];
+        if(first[0]===last[last.length-1]){
+          var merged=last.slice(0,last.length-1).concat(first);
+          runs=[merged].concat(runs.slice(1,runs.length-1));
+        }
+      }
+    }else{
+      runs=[src];
+    }
+    for(var r=0;r<runs.length;r++){
+      var run=runs[r];
+      var vp=run.map(function(p){return B.toView ? cam.toView(B,p) : V(dot(sub(p,B.e),B.r),dot(sub(p,B.e),B.u),dot(sub(p,B.e),B.f));});
+      var anyFront=false,sum=0,minz=1e9;
+      for(j=0;j<vp.length;j++){if(vp[j].z>NEAR)anyFront=true;sum+=vp[j].z;if(vp[j].z<minz)minz=vp[j].z;}
+      if(!anyFront)continue;
+      prepared.push({z:sum/vp.length,it:it,kind:it.t,vp:vp,run:run});
+    }
+  }
+
+  /* 背景件（纸面）永远最先绘制：否则大平面的质心深度会盖住同平面的细节线 */
+  for(i=0;i<prepared.length;i++){ if(prepared[i].it.backdrop) prepared[i].z=1e9; }
+  /* 深度排序：远 → 近（画家算法）。z 越大越远，故降序 */
+  prepared.sort(function(a,b){return b.z-a.z;});
+
+  for(i=0;i<prepared.length;i++){
+    var P=prepared[i],it=P.it;
+    if(P.kind==='label'){
+      var vzl=dot(sub(it.pos,B.e),B.f);
+      var lx=W/2+dot(sub(it.pos,B.e),B.r)*focal/vzl, ly=H/2-dot(sub(it.pos,B.e),B.u)*focal/vzl;
+      ctx.font=(it.weight||'600')+' '+it.size+'px '+it.family;
+      ctx.textAlign=it.anchor||'middle';
+      ctx.textBaseline=it.baseline||'middle';
+      if(it.bg){
+        var tw=ctx.measureText(it.text).width;
+        var ax=it.anchor==='end'?lx-tw/2:it.anchor==='start'?lx+tw/2:lx;
+        ctx.fillStyle=it.bg;
+        ctx.globalAlpha=0.88;
+        ctx.beginPath();
+        ctx.rect(ax-tw/2-3,it.size?ly-it.size/2-2:ly-8,tw+6,it.size+4);
+        ctx.fill();
+        ctx.globalAlpha=1;
+      }
+      ctx.fillStyle=it.color;
+      ctx.fillText(it.text,lx,ly);
+      continue;
+    }
+    if(P.kind==='disc'){
+      ctx.beginPath();
+      ctx.arc(P.sx,P.sy,P.rr,0,Math.PI*2);
+      ctx.globalAlpha=it.alpha;
+      ctx.fillStyle=it.color;
+      ctx.fill();
+      ctx.globalAlpha=1;
+      if(it.edge){
+        var ring=[];
+        for(var q=0;q<=it.seg;q++){
+          var a2=q/it.seg*Math.PI*2;
+          ring.push({x:P.sx+Math.cos(a2)*P.rr,y:P.sy+Math.sin(a2)*P.rr});
+        }
+        inkPath(ctx,ring,it.edge,it.edgeWidth,it.seed,false,1);
+      }
+      continue;
+    }
+    /* 折线 → 屏幕点（近平面裁剪） */
+    var sp=[];
+    var vp=P.vp;
+    for(j=0;j<vp.length;j++){
+      var q=vp[j];
+      if(q.z>=NEAR){sp.push({x:W/2+q.x*focal/q.z,y:H/2-q.y*focal/q.z,z:q.z});}
+      else{
+        if(sp.length>0){
+          var prev=vp[j-1];
+          var t=(NEAR-prev.z)/(q.z-prev.z);
+          sp.push({x:W/2+(prev.x+(q.x-prev.x)*t)*focal/NEAR,y:H/2-(prev.y+(q.y-prev.y)*t)*focal/NEAR,z:NEAR});
+        }
+      }
+    }
+    if(sp.length<2)continue;
+    if(P.kind==='fill'){
+      ctx.beginPath();
+      ctx.moveTo(sp[0].x,sp[0].y);
+      for(j=1;j<sp.length;j++)ctx.lineTo(sp[j].x,sp[j].y);
+      ctx.closePath();
+      ctx.globalAlpha=it.alpha;ctx.fillStyle=it.color;ctx.fill();ctx.globalAlpha=1;
+      if(it.edge){
+        var loop=sp.slice();loop.push(sp[0]);
+        inkPath(ctx,loop,it.edge,it.edgeWidth,it.seed,false,it.alpha);
+      }
+      continue;
+    }
+    if(P.kind==='hatch'){
+      hatchPoly(ctx,sp,it.color,it.spacing,it.angle,it.lw,it.alpha);
+      continue;
+    }
+    /* stroke */
+    if(it.dash){
+      var segLen=it.dash[0],gap=it.dash[1];
+      var acc=0,runPts=[],draw=[];
+      for(j=0;j<sp.length;j++){
+        if(j>0){var ddx=sp[j].x-sp[j-1].x,ddy=sp[j].y-sp[j-1].y;acc+=Math.sqrt(ddx*ddx+ddy*ddy);}
+        runPts.push(sp[j]);
+        if(acc>=segLen){draw.push(runPts);runPts=[sp[j]];acc=0;}
+      }
+      if(runPts.length>1)draw.push(runPts);
+      for(j=0;j<draw.length;j++)inkPath(ctx,draw[j],it.color,it.width,it.seed*131+j,it.taper,it.alpha);
+      continue;
+    }
+    inkPath(ctx,sp,it.color,it.width,it.seed,(it.taper&&!it.closed),it.alpha);
+  }
+}
+
+/* 射线与球求交 → 经纬度（挑战页拖拽量具用） */
+function pickSphere(cam,W,H,sx,sy,center,R){
+  var B=cam.basis(),focal=cam.focal(H);
+  var dir=cam.rayDir(B,sx,sy,W,H,focal);
+  var oc=sub(center,B.e);
+  var b=dot(oc,dir), c=dot(oc,oc)-R*R;
+  var disc=b*b-c;
+  if(disc<0)return null;
+  var sq=Math.sqrt(disc);
+  /* 解 t² − 2b·t + c = 0 → t = b ± √(b²−c)；取近交点 */
+  var t=b-sq;
+  if(t<0)t=b+sq;
+  if(t<0)return null;
+  var hit=add(B.e,mul(dir,t));
+  var d=norm(sub(hit,center));
+  return {lam:Math.atan2(d.x,d.z),phi:Math.asin(Math.max(-1,Math.min(1,d.y))),point:hit};
+}
+
+global.INK3D={
+  V:V,add:add,sub:sub,mul:mul,dot:dot,cross:cross,len:len,norm:norm,lerp3:lerp3,
+  rng:rng,hashStr:hashStr,
+  Camera:Camera,stroke:stroke,fill:fill,disc:disc,hatch:hatch,label:label,
+  render:render,inkPath:inkPath,hatchPoly:hatchPoly,pickSphere:pickSphere
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   CAMDIR —— 镜头导演（遥感三大特征页）
+   ------------------------------------------------------------
+   镜头表依据 references/camera.md 第八节的复盘：
+     原页 5 步共用中景俯视（pitch 0.30~0.50），三处硬伤：
+       ② 网格密度对比被陡俯视吃掉透视   → 改 compare 长焦正对
+       ③ 光谱曲线 y 轴被俯视压平        → pitch 降到 0.06（补充律 A）
+       ⑤ 收尾没有"退"                   → dist 拉到 11.2 后拉上浮
+     节奏 4.0/6.0/6.0/6.5/5.5（比值 1.63）→ 2.8/5.0/7.2/5.8/3.0（比值 2.57）
+   ============================================================ */
+(function(global){
+'use strict';
+
+/* ---------------- 缓动曲线 ---------------- */
+function easeOutExpo(x){ return x>=1?1:1-Math.pow(2,-10*x); }
+function easeOutCubic(x){ return 1-Math.pow(1-x,3); }
+function easeInOut(x){ return x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2; }
+function linearSlow(x){ return x; }
+function cut(x){ return x>0?1:0; }
+var EASES={easeOutExpo:easeOutExpo,easeOutCubic:easeOutCubic,easeInOut:easeInOut,linearSlow:linearSlow,cut:cut};
+
+var EASE_SPEED={easeOutExpo:7.5,easeOutCubic:4.6,easeInOut:3.4,linearSlow:1.1,cut:40};
+
+var PRESETS={
+  compare :{fov:28,dist:8.2,pitch:0.20,vignette:0.10,shake:0.15,curve:'easeInOut'},
+  immerse :{fov:60,dist:5.2,pitch:0.10,vignette:0.35,shake:0.50,curve:'easeOutCubic'},
+  pressure:{fov:30,dist:4.6,pitch:0.00,vignette:0.75,shake:2.20,curve:'linearSlow'},
+  release :{fov:74,dist:6.4,pitch:0.20,vignette:0.05,shake:0.30,curve:'easeOutExpo'},
+  overlook:{fov:34,dist:9.6,pitch:0.60,vignette:0.08,shake:0.20,curve:'easeInOut'},
+  lowangle:{fov:50,dist:6.0,pitch:-0.32,vignette:0.20,shake:0.25,curve:'easeOutCubic'},
+  exit    :{fov:40,dist:11.0,pitch:0.60,vignette:0.22,shake:0.20,curve:'easeInOut'},
+  hold    :{fov:44,dist:7.0,pitch:0.22,vignette:0.16,shake:0.18,curve:'easeInOut'}
+};
+function shot(purpose,o){
+  var base=PRESETS[purpose]||PRESETS.hold;
+  var out={purpose:purpose,fov:base.fov,dist:base.dist,pitch:base.pitch,
+           vignette:base.vignette,shake:base.shake,curve:base.curve,
+           focus:'',hold:0.5,burst:false,reason:'',tx:0,ty:0,tz:0,yaw:0};
+  for(var k in o)if(o.hasOwnProperty(k))out[k]=o[k];
+  return out;
+}
+
+/* ============================================================
+   镜头表（5 步，与字幕轨 STEP_T 等长：2.8 / 5.0 / 7.2 / 5.8 / 3.0）
+   ============================================================ */
+var STEPS=[
+  /* ① 一次成像：俯瞰全场，看"光锥罩住 480 m"的整体关系。
+     入场位由 entryState 给出（dist×1.28）→ 第一屏就是一个推镜。 */
+  shot('overlook',{
+    step:1,duration:2.8,focus:'卫星光锥罩住的 480 m 研究区与 16×16 像元',
+    fov:40,dist:8.6,pitch:0.55,vignette:0.14,shake:0.25,curve:'easeOutCubic',hold:0.45,
+    tx:0,ty:0.35,tz:0,yaw:-0.50
+  }),
+  /* ② 几何特征：网格密度对比 —— 长焦远距 + 正对，透视压缩后 16/48 格才可比。
+     注意：1 m 的细节不靠推镜头，靠场景里的"放大 20 倍"插图（补充律 B）。 */
+  shot('compare',{
+    step:2,duration:5.0,focus:'同一块地上 30/10/1 m 的网格密度与 3 m 小路的混合率',
+    fov:30,dist:9.2,pitch:0.26,vignette:0.10,shake:0.15,curve:'easeInOut',hold:0.55,
+    tx:0,ty:0.20,tz:0.10,yaw:-0.55
+  }),
+  /* ③ 光谱特征：★ 曲线类必须近水平正对。
+     y 轴承载反射率，一旦俯视，红光谷 0.04 与近红外峰 0.54 的高度差被削平。 */
+  shot('compare',{
+    step:3,duration:7.2,focus:'三条反射率曲线的红光谷（0.04）与近红外峰（0.54），y 轴必须可读',
+    /* 实测结论（见 camera.md 补充律 A 修正版）：决定峰谷可读性的是画面占比，不是俯仰角。
+       缩 fov 到 24°（长焦）+ 拉近到 7.4 → 峰谷在屏幕上从 276px 提到 ~350px。 */
+    fov:24,dist:7.4,pitch:0.10,vignette:0.12,shake:0.18,curve:'easeInOut',hold:0.7,
+    tx:0,ty:0.55,tz:1.30,yaw:-0.26,
+    reason:'fov 24：曲线峰谷读的是像素高度，必须长焦放大；pitch 0.10 只是顺带（19°→6° 仅省 5%）'
+  }),
+  /* ④ 时间特征：物候曲线 + 地面麦田，略抬视线兼顾两者（仍需接近水平）。 */
+  shot('compare',{
+    step:4,duration:5.8,focus:'16 天重访的物候曲线（峰 0.83 / 采样 0.81 / 骤降 0.69）',
+    fov:26,dist:7.8,pitch:0.12,vignette:0.12,shake:0.15,curve:'easeInOut',hold:0.6,
+    tx:0,ty:0.70,tz:-0.60,yaw:-0.30
+  }),
+  /* ⑤ 三指合诊：收尾要"退"——后拉上浮，让三根光柱与印章退成一个整体（律 10）。 */
+  shot('exit',{
+    step:5,duration:3.0,focus:'三根特征光柱汇入"冬小麦 ✓"印章的整体结构',
+    fov:38,dist:11.2,pitch:0.55,vignette:0.20,shake:0.20,curve:'easeInOut',hold:0.6,
+    tx:0,ty:1.25,tz:0.55,yaw:-0.42
+  })
+];
+
+function stepAt(t){
+  var i=0,acc=0;
+  for(i=0;i<STEPS.length;i++){
+    if(t<acc+STEPS[i].duration-1e-9)return {i:i,lt:t-acc,dur:STEPS[i].duration};
+    acc+=STEPS[i].duration;
+  }
+  var last=STEPS.length-1;
+  return {i:last,lt:STEPS[last].duration,dur:STEPS[last].duration};
+}
+function total(){var s=0,i;for(i=0;i<STEPS.length;i++)s+=STEPS[i].duration;return s;}
+
+/* 第一步没有"上一状态"——给入场位（稍远/稍广/稍低），第一屏即推镜 */
+function entryState(st){
+  return {fov:st.fov*0.84,dist:st.dist*1.28,pitch:st.pitch+0.05,
+          vignette:Math.min(1,st.vignette+0.12),shake:st.shake*0.7,
+          yaw:(st.yaw||0)-0.10,tx:st.tx,ty:st.ty,tz:st.tz};
+}
+
+function state(t){
+  var s=stepAt(t), to=STEPS[s.i];
+  var from=(s.i===0)?entryState(STEPS[0]):STEPS[s.i-1];
+  var moveDur=Math.max(0.2,to.duration-to.hold);
+  var k=Math.max(0,Math.min(1,s.lt/moveDur));
+  var ee=(EASES[to.curve]||easeInOut)(k);
+  function L(a,b){
+    if(a===undefined)a=b; if(b===undefined)b=a;
+    return a+(b-a)*ee;
+  }
+  return {
+    step:s.i+1,lt:s.lt,progress:k,purpose:to.purpose,focus:to.focus,
+    fov:L(from.fov,to.fov),
+    dist:L(from.dist,to.dist),
+    pitch:L(from.pitch,to.pitch),
+    yaw:L(from.yaw,to.yaw),
+    tx:L(from.tx,to.tx),ty:L(from.ty,to.ty),tz:L(from.tz,to.tz),
+    vignette:L(from.vignette,to.vignette),
+    shake:L(from.shake,to.shake),
+    curve:to.curve,hold:to.hold,burst:!!to.burst
+  };
+}
+
+function shakeOffset(t,amp){
+  if(!amp||amp<=0)return {x:0,y:0};
+  var x=amp*(0.58*Math.sin(t*2.31)+0.29*Math.sin(t*5.17+1.1)+0.13*Math.sin(t*11.3+2.7));
+  var y=amp*(0.58*Math.sin(t*1.87+0.7)+0.29*Math.sin(t*4.03+2.1)+0.13*Math.sin(t*9.70+0.3));
+  return {x:x,y:y};
+}
+function breath(t,f1,f2){
+  f1=f1||2.7;f2=f2||4.3;
+  return 0.5+0.32*Math.sin(t*2*Math.PI/f1)+0.18*Math.sin(t*2*Math.PI/f2+1.7);
+}
+
+global.CAMDIR={
+  STEPS:STEPS,PRESETS:PRESETS,shot:shot,
+  EASES:EASES,EASE_SPEED:EASE_SPEED,
+  state:state,stepAt:stepAt,total:total,
+  shakeOffset:shakeOffset,breath:breath
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   三维原理场景：遥感影像三大特征（几何 / 光谱 / 时间）
+   ------------------------------------------------------------
+   故事线（每一步都承载一个可测量的量）：
+     ① 一次成像    —— 480m 地面被切成 16×16 像元，每像元=坐标+数值
+     ② 几何特征    —— GSD 30→10→1：像元数 256→2304→230400，
+                      3m 小路占像元 10%→30%→3 像元宽；定位无控 17.33m / 有控 0.77m
+     ③ 光谱特征    —— 三条反射率曲线：红光谷 0.04 / 近红外峰 0.54，
+                      NDVI 植被+0.86 · 裸土+0.12 · 水体−0.34
+     ④ 时间特征    —— 16 天重访采样物候曲线：播种 0.15→峰 0.83
+                      （采样 0.79 错过峰顶）→收割骤降到 0.10
+     ⑤ 三指合诊    —— 几何（16 像元）+光谱（峰 0.79）+时间（骤降 0.67）
+                      → 三规则锁定冬小麦
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS, E=global.INK3D, V=E.V;
+
+var INK='#1c2433', INK2='#4a5161', GOLD='#c8961e', RED='#9a3b2a', BLUE='#2a5d8f',
+    GREEN='#2f7d55', FAINT='#a99f8c', PAPER='#fbf6ea', PAPER2='#f1e9d5',
+    SOIL='#8a6a3c', WHEATF='#e2ecd2', FORESTF='#c2d4bd', FALLOWF='#e6dcc4', GRASSF='#d7e2c6';
+
+/* 地面：480m × 480m → 5.2 × 5.2 世界单位 */
+var GX=2.6, GZ=2.6;
+var M2U=5.2/480;
+
+var TSH=1;
+function setScale(dpr){ TSH=dpr; }
+function LB(pos,text,o){
+  o=o||{};
+  o.size=(o.size===undefined?12:o.size)*TSH;
+  return E.label(pos,text,o);
+}
+
+/* ---------------- 通用几何 ---------------- */
+function groundRect(){ return [V(-GX,0,-GZ),V(GX,0,-GZ),V(GX,0,GZ),V(-GX,0,GZ)]; }
+function rectXZ(x0,z0,x1,z1,y){
+  return [V(x0,y,z0),V(x1,y,z0),V(x1,y,z1),V(x0,y,z1)];
+}
+function circleXZ(cx,cz,r,n){
+  var pts=[],i;
+  for(i=0;i<=n;i++){
+    var a=i/n*Math.PI*2;
+    pts.push(V(cx+r*Math.cos(a),0,cz+r*Math.sin(a)));
+  }
+  return pts;
+}
+function lambdaX(lam,px){ return px+(lam-0.71)*2.74; }   /* 光谱曲线波长→局部 x */
+function dayX(day){ return -2.3+4.9*day/271; }           /* 物候时间轴 day→x */
+function dayY(v){ return 0.18+v*1.9; }                   /* NDVI→y */
+
+/* ---------------- 地面与网格 ---------------- */
+function groundBase(a){
+  var items=[];
+  items.push(E.fill(groundRect(),{color:PAPER2,alpha:0.9*a,edge:INK,edgeWidth:1.6,seed:41}));
+  items[items.length-1].backdrop=true;
+  return items;
+}
+function pixelGrid(n,a,col){
+  var items=[],i;
+  if(a<=0.01)return items;
+  for(i=0;i<=n;i++){
+    var x=-GX+5.2*i/n;
+    items.push(E.stroke([V(x,0,-GZ),V(x,0,GZ)],{color:col||INK2,width:0.55,seed:600+i,alpha:0.42*a,taper:false}));
+  }
+  for(i=0;i<=n;i++){
+    var z=-GZ+5.2*i/n;
+    items.push(E.stroke([V(-GX,0,z),V(GX,0,z)],{color:col||INK2,width:0.55,seed:700+i,alpha:0.42*a,taper:false}));
+  }
+  return items;
+}
+
+/* ---------------- 小路（3 m，显示加宽） ---------------- */
+var ROAD_Z=0.6375, ROAD_HW=0.038;   /* 显示半宽 ≈7m，标注诚实 */
+function roadItems(a,detail){
+  var items=[],z0=ROAD_Z-ROAD_HW,z1=ROAD_Z+ROAD_HW;
+  if(a<=0.01)return items;
+  items.push(E.fill(rectXZ(-GX,z0,GX,z1,0),{color:'#dcd6c6',alpha:0.85*a,edge:INK2,edgeWidth:0.8,seed:88}));
+  if(detail){
+    items.push(E.stroke([V(-GX,0,z0),V(GX,0,z0)],{color:INK,width:1.1,seed:89,alpha:a,taper:false}));
+    items.push(E.stroke([V(-GX,0,z1),V(GX,0,z1)],{color:INK,width:1.1,seed:90,alpha:a,taper:false}));
+  }
+  return items;
+}
+/* 小路穿过的像元（红框=混合像元） */
+function mixedCellItems(n,ratioTxt,a){
+  var items=[],w=5.2/n;
+  if(a<=0.01)return items;
+  var row=Math.floor((ROAD_Z+GZ)/w);
+  var col=Math.floor((0.98+GX)/w);
+  var x0=-GX+col*w,z0=-GZ+row*w;
+  items.push(E.stroke(rectXZ(x0,z0,x0+w,z0+w,0),{closed:true,color:RED,width:2.2,seed:91,alpha:a,taper:false}));
+  items.push(LB(V(x0+w/2,0,z0+w/2-0.34),'混合像元 · 小路仅占 '+ratioTxt,{color:RED,size:11.5,bg:'rgba(251,246,234,.85)',alpha:a}));
+  return items;
+}
+/* 1m 放大镜：右侧悬空 6×6 金网格（放大 20 倍），小路占 3 格 */
+function zoomInsetItems(a){
+  var items=[],i;
+  if(a<=0.01)return items;
+  var cx=1.75,cz=2.05,s=0.72,cell=s/6;
+  /* 引导虚线 */
+  items.push(E.stroke([V(0.98,0,ROAD_Z),V(cx-s/2,0.06,cz-s/2)],{color:GOLD,width:0.9,dash:[4,4],seed:95,alpha:a,taper:false}));
+  items.push(E.fill(rectXZ(cx-s/2,cz-s/2,cx+s/2,cz+s/2,0.02),{color:PAPER,alpha:0.95*a,edge:GOLD,edgeWidth:2.0,seed:96}));
+  for(i=1;i<6;i++){
+    var t=-s/2+i*cell;
+    items.push(E.stroke([V(cx+t,0.021,cz-s/2),V(cx+t,0.021,cz+s/2)],{color:GOLD,width:0.7,seed:97+i,alpha:0.8*a,taper:false}));
+    items.push(E.stroke([V(cx-s/2,0.021,cz+t),V(cx+s/2,0.021,cz+t)],{color:GOLD,width:0.7,seed:110+i,alpha:0.8*a,taper:false}));
+  }
+  /* 小路 3 格填色（第 2~4 行） */
+  items.push(E.fill(rectXZ(cx-s/2,cz+cell,cx+s/2,cz+cell*4,0.025),{color:RED,alpha:0.28*a,seed:130}));
+  items.push(LB(V(cx,0.10,cz+s/2+0.16),'1 m 网格（放大 20 倍）· 小路 3 像元宽',{color:'#8a5f08',size:11.5,bg:'rgba(251,246,234,.85)',alpha:a}));
+  return items;
+}
+
+/* ---------------- 定位精度演示（②步句4） ---------------- */
+function errDemoItems(a){
+  var items=[],i;
+  if(a<=0.01)return items;
+  var cx=-1.95,cz=-1.75;
+  /* 控制点十字 */
+  items.push(E.stroke([V(cx-0.09,0,cz),V(cx+0.09,0,cz)],{color:INK,width:1.6,seed:140,alpha:a,taper:false}));
+  items.push(E.stroke([V(cx,0,cz-0.09),V(cx,0,cz+0.09)],{color:INK,width:1.6,seed:141,alpha:a,taper:false}));
+  /* 无控误差圆 r=17.33m */
+  items.push(E.stroke(circleXZ(cx,cz,17.33*M2U,32),{closed:true,color:RED,width:1.8,dash:[5,4],seed:142,alpha:a,taper:false}));
+  items.push(LB(V(cx+0.30,0,cz-0.42),'无控平面误差 17.33 m',{color:RED,size:11.5,anchor:'start',bg:'rgba(251,246,234,.85)',alpha:a}));
+  /* 有控误差圆 r=0.77m（夸大到可见，读数为准） */
+  items.push(E.stroke(circleXZ(cx,cz,0.30,24),{closed:true,color:GREEN,width:2.0,seed:143,alpha:a,taper:false}));
+  items.push(LB(V(cx+0.30,0,cz+0.34),'有控 0.77 m（圆已夸大）',{color:GREEN,size:11.5,anchor:'start',bg:'rgba(251,246,234,.85)',alpha:a}));
+  return items;
+}
+
+/* ---------------- 卫星（线稿） ---------------- */
+function boxFaces(cx,cy,cz,hw,hh,hd,eye){
+  var p000=V(cx-hw,cy-hh,cz-hd),p001=V(cx-hw,cy-hh,cz+hd),
+      p010=V(cx-hw,cy+hh,cz-hd),p011=V(cx-hw,cy+hh,cz+hd),
+      p100=V(cx+hw,cy-hh,cz-hd),p101=V(cx+hw,cy-hh,cz+hd),
+      p110=V(cx+hw,cy+hh,cz-hd),p111=V(cx+hw,cy+hh,cz+hd);
+  var faces=[
+    {n:V(1,0,0), pts:[p100,p101,p111,p110]},
+    {n:V(-1,0,0),pts:[p000,p001,p011,p010]},
+    {n:V(0,1,0), pts:[p010,p011,p111,p110]},
+    {n:V(0,-1,0),pts:[p000,p001,p101,p100]},
+    {n:V(0,0,1), pts:[p001,p101,p111,p011]},
+    {n:V(0,0,-1),pts:[p000,p100,p110,p010]}
+  ],out=[],i;
+  for(i=0;i<faces.length;i++){
+    var f=faces[i];
+    var fc={x:(f.pts[0].x+f.pts[2].x)/2,y:(f.pts[0].y+f.pts[2].y)/2,z:(f.pts[0].z+f.pts[2].z)/2};
+    var d=E.norm(E.sub(eye,fc));
+    if(E.dot(f.n,d)>0)out.push(f);
+  }
+  return out;
+}
+function satItems(sx,sy,sz,a,eye){
+  var items=[],i;
+  if(a<=0.01)return items;
+  /* 太阳翼：左右两块水平板 */
+  var wing=(x0,x1,seed)=>{
+    var pts=[V(x0,sy,sz-0.30),V(x1,sy,sz-0.30),V(x1,sy,sz+0.30),V(x0,sy,sz+0.30)];
+    var arr=[E.fill(pts,{color:'#ecdfc0',alpha:a,edge:INK,edgeWidth:1.1,seed:seed})];
+    for(i=1;i<3;i++){
+      var xm=x0+(x1-x0)*i/3;
+      arr.push(E.stroke([V(xm,sy,sz-0.30),V(xm,sy,sz+0.30)],{color:INK2,width:0.7,seed:seed+i,alpha:0.7*a,taper:false}));
+    }
+    arr.push(E.stroke([V(x0,sy,sz),V(x1,sy,sz)],{color:INK2,width:0.7,seed:seed+9,alpha:0.7*a,taper:false}));
+    return arr;
+  };
+  items=items.concat(wing(sx-1.02,sx-0.18,150));
+  items=items.concat(wing(sx+0.18,sx+1.02,160));
+  items.push(E.stroke([V(sx-0.18,sy,sz),V(sx+0.18,sy,sz)],{color:INK,width:1.6,seed:170,alpha:a,taper:false}));
+  /* 本体盒：背面剔除 */
+  var faces=boxFaces(sx,sy,sz,0.17,0.11,0.13,eye);
+  for(i=0;i<faces.length;i++){
+    items.push(E.fill(faces[i].pts,{color:PAPER,alpha:a,edge:INK,edgeWidth:1.3,seed:180+i}));
+  }
+  /* 顶部天线杆 + 圆点 */
+  items.push(E.stroke([V(sx,sy+0.11,sz),V(sx,sy+0.30,sz)],{color:INK,width:1.1,seed:190,alpha:a,taper:false}));
+  items.push(E.disc(V(sx,sy+0.32,sz),0.035,{color:GOLD,edge:INK,edgeWidth:1,alpha:a,seed:191}));
+  return items;
+}
+/* 星下视场光锥 + 脚印框 */
+function coneItems(sx,a){
+  var items=[],i;
+  if(a<=0.01)return items;
+  var base=[[V(-GX,0,-GZ)],[V(GX,0,-GZ)],[V(GX,0,GZ)],[V(-GX,0,GZ)]];
+  for(i=0;i<4;i++){
+    items.push(E.stroke([V(sx,2.24,0),base[i][0]],{color:GOLD,width:1.0,dash:[5,4],seed:200+i,alpha:0.85*a,taper:false}));
+  }
+  items.push(E.stroke(rectXZ(-GX,-GZ,GX,GZ,0.005),{closed:true,color:GOLD,width:2.2,seed:205,alpha:a,taper:false}));
+  return items;
+}
+/* 推扫列高亮 */
+function scanItems(col01,a){
+  var items=[],n=16,col=Math.floor(col01*n),i;
+  if(a<=0.01)return items;
+  var w=5.2/n;
+  for(i=0;i<=col&&i<n;i++){
+    var x0=-GX+i*w;
+    items.push(E.fill(rectXZ(x0,-GZ,x0+w,GZ,0.002),{color:GOLD,alpha:(i===col?0.30:0.13)*a,seed:210+i}));
+  }
+  return items;
+}
+
+/* ---------------- 光谱特征场景（③） ---------------- */
+var SPEC_PX=[-1.9,0,1.9], SPEC_PZ=1.45, SPEC_Y0=0.10, SPEC_HS=2.0;
+function spectrumCurveItems(kind,px,a){
+  var items=[],i,r=P.RHO[kind],col=P.KIND_COL[kind];
+  if(a<=0.01)return items;
+  /* 基座像元 */
+  items.push(E.fill(rectXZ(px-0.16,SPEC_PZ-0.16,px+0.16,SPEC_PZ+0.16,0),{color:col,alpha:0.30*a,edge:INK,edgeWidth:1.0,seed:220+px*10}));
+  /* 基线（λ 轴） */
+  items.push(E.stroke([V(lambdaX(0.42,px),SPEC_Y0,SPEC_PZ),V(lambdaX(1.0,px),SPEC_Y0,SPEC_PZ)],{color:FAINT,width:0.9,seed:230+px*10,alpha:0.8*a,taper:false}));
+  /* 曲线 */
+  var pts=[];
+  for(i=0;i<=60;i++){
+    var lam=0.42+0.58*i/60;
+    pts.push(V(lambdaX(lam,px),SPEC_Y0+r(lam)*SPEC_HS,SPEC_PZ));
+  }
+  items.push(E.stroke(pts,{color:col,width:2.2,seed:240+px*10,alpha:a}));
+  return items;
+}
+function bandSampleItems(kind,px,a){
+  var items=[],r=P.RHO[kind],cols=[P.BAND_RED,P.BAND_NIR],i;
+  if(a<=0.01)return items;
+  for(i=0;i<2;i++){
+    var lam=cols[i],x=lambdaX(lam,px),y=SPEC_Y0+r(lam)*SPEC_HS;
+    items.push(E.stroke([V(x,SPEC_Y0,SPEC_PZ),V(x,y,SPEC_PZ)],{color:GOLD,width:1.4,dash:[3,3],seed:250+px*10+i,alpha:a,taper:false}));
+    items.push(E.disc(V(x,y,SPEC_PZ),0.032,{color:GOLD,edge:INK,edgeWidth:0.9,seed:260+px*10+i,alpha:a}));
+  }
+  return items;
+}
+function spectrumAll(S){
+  var items=[],i;
+  for(i=0;i<3;i++){
+    var kind=P.KINDS[i],a=S.specA[i];
+    items=items.concat(spectrumCurveItems(kind,SPEC_PX[i],a));
+    items=items.concat(bandSampleItems(kind,SPEC_PX[i],S.bandA*a));
+  }
+  if(S.ndviA>0.01){
+    for(i=0;i<3;i++){
+      var kind=P.KINDS[i],px=SPEC_PX[i],v=P.pixelAt(kind);
+      items.push(LB(V(px+0.55,SPEC_Y0+0.62*SPEC_HS+0.16,SPEC_PZ),
+        'NDVI '+(v.ndvi>=0?'+':'−')+Math.abs(v.ndvi).toFixed(2),
+        {color:P.KIND_COL[kind],size:12.5,weight:'700',bg:'rgba(251,246,234,.88)',alpha:S.ndviA}));
+    }
+  }
+  /* λ 刻度（仅中间基座） */
+  if(S.specA[1]>0.01){
+    var marks=[[0.4,'0.4'],[0.66,'0.66'],[0.83,'0.83'],[1.0,'1.0']];
+    for(i=0;i<marks.length;i++){
+      var x=lambdaX(marks[i][0],0);
+      items.push(E.stroke([V(x,SPEC_Y0-0.045,SPEC_PZ),V(x,SPEC_Y0,SPEC_PZ)],{color:INK2,width:1,seed:270+i,alpha:S.specA[1],taper:false}));
+      items.push(LB(V(x,SPEC_Y0-0.12,SPEC_PZ),marks[i][1],{color:INK2,size:10,alpha:S.specA[1]}));
+    }
+    items.push(LB(V(lambdaX(1.0,0)+0.28,SPEC_Y0,SPEC_PZ),'λ/μm',{color:INK2,size:10.5,anchor:'start',alpha:S.specA[1]}));
+    items.push(LB(V(lambdaX(0.42,0)-0.26,SPEC_Y0+0.55,SPEC_PZ),'ρ 反射率',{color:INK2,size:10.5,anchor:'end',alpha:S.specA[1]}));
+  }
+  /* 植被注释（句2） */
+  if(S.noteA>0.01){
+    items.push(LB(V(lambdaX(0.66,-1.9)-0.05,SPEC_Y0+0.04*SPEC_HS+0.20,SPEC_PZ),'红光吸收谷 ρ=0.04（叶绿素吸收）',
+      {color:RED,size:11,bg:'rgba(251,246,234,.9)',alpha:S.noteA}));
+    items.push(LB(V(lambdaX(0.83,-1.9)+0.10,SPEC_Y0+0.55*SPEC_HS+0.10,SPEC_PZ),'近红外反射峰 ρ=0.54（叶肉结构）',
+      {color:GREEN,size:11,bg:'rgba(251,246,234,.9)',alpha:S.noteA}));
+  }
+  /* 地物名 */
+  if(S.specA[2]>0.01||S.specA[0]>0.01){
+    for(i=0;i<3;i++){
+      items.push(LB(V(SPEC_PX[i],0,SPEC_PZ+0.30),P.KIND_NAME[P.KINDS[i]],
+        {color:P.KIND_COL[P.KINDS[i]],size:12,weight:'700',bg:'rgba(251,246,234,.8)',alpha:Math.max(S.specA[i],0.01)}));
+    }
+  }
+  return items;
+}
+
+/* ---------------- 时间特征场景（④） ---------------- */
+var PH_Z=-1.35, FIELD={x0:-1.2,x1:1.2,z0:0.45,z1:1.55};
+function phenolItems(S){
+  var items=[],i,a=S.axisA;
+  if(a<=0.01)return items;
+  /* 麦田块 4×4 */
+  items.push(E.fill(rectXZ(FIELD.x0,FIELD.z0,FIELD.x1,FIELD.z1,0),{color:WHEATF,alpha:0.75*a,edge:GREEN,edgeWidth:1.3,seed:300}));
+  for(i=1;i<4;i++){
+    var fx=FIELD.x0+(FIELD.x1-FIELD.x0)*i/4;
+    items.push(E.stroke([V(fx,0,FIELD.z0),V(fx,0,FIELD.z1)],{color:GREEN,width:0.6,seed:301+i,alpha:0.5*a,taper:false}));
+    var fz=FIELD.z0+(FIELD.z1-FIELD.z0)*i/4;
+    items.push(E.stroke([V(FIELD.x0,0,fz),V(FIELD.x1,0,fz)],{color:GREEN,width:0.6,seed:306+i,alpha:0.5*a,taper:false}));
+  }
+  items.push(LB(V((FIELD.x0+FIELD.x1)/2,0,FIELD.z1+0.22),'同一块麦田（480 m 研究区中部）',{color:GREEN,size:11,bg:'rgba(251,246,234,.8)',alpha:a}));
+  /* 时间轴 */
+  items.push(E.stroke([V(dayX(0),0.18,PH_Z),V(dayX(271),0.18,PH_Z)],{color:INK,width:1.4,seed:310,alpha:a,taper:false}));
+  var months=[[0,'10月'],[61,'12月'],[123,'2月'],[182,'4月'],[242,'6月']];
+  for(i=0;i<months.length;i++){
+    var x=dayX(months[i][0]);
+    items.push(E.stroke([V(x,0.18,PH_Z),V(x,0.10,PH_Z)],{color:INK,width:1,seed:312+i,alpha:a,taper:false}));
+    items.push(LB(V(x,0.03,PH_Z),months[i][1],{color:INK2,size:10.5,alpha:a}));
+  }
+  /* NDVI 曲线（推进到 curDay） */
+  var cur=Math.max(0,Math.min(271,S.day)),pts=[],steps=72;
+  for(i=0;i<=steps;i++){
+    var d=cur*i/steps;
+    pts.push(V(dayX(d),dayY(P.phenN(d)),PH_Z));
+  }
+  if(cur>1)items.push(E.stroke(pts,{color:GOLD,width:2.4,seed:320,alpha:a}));
+  /* 16 天采样点 */
+  var days=P.visitDays();
+  for(i=0;i<days.length;i++){
+    var dd=days[i];
+    if(dd>cur)break;
+    var yy=dayY(P.phenN(dd));
+    items.push(E.stroke([V(dayX(dd),0.18,PH_Z),V(dayX(dd),yy,PH_Z)],{color:GOLD,width:0.9,dash:[3,3],seed:330+i,alpha:0.75*a,taper:false}));
+    items.push(E.disc(V(dayX(dd),yy,PH_Z),0.045,{color:GOLD,edge:INK,edgeWidth:0.9,seed:340+i,alpha:a}));
+  }
+  /* 推进头 */
+  if(cur>1&&cur<271){
+    items.push(E.disc(V(dayX(cur),dayY(P.phenN(cur)),PH_Z),0.05,{color:INK,edge:INK,edgeWidth:0.8,seed:360,alpha:a}));
+  }
+  /* 卫星沿时间轴飞行 */
+  if(S.satFly>0.01){
+    items=items.concat(satItems(dayX(cur),2.15,PH_Z,S.satFly*S._satEye?1:1, S._eye));
+    items.push(E.stroke([V(dayX(cur),2.0,PH_Z),V(dayX(cur),0.18,PH_Z)],{color:INK2,width:0.8,dash:[4,4],seed:370,alpha:0.7*S.satFly,taper:false}));
+  }
+  /* 物候读数 label */
+  function ph(day,txt,col,dy){
+    if(S.day<day)return;
+    items.push(LB(V(dayX(day),dayY(P.phenN(day))+dy,PH_Z),txt,
+      {color:col,size:11,weight:'700',bg:'rgba(251,246,234,.9)',alpha:a}));
+  }
+  ph(15,'播种 0.15',INK2,0.20);
+  ph(92,'越冬 0.25',INK2,0.20);
+  ph(197,'旺长峰 0.83',GOLD,0.14);
+  ph(255,'收割骤降 → 0.10',RED,0.22);
+  if(S.day>197){
+    items.push(LB(V(dayX(215),dayY(0.86)+0.05,PH_Z),'16 天采样错过峰顶：采到 0.81',
+      {color:RED,size:10.5,bg:'rgba(251,246,234,.9)',alpha:a}));
+  }
+  return items;
+}
+
+/* ---------------- 三指合诊场景（⑤） ---------------- */
+function pillarItems(S){
+  var items=[],i,a=S.pillarA;
+  if(a<=0.01)return items;
+  var zc=0.85;
+  /* 中心田块 */
+  items.push(E.fill(rectXZ(-0.95,0.15,0.95,1.55,0),{color:WHEATF,alpha:0.8*a,edge:GREEN,edgeWidth:1.4,seed:400}));
+  /* 三根特征光柱 */
+  var pillars=[
+    [-0.55,INK2,'几何','16 像元 @ 30 m'],
+    [0,GREEN,'光谱','NDVI 峰 0.79'],
+    [0.55,GOLD,'时间','骤降 0.67']
+  ];
+  for(i=0;i<3;i++){
+    var px=pillars[i][0];
+    items.push(E.stroke([V(px,0.02,zc),V(px,1.75,zc)],{color:pillars[i][1],width:3.2,seed:410+i,alpha:0.85*a,taper:false}));
+    items.push(E.disc(V(px,1.75,zc),0.045,{color:pillars[i][1],edge:INK,edgeWidth:0.9,seed:415+i,alpha:a}));
+    items.push(LB(V(px,1.92,zc),pillars[i][2]+'：'+pillars[i][3],
+      {color:pillars[i][1],size:11.5,weight:'700',bg:'rgba(251,246,234,.9)',alpha:a}));
+    /* 汇合线到印章 */
+    items.push(E.stroke([V(px,1.75,zc),V(0,2.32,zc)],{color:pillars[i][1],width:1.0,seed:420+i,alpha:0.6*a,taper:false}));
+  }
+  /* 印章框 */
+  var seal=[V(-0.62,2.32,zc),V(0.62,2.32,zc),V(0.62,2.72,zc),V(-0.62,2.72,zc)];
+  items.push(E.fill(seal,{color:PAPER,alpha:a,edge:GOLD,edgeWidth:2.6,seed:430}));
+  items.push(LB(V(0,2.52,zc),'冬小麦 ✓',{color:'#8a5f08',size:15,weight:'800',alpha:a}));
+  /* 规则卡（左） */
+  if(S.ruleA>0.01){
+    var rules=['① 峰值 NDVI_max > 0.33','② 中期 NDVI_median < 0.50','③ 骤降 max−min > 0.50'];
+    for(i=0;i<3;i++){
+      items.push(LB(V(-2.45,1.95-i*0.30,0.3),rules[i],{color:INK,size:11,anchor:'start',bg:'rgba(251,246,234,.85)',alpha:S.ruleA}));
+    }
+    items.push(LB(V(-2.45,2.30,0.3),'物候规则（逐条过滤）',{color:RED,size:11.5,weight:'700',anchor:'start',alpha:S.ruleA}));
+  }
+  /* 排除清单（右） */
+  if(S.exA>0.01){
+    var ex=['常绿森林 ✗ 中期 0.80 常绿','冬闲裸地 ✗ 峰值 0.25 过低','越冬绿肥 ✗ 骤降 0.41 不足'];
+    for(i=0;i<3;i++){
+      items.push(LB(V(2.45,1.95-i*0.30,0.3),ex[i],{color:RED,size:11,anchor:'end',bg:'rgba(251,246,234,.85)',alpha:S.exA}));
+    }
+  }
+  return items;
+}
+
+/* ---------------- 挑战页场景（spread=3） ---------------- */
+var CH_POS={wheat:[-1.45,0.85],forest:[1.45,0.85],fallow:[-1.45,-1.05],grass:[1.45,-1.05]};
+var CH_FILL={wheat:WHEATF,forest:FORESTF,fallow:FALLOWF,grass:GRASSF};
+function challengeItems(S){
+  var items=[],i;
+  var jr=P.judgeAll(S.t1,S.t2,S.t3);
+  for(i=0;i<P.PARCELS.length;i++){
+    var pc=P.PARCELS[i],pos=CH_POS[pc.id],v=jr.res[i];
+    var x0=pos[0]-1.05,x1=pos[0]+1.05,z0=pos[1]-0.62,z1=pos[1]+0.62;
+    items.push(E.fill(rectXZ(x0,z0,x1,z1,0),{color:CH_FILL[pc.id],alpha:0.85,edge:INK,edgeWidth:1.2,seed:450+i}));
+    items.push(LB(V(pos[0],0.02,pos[1]+0.30),pc.name,{color:INK,size:13,weight:'700',bg:'rgba(251,246,234,.8)'}));
+    items.push(LB(V(pos[0],0.02,pos[1]+0.02),'峰 '+pc.max.toFixed(2)+'　中期 '+pc.median.toFixed(2),
+      {color:INK2,size:10.5,bg:'rgba(251,246,234,.8)'}));
+    items.push(LB(V(pos[0],0.02,pos[1]-0.26),'骤降 '+(pc.max-pc.min).toFixed(2),
+      {color:INK2,size:10.5,bg:'rgba(251,246,234,.8)'}));
+    if(v.pass){
+      items.push(E.stroke(rectXZ(x0-0.07,z0-0.07,x1+0.07,z1+0.07,0.01),
+        {closed:true,color:GOLD,width:3.0,seed:460+i,taper:false}));
+      items.push(LB(V(pos[0],0.02,pos[1]+0.52),'✓ 判为冬小麦',{color:'#8a5f08',size:12,weight:'800',bg:'rgba(251,246,234,.9)'}));
+    }else{
+      items.push(E.stroke(rectXZ(x0-0.07,z0-0.07,x1+0.07,z1+0.07,0.01),
+        {closed:true,color:RED,width:1.6,dash:[6,5],seed:470+i,taper:false}));
+      items.push(LB(V(pos[0],0.02,pos[1]+0.52),'✗ '+P.FAIL_TEXT[v.fail],{color:RED,size:10.5,bg:'rgba(251,246,234,.9)'}));
+    }
+  }
+  /* 底部规则提示 */
+  items.push(LB(V(-2.35,0.02,-2.3),'规则：峰>t1　中期<t2　骤降>t3',
+    {color:INK2,size:11,anchor:'start',bg:'rgba(251,246,234,.85)'}));
+  items.push(LB(V(2.35,0.02,-2.3),'t1='+S.t1.toFixed(2)+'　t2='+S.t2.toFixed(2)+'　t3='+S.t3.toFixed(2),
+    {color:'#8a5f08',size:11,anchor:'end',bg:'rgba(251,246,234,.85)'}));
+  return items;
+}
+
+/* ---------------- 封面 / 观察页场景 ---------------- */
+function previewItems(S){
+  var items=[],i;
+  items=items.concat(groundBase(1));
+  items=items.concat(pixelGrid(16,S.gridA));
+  items=items.concat(coneItems(0,S.coneA));
+  items=items.concat(scanItems(S.scanCol,S.scanA));
+  /* 三个光谱暗示像元 */
+  if(S.pixA>0.01){
+    var trio=[
+      [-0.98,0.33,GREEN,'+0.86'],
+      [0.33,-0.98,BLUE,'−0.34'],
+      [1.31,0.98,SOIL,'+0.12']
+    ];
+    for(i=0;i<3;i++){
+      var w=5.2/16,x0=-GX+Math.round((trio[i][0]+GX)/w)*w,z0=-GZ+Math.round((trio[i][1]+GZ)/w)*w;
+      items.push(E.fill(rectXZ(x0,z0,x0+w,z0+w,0.003),{color:trio[i][2],alpha:0.55*S.pixA,seed:480+i}));
+      items.push(LB(V(x0+w/2,0,z0+w+0.16),'NDVI '+trio[i][3],{color:trio[i][2],size:10.5,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.pixA}));
+    }
+  }
+  return items;
+}
+
+/* ---------------- 主构建 ---------------- */
+function build(S,eye){
+  var items=[];
+  S._eye=eye;
+  if(S.spread===3){                      /* 挑战页 */
+    items=items.concat(groundBase(1));
+    items=items.concat(pixelGrid(16,0.35));
+    items=items.concat(challengeItems(S));
+    return items;
+  }
+  if(S.spread===4){                      /* 后记：淡出的卫星 */
+    items=items.concat(groundBase(0.5));
+    items=items.concat(satItems(0,2.2,0,0.5,eye));
+    return items;
+  }
+  if(S.spread===2){                      /* 演示页 */
+    items=items.concat(groundBase(1));
+    if(S.step===1){
+      items=items.concat(pixelGrid(16,S.gridA));
+      items=items.concat(roadItems(S.gridA*0.9,false));
+      items=items.concat(coneItems(0,S.coneA));
+      items=items.concat(scanItems(S.scanCol,S.scanA));
+      items=items.concat(satItems(S.satX,2.35,0,S.satA,eye));
+      items.push(LB(V(0,0,GZ+0.30),'研究区 480 m × 480 m → 16 × 16 = 256 像元',
+        {color:INK,size:12.5,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.gridA}));
+    }else if(S.step===2){
+      var gsd=S.gsdState;   /* 0=30m 1=10m 2=1m */
+      var n=(gsd===0)?16:(gsd===1?48:16);
+      items=items.concat(pixelGrid(n,S.gridA,gsd===1?FAINT:INK2));
+      items=items.concat(roadItems(1,gsd===2));
+      if(gsd===0){
+        items=items.concat(mixedCellItems(16,'10%',S.mixA));
+        items.push(LB(V(0,0,GZ+0.30),'GSD 30 m（Landsat）→ 16 × 16 = 256 像元',
+          {color:INK,size:12.5,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.gridA}));
+      }else if(gsd===1){
+        items=items.concat(mixedCellItems(48,'30%',S.mixA));
+        items.push(LB(V(0,0,GZ+0.30),'GSD 10 m（Sentinel-2）→ 48 × 48 = 2304 像元',
+          {color:INK,size:12.5,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.gridA}));
+      }else{
+        items=items.concat(zoomInsetItems(S.mixA));
+        items.push(LB(V(0,0,GZ+0.30),'GSD 1 m（高分）→ 480 × 480 = 230400 像元',
+          {color:INK,size:12.5,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.gridA}));
+      }
+      items=items.concat(errDemoItems(S.errA));
+      items=items.concat(satItems(0,2.35,0,S.satA,eye));
+    }else if(S.step===3){
+      items=items.concat(spectrumAll(S));
+      items=items.concat(satItems(0,2.55,-0.4,S.satA*0.85,eye));
+      items.push(LB(V(0,0,GZ+0.30),'同一路太阳光，三种地物给出三条反射率曲线',
+        {color:INK,size:12,weight:'700',bg:'rgba(251,246,234,.85)',alpha:S.specA[1]}));
+    }else if(S.step===4){
+      items=items.concat(phenolItems(S));
+    }else{
+      items=items.concat(pixelGrid(16,0.4));
+      items=items.concat(pillarItems(S));
+      items=items.concat(roadItems(0.6,false));
+    }
+    return items;
+  }
+  /* 封面 / 观察页 */
+  items=items.concat(previewItems(S));
+  items=items.concat(satItems(S.satX,2.35,0,S.satA,eye));
+  return items;
+}
+
+/* 相机预设（演示页按步） */
+var CAM={
+  1:{yaw:-0.50,pitch:0.44,dist:7.9,tx:0,ty:0.55,tz:0},
+  2:{yaw:-0.55,pitch:0.50,dist:7.3,tx:0,ty:0.35,tz:0.1},
+  3:{yaw:-0.26,pitch:0.33,dist:7.2,tx:0,ty:0.55,tz:0.35},
+  4:{yaw:-0.30,pitch:0.31,dist:7.6,tx:0.1,ty:0.55,tz:-0.1},
+  5:{yaw:-0.42,pitch:0.30,dist:7.9,tx:0,ty:0.85,tz:0.2},
+  cover:{yaw:-0.50,pitch:0.42,dist:8.4,tx:0,ty:0.5,tz:0},
+  watch:{yaw:-0.46,pitch:0.40,dist:7.9,tx:0,ty:0.5,tz:0},
+  play:{yaw:-0.48,pitch:0.46,dist:8.0,tx:0,ty:0.35,tz:0},
+  back:{yaw:-0.20,pitch:0.20,dist:9.0,tx:0,ty:1.0,tz:0}
+};
+
+global.SCENE={
+  build:build,setScale:setScale,CAM:CAM,
+  GC:V(0,0.6,0),R:1.0,           /* 兼容拾取接口（挑战页用滑块，不用球拾取） */
+  SPEC_PX:SPEC_PX,SPEC_PZ:SPEC_PZ,dayX:dayX,dayY:dayY
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   字幕轨：遥感影像三大特征
+   ------------------------------------------------------------
+   每一句字幕都必须携带一个可测量的量，或一个可判定的命题。
+   ★ 时间轴单一来源：STEP_T / T_END 只在这里定义。
+   CUES 的 t0/t1 是该步内的局部时间（秒）。
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS;
+
+/* ---- 全局时间轴（与场景渲染共用） ---- */
+var STEP_T=[0,2.8,7.8,15.0,20.8], T_END=23.8;
+var STEP_NAME=['','① 一次成像','② 几何特征','③ 光谱特征','④ 时间特征','⑤ 三指合诊'];
+
+function fmt(v,n){return (Math.round(v*Math.pow(10,n))/Math.pow(10,n)).toFixed(n);}
+function fmtSigned(v,n){return (v>=0?'+':'−')+Math.abs(v).toFixed(n);}
+function stepAt(t){var n=0,i;for(i=0;i<STEP_T.length;i++)if(t>=STEP_T[i])n=i+1;return n;}
+
+/* ---- 五步字幕句表（边界与视觉阶段严格对齐） ---- */
+var CUES=[
+  /* ① 一次成像 —— 步内 0.0 ~ 4.0 */
+  {s:1,t0:0.0,t1:0.95,f:function(){
+    return '卫星在 <b>705 km</b> 高空过顶，一次成像覆盖 <b>480 m × 480 m</b>——这幅影像由 <b>16 × 16 = 256</b> 个像元组成。';
+  }},
+  {s:1,t0:0.95,t1:1.90,f:function(){
+    return '推扫式传感器一行一行扫过去：一行 <b>16</b> 个像元、共 <b>16</b> 行。<b>每个像元携带两样东西</b>——地理坐标（在哪）+ 波段数值（多亮）。';
+  }},
+  {s:1,t0:1.90,t1:2.80,f:function(){
+    return '这 256 个数里藏着<b>三种指纹</b>：几何、光谱、时间。接下来逐一读出来。';
+  }},
+
+  /* ② 几何特征 —— 步内 0.0 ~ 6.0 */
+  {s:2,t0:0.0,t1:1.25,f:function(){
+    return '<b>几何特征</b>第一问：一个像元盖住多大地面？Landsat 的 GSD 是 <b>30 m</b>——480 m 地面切成 16 × 16 格。';
+  }},
+  {s:2,t0:1.25,t1:2.50,f:function(){
+    return '换 <b>Sentinel-2 的 10 m</b>：同样地面切出 <b>48 × 48 = 2304</b> 格，3 m 宽的田间小路占到像元的 <b>30%</b>，开始露头。';
+  }},
+  {s:2,t0:2.50,t1:3.75,f:function(){
+    return '再换 <b>1 m</b> 高分影像：小路横跨 <b>3 个像元</b>，边缘清晰——<b>空间分辨率决定"最小可分细节"</b>。';
+  }},
+  {s:2,t0:3.75,t1:5.00,f:function(){
+    return '几何还有第二问——<b>定位</b>：无控平面误差 <b>17.33 m</b>（资源三号），加控制点精校正后压到 <b>0.77 m</b>，像元坐标才可信。';
+  }},
+
+  /* ③ 光谱特征 —— 步内 0.0 ~ 6.0 */
+  {s:3,t0:0.0,t1:1.80,f:function(){
+    return '<b>光谱特征</b>是地物的"颜色指纹"：同一路太阳光，三条曲线在 <b>0.66 / 0.83 μm</b> 两个波段上的读数天差地别。';
+  }},
+  {s:3,t0:1.80,t1:3.60,f:function(){
+    return '健康植被在<b>红光 0.66 μm</b> 掉进吸收谷（叶绿素吸收），反射率仅 <b>'+fmt(P.RHO.veg(P.BAND_RED),2)+'</b>；在<b>近红外 0.83 μm</b> 冲上 <b>'+fmt(P.RHO.veg(P.BAND_NIR),2)+'</b>（叶肉海绵组织反射）。';
+  }},
+  {s:3,t0:3.60,t1:5.40,f:function(){
+    return '两段一组合：<b>NDVI = (NIR−Red)/(NIR+Red)</b>——植被 <b>'+fmtSigned(P.ndviAt('veg'),2)+'</b>，裸土 <b>'+fmtSigned(P.ndviAt('soil'),2)+'</b>，水体 <b>'+fmtSigned(P.ndviAt('water'),2)+'</b>。一个数认出一种地物。';
+  }},
+  {s:3,t0:5.40,t1:7.20,f:function(){
+    return '水体恰好相反：近红外被强烈吸收，反射率只剩 <b>'+fmt(P.RHO.water(P.BAND_NIR),3)+'</b>。注意同谱异物是陷阱——但多数地物过不了自己的光谱关。';
+  }},
+
+  /* ④ 时间特征 —— 步内 0.0 ~ 6.5 */
+  {s:4,t0:0.0,t1:1.45,f:function(){
+    return '<b>时间特征</b>：Landsat 每 <b>16 天</b>重访一次。同一块麦田的 NDVI 随物候走出一条曲线——播种期只有 <b>'+fmt(P.phenN(15),2)+'</b>。';
+  }},
+  {s:4,t0:1.45,t1:2.90,f:function(){
+    return '3~4 月拔节旺长，曲线峰值冲到 <b>'+fmt(P.phenN(197),2)+'</b>；注意 16 天采样恰好<b>错过峰顶</b>，只采到 <b>'+fmt(P.ruleStats().max,2)+'</b>。';
+  }},
+  {s:4,t0:2.90,t1:4.35,f:function(){
+    return '6 月收割，NDVI 从 <b>'+fmt(P.phenN(242),2)+'</b> 跳水到 <b>'+fmt(P.phenN(271),2)+'</b>——骤降 <b>'+fmt(P.ruleStats().drop,2)+'</b> 是麦田独有的"收割签名"。';
+  }},
+  {s:4,t0:4.35,t1:5.80,f:function(){
+    return '常绿森林全年维持 <b>0.7~0.9</b> 不落。单景都绿，<b>时间曲线一分开就现形</b>。';
+  }},
+
+  /* ⑤ 三指合诊 —— 步内 0.0 ~ 5.5 */
+  {s:5,t0:0.0,t1:1.00,f:function(){
+    return '三种指纹合诊：<b>几何</b>给出田块位置与 16 像元尺寸，<b>光谱</b>给出 NDVI 峰值 <b>'+fmt(P.ruleStats().max,2)+'</b>，<b>时间</b>给出收割骤降 <b>'+fmt(P.ruleStats().drop,2)+'</b>。';
+  }},
+  {s:5,t0:1.00,t1:2.00,f:function(){
+    return '三条规则一串联——峰值 &gt; 0.33、中期 &lt; 0.50、骤降 &gt; 0.50——<b>冬小麦被唯一锁定</b>，森林、裸地、绿肥各败一条。';
+  }},
+  {s:5,t0:2.00,t1:3.00,f:function(){
+    return '遥感解译的原理就此合拢：<b>几何回答"在哪多大"（256 像元），光谱回答"是什么"（NDVI +0.86），时间回答"怎么变"（16 天一拍）</b>。右页挑战：亲手定这三条阈值。';
+  }}
+];
+
+/* ---- 折成全局轨 ---- */
+var TRACK=(function(){
+  var out=[],i;
+  for(i=0;i<CUES.length;i++){
+    var c=CUES[i];
+    out.push({t0:STEP_T[c.s-1]+c.t0,t1:STEP_T[c.s-1]+c.t1,s:c.s,src:c});
+  }
+  out.sort(function(a,b){return a.t0-b.t0;});
+  for(i=0;i<out.length;i++)out[i].i=i;
+  return out;
+})();
+
+function inStep(step){
+  var out=[],i;
+  for(i=0;i<CUES.length;i++)if(CUES[i].s===step)out.push(CUES[i]);
+  return out;
+}
+function pickGlobal(t){
+  var idx=-1,i;
+  for(i=0;i<TRACK.length;i++)if(t>=TRACK[i].t0-1e-9)idx=i;
+  return idx;
+}
+function textGlobal(idx,S){
+  if(idx<0||idx>=TRACK.length)return '';
+  return TRACK[idx].src.f(S);
+}
+function jumpGlobal(t,dir){
+  var idx=pickGlobal(t);
+  if(dir>0){
+    if(idx+1<TRACK.length)return TRACK[idx+1].t0;
+    return null;
+  }
+  if(idx>0)return TRACK[idx-1].t0;
+  return null;
+}
+var REPR_T=[0.7,4.0,10.0,17.0,21.8];
+
+/* ---- 非演示页的活字幕 ---- */
+function pageCaption(spread,S,ctx){
+  if(spread===0){
+    return {text:'一颗卫星凭什么认出麦田、河水和楼房？它给每一寸土地留了<b>三种指纹</b>：形状、颜色、节律。',
+            meta:'右页：卫星正把 480 m 地面切成 16 × 16 = 256 个像元'};
+  }
+  if(spread===1){
+    var q=ctx&&ctx.answered?ctx.answered:0;
+    return {text:'先猜后翻：三道题都指向同一个原理——<b>影像不只是"照片"，而是带坐标、带波段、带日期的数据立方'+q+' / 3 题 · 答对答错都算预习'};
+  }
+  if(spread===3){
+    var jr=P.judgeAll(S.t1,S.t2,S.t3);
+    var hit=jr.n===1&&jr.res[0].pass;
+    return {text:hit?'规则成立：<b>只有冬小麦田同时通过三条阈值</b>。其余三块地各败一条——这就是物候规则的力量。':
+                    '拖动 t1 / t2 / t3 三个阈值，让<b>冬小麦田全过、其余三块各败一条</b>（4 块判对才算达标）。',
+            meta:'当前判定：'+jr.n+' / 4 块 · t1='+S.t1.toFixed(2)+' t2='+S.t2.toFixed(2)+' t3='+S.t3.toFixed(2)};
+  }
+  return {text:'三种指纹各答一问：<b>几何"在哪多大"，光谱"是什么"，时间"怎么变"</b>——合起来才是完整的地物判据。',
+          meta:'NDVI = (ρ_NIR − ρ_Red) / (ρ_NIR + ρ_Red)'};
+}
+
+global.CAPTION={
+  STEP_T:STEP_T,T_END:T_END,STEP_NAME:STEP_NAME,
+  CUES:CUES,TRACK:TRACK,REPR_T:REPR_T,
+  inStep:inStep,pickGlobal:pickGlobal,textGlobal:textGlobal,
+  jumpGlobal:jumpGlobal,stepAt:stepAt,pageCaption:pageCaption,
+  fmt:fmt,fmtSigned:fmtSigned
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   应用层：书本结构 · 三维渲染循环 · 四拍交互
+   ------------------------------------------------------------
+   ★ 最关键的一行（铁律 9 · 单一真源）：
+       currentSubIdx(){ return CAP.pickGlobal(S.demoT); }
+     绝不可写成 CAP.pickGlobal(S.subManual) 或用 REPR_T 定时刻。
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS, E=global.INK3D, SC=global.SCENE, DEG=P.DEG;
+
+/* ---------------- 状态 ---------------- */
+var SPREADS=['spCover','spWatch','spDemo','spPlay','spBack'];
+var CAP=global.CAPTION;
+var STEP_T=CAP.STEP_T, T_END=CAP.T_END, REPR_T=CAP.REPR_T;
+var STEP_NAME=CAP.STEP_NAME;
+
+var S={
+  spread:0, step:1,
+  /* 场景量（全部由 timeline(t) 或 manualState() 推导后写入） */
+  satX:0, satA:1, coneA:0, gridA:0.8, scanCol:0.55, scanA:0.8, pixA:1,
+  gsdState:0, mixA:0, errA:0,
+  specA:[0,0,0], bandA:0, ndviA:0, noteA:0,
+  day:0, axisA:0, satFly:0,
+  pillarA:0, ruleA:0, exA:0,
+  t1:0.95, t2:0.20, t3:0.95,
+  playing:false, demoT:0,
+  cap:'', tag:'',
+  subOn:true, subManual:null, subStep:0, answered:0
+};
+var cam=new E.Camera({yaw:-0.50,pitch:0.42,dist:8.4,tx:0,ty:0.5,tz:0});
+var camGoal={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz,fov:cam.fov};
+var canvas=null, ctx=null;
+var lastStats={items:0,strokes:0};
+var dragMode=null, dragPrev={x:0,y:0}, userYaw=0;
+
+/* ---------------- 工具 ---------------- */
+function $(id){return document.getElementById(id);}
+function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/((b-a)||1)));return t*t*(3-2*t);}
+function fmt(v,n){return (Math.round(v*Math.pow(10,n))/Math.pow(10,n)).toFixed(n);}
+function fmtS(v,n){return (v>=0?'+':'−')+Math.abs(v).toFixed(n);}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+
+/* ---------------- 三维画布 ---------------- */
+function ensureCanvas(){
+  if(canvas)return canvas;
+  canvas=document.createElement('canvas');
+  canvas.id='stage3d';
+  ctx=canvas.getContext('2d');
+  return canvas;
+}
+function mountCanvas(slotId){
+  var slot=$(slotId);
+  if(!slot||!canvas)return;
+  if(canvas.parentNode!==slot)slot.appendChild(canvas);
+  resizeCanvas();
+}
+function resizeCanvas(){
+  if(!canvas||!canvas.parentNode)return;
+  var r=canvas.parentNode.getBoundingClientRect();
+  if(r.width<10||r.height<10)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=Math.round(r.width*dpr), h=Math.round(r.height*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+}
+function drawScene(){
+  if(!ctx||!canvas||!canvas.width)return;
+  var W=canvas.width,H=canvas.height;
+  var rr=canvas.parentNode?canvas.parentNode.getBoundingClientRect():null;
+  var dpr=rr&&rr.width>0?(canvas.width/rr.width):1;
+  if(global.SCENE.setScale)global.SCENE.setScale(dpr);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fbf6ea';
+  ctx.fillRect(0,0,W,H);
+  /* 镜头状态：抖动与暗角同源（律 4 / 律 11） */
+  var cd=null,so=null;
+  if(global.CAMDIR&&global.CAMDIR.state&&S.spread===2){
+    cd=global.CAMDIR.state(S.demoT);
+    if(cd.shake>0&&global.CAMDIR.shakeOffset){
+      var raw=global.CAMDIR.shakeOffset((global.__clockT||0),cd.shake);
+      so={x:raw.x*0.0009,y:raw.y*0.0009};
+    }
+  }
+  var py0=cam.pitch,wy0=cam.yaw;
+  if(so){cam.pitch+=so.y;cam.yaw+=so.x;}
+  var items=SC.build(S,cam.eye());
+  E.render(ctx,W,H,cam,items);
+  if(so){cam.pitch=py0;cam.yaw=wy0;}
+  if(cd&&cd.vignette>0.001&&typeof ctx.createRadialGradient==='function'){
+    var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.16,W/2,H/2,Math.max(W,H)*0.72);
+    if(vg&&typeof vg.addColorStop==='function'){
+      vg.addColorStop(0,'rgba(10,12,16,0)');
+      vg.addColorStop(0.55,'rgba(10,12,16,'+(cd.vignette*0.34).toFixed(3)+')');
+      vg.addColorStop(1,'rgba(10,12,16,'+Math.min(1,cd.vignette).toFixed(3)+')');
+      ctx.fillStyle=vg;
+      ctx.fillRect(0,0,W,H);
+    }
+  }
+  var st=0;
+  for(var i=0;i<items.length;i++)if(items[i].t==='stroke')st++;
+  lastStats={items:items.length,strokes:st};
+}
+
+/* ---------------- 时间轴 ---------------- */
+function stepAt(t){var n=0;for(var i=0;i<STEP_T.length;i++)if(t>=STEP_T[i])n=i+1;return n;}
+
+/* 演示时间轴 → 场景状态（唯一入口，播放与手动共用） */
+function timeline(t){
+  var st=stepAt(t), lt=t-STEP_T[st-1];
+  var o={step:st,
+    satX:0,satA:0,coneA:0,gridA:0,scanCol:0,scanA:0,pixA:0,
+    gsdState:0,mixA:0,errA:0,
+    specA:[0,0,0],bandA:0,ndviA:0,noteA:0,
+    day:0,axisA:0,satFly:0,
+    pillarA:0,ruleA:0,exA:0,
+    tag:STEP_NAME[st],cap:''};
+  if(st===1){
+    o.satA=1;o.coneA=ss(0.0,0.7,lt);o.gridA=ss(0.4,1.2,lt);
+    o.scanA=ss(0.6,1.1,lt);
+    o.scanCol=clamp((lt-0.6)/2.0,0,0.999);   /* 2.8s 内推扫走完 */
+    o.satX=0.26*Math.sin(lt*1.6);
+    o.cap='<b>① 一次成像</b>：卫星过顶，把 <b>480 m</b> 地面切成 <b>16 × 16 = 256</b> 个像元。'
+      +'每个像元携带两样东西：<b>地理坐标</b>（在哪）+ <b>波段数值</b>（多亮）——'
+      +'遥感影像是"带坐标的数据立方"，不是照片。';
+  }else if(st===2){
+    o.satA=0.85;o.scanCol=0;
+    /* 字幕边界：30m(0-1.25) / 10m(1.25-2.5) / 1m(2.5-3.75) / 定位(3.75-5.0) */
+    if(lt<1.25){o.gsdState=0;o.gridA=lt<1.15?1:0.30;}
+    else if(lt<2.5){o.gsdState=1;o.gridA=(lt<1.45)?0.30:(lt<2.40?1:0.30);}
+    else{o.gsdState=2;o.gridA=(lt<2.70)?0.30:1;}
+    o.gridA=clamp(o.gridA,0,1);
+    o.mixA=ss(0.5,1.1,lt);
+    o.errA=ss(3.75,4.40,lt);
+    o.cap='<b>② 几何特征</b>：GSD 30 m → 16×16 格，3 m 小路只占像元 <b>10%</b>（混合像元）；'
+      +'GSD 10 m → <b>2304</b> 格，小路占 <b>30%</b> 露头；GSD 1 m → 小路横跨 <b>3 个像元</b>清晰可辨。'
+      +'几何第二问是<b>定位</b>：无控误差 <b>17.33 m</b>，精校正后 <b>0.77 m</b>。';
+  }else if(st===3){
+    o.satA=0.6;
+    /* 7.2s 里把四条曲线/标注的时间拉长，与四句字幕（0/1.8/3.6/5.4）对齐 */
+    o.specA=[ss(0.1,1.0,lt),ss(0.6,1.5,lt),ss(1.1,2.0,lt)];
+    o.noteA=ss(1.9,2.8,lt);
+    o.bandA=ss(2.6,3.6,lt);
+    o.ndviA=ss(3.8,4.8,lt);
+    o.cap='<b>③ 光谱特征</b>：同一路太阳光，三种地物给出三条不同的反射率曲线。'
+      +'植被在红光 0.66 μm 掉到 <b>0.04</b>（叶绿素吸收），在近红外 0.83 μm 冲上 <b>0.54</b>（叶肉反射）——'
+      +'组合成 <b>NDVI</b>：植被 <b>'+fmtS(P.ndviAt('veg'),2)+'</b>、裸土 <b>'+fmtS(P.ndviAt('soil'),2)+'</b>、水体 <b>'+fmtS(P.ndviAt('water'),2)+'</b>。';
+  }else if(st===4){
+    o.axisA=ss(0,0.6,lt);
+    o.satFly=ss(0.2,0.9,lt);
+    o.day=clamp(lt/5.3,0,1)*271;   /* 5.8s 内走完 271 天 */
+    o.cap='<b>④ 时间特征</b>：Landsat 每 <b>16 天</b>重访一次。麦田 NDVI 走出物候曲线：'
+      +'播种 <b>'+fmt(P.phenN(15),2)+'</b> → 越冬 <b>'+fmt(P.phenN(92),2)+'</b> → 旺长峰 <b>'+fmt(P.phenN(197),2)+'</b>'
+      +'（16 天采样错过峰顶，只采到 <b>'+fmt(P.ruleStats().max,2)+'</b>）→ 收割骤降到 <b>'+fmt(P.phenN(271),2)+'</b>。';
+  }else{
+    /* 3.0s 收尾：三件东西依次落位（0.05-0.9 / 0.9-1.6 / 1.7-2.4） */
+    o.pillarA=ss(0.05,0.9,lt);
+    o.ruleA=ss(0.9,1.6,lt);
+    o.exA=ss(1.7,2.4,lt);
+    o.cap='<b>⑤ 三指合诊</b>：<b>几何</b>给出田块位置与尺寸，<b>光谱</b>给出 NDVI 峰值，<b>时间</b>给出收割骤降。'
+      +'三条规则——峰值 &gt; 0.33、中期 &lt; 0.50、骤降 &gt; 0.50——把<b>冬小麦唯一锁定</b>。'
+      +'几何回答"在哪多大"，光谱回答"是什么"，时间回答"怎么变"。';
+  }
+  return o;
+}
+
+/* 非播放时的场景状态（按当前页/步） */
+function manualState(){
+  var o;
+  if(S.spread===0){
+    o=previewState();
+    o.tag='预告 · 卫星正在成像';
+    o.cap='金色视场光锥罩住 480 m 研究区；三个彩色像元暗示三种 NDVI：+0.86 / −0.34 / +0.12。';
+  }else if(S.spread===1){
+    o=previewState();
+    o.tag='预览 · 三个像元，三种 NDVI';
+    o.cap='植被像元 NDVI <b>+0.86</b>、水体 <b>−0.34</b>、裸土 <b>+0.12</b>——同一幅影像里的三种"颜色指纹"。';
+  }else if(S.spread===2){
+    /* ★ 关键：手动模式下场景跟随 S.demoT —— 与字幕轨同源 */
+    o=timeline(S.demoT);
+  }else if(S.spread===3){
+    o={step:2,tag:'挑战 · 三条阈值，四块地',cap:S.cap,
+       satX:0,satA:0,coneA:0,gridA:0.35,scanCol:0,scanA:0,pixA:0,
+       gsdState:0,mixA:0,errA:0,specA:[0,0,0],bandA:0,ndviA:0,noteA:0,
+       day:0,axisA:0,satFly:0,pillarA:0,ruleA:0,exA:0};
+  }else{
+    o={step:5,tag:'后记',cap:'',
+       satX:0,satA:0.5,coneA:0,gridA:0,scanCol:0,scanA:0,pixA:0,
+       gsdState:0,mixA:0,errA:0,specA:[0,0,0],bandA:0,ndviA:0,noteA:0,
+       day:0,axisA:0,satFly:0,pillarA:0,ruleA:0,exA:0};
+  }
+  return o;
+}
+function previewState(){
+  return {step:1,
+    satX:0.18*Math.sin(S.demoT*0.7),satA:1,coneA:0.9,gridA:0.8,
+    scanCol:0.55,scanA:0.8,pixA:1,
+    gsdState:0,mixA:0,errA:0,
+    specA:[0,0,0],bandA:0,ndviA:0,noteA:0,
+    day:0,axisA:0,satFly:0,pillarA:0,ruleA:0,exA:0};
+}
+
+/* ---------------- 相机 ---------------- */
+function camGoalFor(){
+  var g,cd=null;
+  /* ★ 镜头导演优先（camera.md 第八节复盘）：五步一个机位就是从这里治的 */
+  if(global.CAMDIR&&global.CAMDIR.state&&S.spread===2){
+    cd=global.CAMDIR.state(S.demoT);
+    g={yaw:cd.yaw||0,pitch:cd.pitch,dist:cd.dist,tx:cd.tx||0,ty:cd.ty||0,tz:cd.tz||0};
+    camGoal.fov=cd.fov;
+  }else{
+    if(S.spread===0) g=SC.CAM.cover;
+    else if(S.spread===1) g=SC.CAM.watch;
+    else if(S.spread===2) g=SC.CAM[S.step];
+    else if(S.spread===3) g=SC.CAM.play;
+    else g=SC.CAM.back;
+  }
+  camGoal.yaw=g.yaw+userYaw;camGoal.pitch=g.pitch;camGoal.dist=g.dist;
+  camGoal.tx=g.tx;camGoal.ty=g.ty;camGoal.tz=g.tz;
+}
+function easeCam(dt){
+  /* 加速度即情绪（律 12） */
+  var speed=3.4;
+  if(global.CAMDIR&&global.CAMDIR.state&&S.spread===2){
+    var cd0=global.CAMDIR.state(S.demoT);
+    speed=(global.CAMDIR.EASE_SPEED&&global.CAMDIR.EASE_SPEED[cd0.curve])||3.4;
+  }
+  var k=1-Math.exp(-dt*speed);
+  var dy=camGoal.yaw-cam.yaw;
+  while(dy>Math.PI)dy-=2*Math.PI;
+  while(dy<-Math.PI)dy+=2*Math.PI;
+  cam.yaw+=dy*k;
+  cam.pitch+=(camGoal.pitch-cam.pitch)*k;
+  cam.dist+=(camGoal.dist-cam.dist)*k;
+  cam.tx+=(camGoal.tx-cam.tx)*k;
+  cam.ty+=(camGoal.ty-cam.ty)*k;
+  cam.tz+=(camGoal.tz-cam.tz)*k;
+  if(camGoal.fov!==undefined)cam.fov+=(camGoal.fov-cam.fov)*k;
+}
+
+/* ---------------- 主循环 ---------------- */
+var lastTs=0;
+function tick(ts){
+  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;
+  lastTs=ts;
+  global.__clockT=(ts||0)/1000;
+  if(!document.hidden){
+    if(S.playing){
+      S.demoT+=dt;
+      if(S.demoT>=T_END){ stopPlay(); }
+    }
+    var st=S.playing?timeline(S.demoT):manualState();
+    S.step=st.step;S.satX=st.satX;S.satA=st.satA;S.coneA=st.coneA;
+    S.gridA=st.gridA;S.scanCol=st.scanCol;S.scanA=st.scanA;S.pixA=st.pixA;
+    S.gsdState=st.gsdState;S.mixA=st.mixA;S.errA=st.errA;
+    S.specA=st.specA;S.bandA=st.bandA;S.ndviA=st.ndviA;S.noteA=st.noteA;
+    S.day=st.day;S.axisA=st.axisA;S.satFly=st.satFly;
+    S.pillarA=st.pillarA;S.ruleA=st.ruleA;S.exA=st.exA;
+    if(st.cap&&S.spread!==2){S.cap=st.cap;
+      var dc=$('demoCap');
+      if(dc)dc.innerHTML=st.cap;}
+    var tg=$('demoTag');if(tg&&st.tag)tg.textContent=st.tag;
+    if(S.spread===0&&dragMode!=='orbit')cam.yaw+=dt*0.055;
+    camGoalFor();easeCam(dt);
+    resizeCanvas();
+    drawScene();
+    updateReadout();
+    renderCaption();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- 读数表（分步） ---------------- */
+function updateReadout(){
+  var body=$('roBody'),head=$('roHead');
+  if(!body)return;
+  var rows=[],h='';
+  if(S.spread===2){
+    if(S.step===1){
+      h='<tr><th>卫星</th><th>GSD</th><th>重访</th><th>480 m → 像元</th></tr>';
+      var order=['landsat','sentinel','kuainiao'],i;
+      for(i=0;i<order.length;i++){
+        var sv=P.SAT[order[i]],cc=P.cellCount(sv.gsd);
+        rows.push('<tr'+(order[i]==='landsat'?' class="selrow"':'')+'><td>'+sv.name+'</td>'
+          +'<td>'+sv.gsd+' m</td><td>'+sv.revisit+' 天</td>'
+          +'<td class="zero">'+cc.n+' × '+cc.n+' = '+cc.total+'</td></tr>');
+      }
+    }else if(S.step===2){
+      h='<tr><th>GSD</th><th>像元数</th><th>3 m 小路占比</th><th>状态</th></tr>';
+      var gs=[['30 m',30],['10 m',10],['1 m',1]],i2;
+      for(i2=0;i2<3;i2++){
+        var g=gs[i2][1],cc2=P.cellCount(g),mr=P.mixedRatio(g,3);
+        var sel=(S.gsdState===i2)?' class="selrow"':'';
+        rows.push('<tr'+sel+'><td>'+gs[i2][0]+'</td><td>'+cc2.total+'</td>'
+          +'<td class="'+(mr>=1?'zero':'bad')+'">'+Math.round(mr*100)+'%</td>'
+          +'<td>'+(mr>=1?'清晰':(mr>=0.25?'露头':'混合'))+'</td></tr>');
+      }
+    }else if(S.step===3){
+      h='<tr><th>地物</th><th>红光 ρ</th><th>近红外 ρ</th><th>NDVI</th></tr>';
+      for(var i3=0;i3<3;i3++){
+        var kind=P.KINDS[i3],px=P.pixelAt(kind);
+        rows.push('<tr><td>'+P.KIND_NAME[kind]+'</td><td>'+fmt(px.red,2)+'</td><td>'+fmt(px.nir,2)+'</td>'
+          +'<td class="'+(px.ndvi>0.5?'zero':(px.ndvi<0?'bad':''))+'">'+fmtS(px.ndvi,2)+'</td></tr>');
+      }
+    }else if(S.step===4){
+      h='<tr><th>物候期</th><th>day</th><th>NDVI</th></tr>';
+      var phs=[['播种',15],['越冬',92],['旺长峰',197],['成熟',242],['收割后',271]],i4;
+      for(i4=0;i4<phs.length;i4++){
+        var dd=phs[i4][1],cur=Math.round(S.day);
+        var sel=(Math.abs(cur-dd)<9)?' class="selrow"':'';
+        rows.push('<tr'+sel+'><td>'+phs[i4][0]+'</td><td>'+dd+'</td>'
+          +'<td class="'+(phs[i4][0]==='旺长峰'?'zero':(phs[i4][0]==='收割后'?'bad':''))+'">'+fmt(P.phenN(dd),2)+'</td></tr>');
+      }
+      rows.push('<tr class="selrow"><td>16天采样峰值</td><td>—</td><td class="bad">'+fmt(P.ruleStats().max,2)+'</td></tr>');
+    }else{
+      h='<tr><th>规则</th><th>阈值</th><th>作用</th></tr>';
+      rows.push('<tr><td>① 峰值</td><td class="zero">&gt; 0.33</td><td>排除水体/裸地</td></tr>');
+      rows.push('<tr><td>② 中期</td><td class="zero">&lt; 0.50</td><td>排除森林</td></tr>');
+      rows.push('<tr><td>③ 骤降</td><td class="zero">&gt; 0.50</td><td>排除绿肥</td></tr>');
+    }
+  }else if(S.spread===3){
+    h='<tr><th>地块</th><th>峰值</th><th>中期</th><th>骤降</th><th>判定</th></tr>';
+    var jr=P.judgeAll(S.t1,S.t2,S.t3);
+    for(var i5=0;i5<P.PARCELS.length;i5++){
+      var pc=P.PARCELS[i5],v=jr.res[i5];
+      rows.push('<tr><td>'+pc.name+'</td><td>'+pc.max.toFixed(2)+'</td><td>'+pc.median.toFixed(2)+'</td>'
+        +'<td>'+v.drop.toFixed(2)+'</td>'
+        +'<td class="'+(v.pass?'zero':'bad')+'">'+(v.pass?'✓ 通过':'✗ '+P.FAIL_TEXT[v.fail])+'</td></tr>');
+    }
+  }else{
+    h='<tr><th>三特征</th><th>回答的问题</th><th>代表量</th></tr>';
+    rows.push('<tr><td>几何</td><td>在哪 / 多大</td><td>GSD 30 m · 256 像元</td></tr>');
+    rows.push('<tr><td>光谱</td><td>是什么</td><td>NDVI '+fmtS(P.ndviAt('veg'),2)+'</td></tr>');
+    rows.push('<tr><td>时间</td><td>怎么变</td><td>重访 16 天 · 骤降 '+fmt(P.ruleStats().drop,2)+'</td></tr>');
+  }
+  if(head)head.innerHTML=h;
+  body.innerHTML=rows.join('');
+  /* 挑战页滑块联动值 */
+  var tv=[['t1Val',S.t1],['t2Val',S.t2],['t3Val',S.t3]];
+  for(var i6=0;i6<3;i6++){
+    var el=$(tv[i6][0]);
+    if(el)el.textContent=fmt(tv[i6][1],2);
+  }
+  var sl1=$('t1Slider'),sl2=$('t2Slider'),sl3=$('t3Slider');
+  if(sl1&&Math.abs(parseFloat(sl1.value)-S.t1)>0.005)sl1.value=fmt(S.t1,2);
+  if(sl2&&Math.abs(parseFloat(sl2.value)-S.t2)>0.005)sl2.value=fmt(S.t2,2);
+  if(sl3&&Math.abs(parseFloat(sl3.value)-S.t3)>0.005)sl3.value=fmt(S.t3,2);
+}
+
+/* ---------------- 预测题 ---------------- */
+function initQuestions(){
+  var qs=document.querySelectorAll('.q');
+  for(var i=0;i<qs.length;i++){
+    (function(q){
+      var ans=parseInt(q.getAttribute('data-ans'),10);
+      var opts=q.querySelectorAll('.opt');
+      var verdict=q.querySelector('.verdict');
+      for(var j=0;j<opts.length;j++){
+        (function(o,j){
+          o.addEventListener('click',function(){
+            for(var m=0;m<opts.length;m++)opts[m].classList.remove('sel','right','wrong');
+            o.classList.add('sel');
+            var ok=(j===ans);
+            o.classList.add(ok?'right':'wrong');
+            verdict.className='verdict '+(ok?'ok':'no');
+            verdict.textContent=ok?'对了。':'不对——先别看答案，再想一遍。';
+            S.answered++;
+            var flap=q.querySelector('.flap');
+            if(flap)flap.classList.add('open');
+          });
+        })(opts[j],j);
+      }
+      var flap=q.querySelector('.flap');
+      if(flap)flap.addEventListener('click',function(){ flap.classList.toggle('open'); });
+    })(qs[i]);
+  }
+}
+
+/* ============================================================
+   字幕轨：底部解说字幕
+   ============================================================ */
+function subEls(){
+  return {bar:$('subbar'),text:$('subText'),dots:$('subDots')};
+}
+function renderSubDots(){
+  var d=subEls().dots;
+  if(!d)return;
+  if(d.childNodes.length!==5){
+    d.innerHTML='';
+    for(var i=1;i<=5;i++){
+      (function(n){
+        var b=document.createElement('button');
+        b.className='subdot';b.textContent=String(n);
+        b.title=CAP.STEP_NAME[n];
+        b.addEventListener('click',function(){ gotoSpread(2); gotoStep(n); });
+        d.appendChild(b);
+      })(i);
+    }
+  }
+  var kids=d.childNodes;
+  for(var j=0;j<kids.length;j++){
+    var n=j+1;
+    kids[j].className='subdot'+(S.step===n?' on':(n<S.step?' done':''));
+  }
+}
+/* ★ 单一真源：一切由 S.demoT 推导 */
+function currentSubIdx(){
+  if(S.spread===2)return CAP.pickGlobal(S.demoT);
+  return -1;
+}
+function setSubIdx(idx){
+  if(idx<0||idx>=CAP.TRACK.length)return;
+  var t=CAP.TRACK[idx].t0;
+  S.subManual=idx;
+  S.demoT=t;
+  var st=CAP.stepAt(t);
+  S.step=st;
+  var bs=document.querySelectorAll('.btn.step');
+  for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',(i+1)===st);
+  var o=timeline(t);
+  S.gsdState=o.gsdState;
+  S.cap=o.cap;
+  var dc=$('demoCap');if(dc)dc.innerHTML=stepBrief(S.step,S);
+  var tg=$('demoTag');if(tg)tg.textContent=o.tag;
+}
+
+/* ---------------- 本步要点卡 ---------------- */
+function stepBrief(step,S){
+  var head='',formula='',keep='',lose='',read='';
+  if(step===1){
+    head='① 一次成像（数据从哪来）';
+    formula='幅宽 480 m → 16 × 16 = 256 像元';
+    keep='每像元 = 地理坐标 + 波段数值';
+    lose='—（还没解译）';
+    read='推扫列高亮 = 成像进度';
+  }else if(step===2){
+    head='② 几何特征（在哪 / 多大）';
+    formula='像元数 = (480/GSD)²　混合比 = 细节宽 / GSD';
+    keep='30/10/1 m → 256 / 2304 / 230400 像元';
+    lose='GSD 越小数据量越大（×900）';
+    read='3 m 小路：10% → 30% → 3 像元宽';
+  }else if(step===3){
+    head='③ 光谱特征（是什么）';
+    formula='NDVI = (ρ_NIR − ρ_Red) / (ρ_NIR + ρ_Red)';
+    keep='植被 +0.86 / 裸土 +0.12 / 水体 −0.34';
+    lose='同谱异物需多波段 / 多时相破解';
+    read='红光谷 0.04 · 近红外峰 0.54';
+  }else if(step===4){
+    head='④ 时间特征（怎么变）';
+    formula='重访 16 天 × 物候曲线';
+    keep='峰 0.83（采样 0.81）· 骤降 0.69';
+    lose='16 天采样恰好错过峰顶';
+    read='播种 0.15 → 越冬 0.25 → 收割 0.10';
+  }else{
+    head='⑤ 三指合诊（规则合成）';
+    formula='峰值>0.33 ∧ 中期<0.50 ∧ 骤降>0.50';
+    keep='冬小麦唯一通过全部规则';
+    lose='森林败② · 裸地败① · 绿肥败③';
+    read='几何 + 光谱 + 时间 = 可解释分类';
+  }
+  var rows=[
+    ['公式',formula],['读数',keep],['代价',lose],['此刻',read]
+  ];
+  var h='<div class="briefhead">'+head+'</div>';
+  for(var i=0;i<rows.length;i++){
+    h+='<div class="briefrow"><span class="briefk">'+rows[i][0]+'</span>'
+      +'<span class="briefv">'+rows[i][1]+'</span></div>';
+  }
+  return h;
+}
+
+/* ---------------- 主渲染：字幕 ---------------- */
+function renderCaption(){
+  var e=subEls();
+  if(!e.bar||!e.text)return;
+  e.bar.classList.toggle('off',!S.subOn);
+  var html='',meta='';
+  if(S.spread===2){
+    var idx=currentSubIdx();
+    html=CAP.textGlobal(idx,S);
+    if(idx>=0)S.subStep=CAP.TRACK[idx].s;
+    /* 元信息与当前画面同一维度（不与正文重复） */
+    if(S.step===1){
+      meta='GSD 30 m · 256 像元 · 卫星高度 705 km · 推扫进度 '+Math.round(S.scanCol*100)+'%';
+    }else if(S.step===2){
+      var g=(S.gsdState===0)?30:(S.gsdState===1?10:1);
+      var cc=P.cellCount(g),mr=P.mixedRatio(g,3);
+      meta='GSD '+g+' m · 像元 '+cc.total+' · 小路占 '+Math.round(mr*100)+'%'
+          +(S.errA>0.3?' · 无控 17.33 m / 有控 0.77 m':'');
+    }else if(S.step===3){
+      meta='NDVI：植被 '+fmtS(P.ndviAt('veg'),2)+' · 裸土 '+fmtS(P.ndviAt('soil'),2)+' · 水体 '+fmtS(P.ndviAt('water'),2);
+    }else if(S.step===4){
+      var days=P.visitDays(),n=0,i;
+      for(i=0;i<days.length;i++)if(days[i]<=S.day)n++;
+      meta='day '+Math.round(S.day)+' / 271 · NDVI '+fmt(P.phenN(S.day),2)+' · 已采样 '+n+' / '+days.length+' 次';
+    }else{
+      meta='规则：峰>0.33 · 中期<0.50 · 骤降>0.50 · 判定 '+P.judgeAll(P.centerSolution().t1,P.centerSolution().t2,P.centerSolution().t3).n+' / 4 块通过';
+    }
+    e.text.innerHTML='<span class="subline">'+html+'</span><span class="subnum">'+meta+'</span>';
+  }else{
+    var pc=CAP.pageCaption(S.spread,S,{answered:S.answered});
+    e.text.innerHTML='<span class="subline">'+pc.text+'</span><span class="subnum">'+pc.meta+'</span>';
+  }
+  renderSubDots();
+  var pv=$('btnSubPrev'),nx=$('btnSubNext');
+  if(pv&&nx){
+    var cur=(S.spread===2)?currentSubIdx():-1;
+    var total=CAP.TRACK.length;
+    pv.disabled=(cur<=0);
+    nx.disabled=(cur<0||cur>=total-1);
+  }
+}
+function subMove(dir){
+  if(S.spread!==2){ gotoSpread(2); }
+  var nt=CAP.jumpGlobal(S.demoT,dir);
+  if(nt===null)return;
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  setSubIdx(CAP.pickGlobal(nt));
+}
+
+/* ---------------- 演示控制 ---------------- */
+function stopPlay(){
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  S.demoT=Math.min(S.demoT,T_END-0.001);
+}
+function gotoStep(n){
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  S.step=n;
+  /* 落在该步的首句起点：字幕与画面同时到位 */
+  setSubIdx(CAP.pickGlobal(STEP_T[n-1]+0.001));
+  S.playing=false;
+  var b2=$('btnPlay');if(b2)b2.textContent='▶ 自动演示';
+}
+/* GSD 快捷按钮：跳到②步对应句（时间仍是唯一真源） */
+function gotoGsd(which){
+  gotoSpread(2);
+  var t=STEP_T[1]+(which===0?0.10:(which===1?1.90:3.30));
+  setSubIdx(CAP.pickGlobal(t));
+}
+
+/* ---------------- 挑战 ---------------- */
+function judge(){
+  var jr=P.judgeAll(S.t1,S.t2,S.t3),v=$('chVerdict'),st=$('stamp');
+  if(jr.perfect){
+    v.className='verdict ok';
+    v.innerHTML='合格。四块地全部判对：只有<b>冬小麦田</b>同时通过三条阈值——'
+      +'森林败于中期 0.80、裸地败于峰值 0.25、绿肥败于骤降 0.41。拿到印章。';
+    if(st)st.classList.add('on');
+  }else{
+    v.className='verdict no';
+    var detail=[];
+    for(var i=0;i<jr.res.length;i++){
+      if(jr.res[i].pass&&i>0)detail.push(P.PARCELS[i].name+'被误纳');
+      if(!jr.res[i].pass&&i===0)detail.push('冬小麦田被误杀');
+    }
+    v.innerHTML='当前 '+jr.n+' / 4 块判对'+(detail.length?'（'+detail.join('；')+'）':'')+
+      '。目标：冬小麦全过，其余各败一条。';
+    if(st)st.classList.remove('on');
+  }
+}
+function syncSliders(){
+  var sl1=$('t1Slider'),sl2=$('t2Slider'),sl3=$('t3Slider');
+  if(sl1)S.t1=parseFloat(sl1.value);
+  if(sl2)S.t2=parseFloat(sl2.value);
+  if(sl3)S.t3=parseFloat(sl3.value);
+  updateReadout();
+}
+
+/* ---------------- 翻页 ---------------- */
+var NAV_MID=['封面 · 目录','Ⅰ 先辨指纹','Ⅱ 三特征演示','Ⅲ 麦田规则挑战','Ⅳ 后记'];
+var STAGE_SLOT=['stageCover','stageWatch','stageDemo','stagePlay',null];
+function gotoSpread(i){
+  if(i<0||i>=SPREADS.length)return;
+  var old=SPREADS[S.spread];
+  var oldEl=$(old);if(oldEl)oldEl.classList.remove('on');
+  S.spread=i;
+  if(i!==2)S.subManual=null;
+  var el=$(SPREADS[i]);if(el)el.classList.add('on');
+  var mid=$('navMid');if(mid)mid.textContent=NAV_MID[i];
+  var pv=$('btnPrev'),nx=$('btnNext');
+  if(pv)pv.disabled=(i===0);
+  if(nx)nx.disabled=(i===SPREADS.length-1);
+  if(STAGE_SLOT[i]){ ensureCanvas(); mountCanvas(STAGE_SLOT[i]); }
+  if(i===2){
+    var bs=document.querySelectorAll('.btn.step');
+    for(var k=0;k<bs.length;k++)bs[k].classList.toggle('on',(k+1)===S.step);
+  }
+  resizeCanvas();
+}
+
+/* ---------------- 指针交互 ---------------- */
+function initPointer(){
+  canvas.addEventListener('pointerdown',function(ev){
+    canvas.setPointerCapture&&canvas.setPointerCapture(ev.pointerId);
+    canvas.classList.add('dragging');
+    dragPrev.x=ev.clientX;dragPrev.y=ev.clientY;
+    dragMode='orbit';
+  });
+  canvas.addEventListener('pointermove',function(ev){
+    if(!dragMode)return;
+    var dx=ev.clientX-dragPrev.x, dy=ev.clientY-dragPrev.y;
+    dragPrev.x=ev.clientX;dragPrev.y=ev.clientY;
+    userYaw-=dx*0.006;
+    cam.pitch=Math.max(-0.9,Math.min(1.35,cam.pitch+dy*0.005));
+    camGoal.yaw+=0;
+  });
+  function endDrag(){ dragMode=null; if(canvas)canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup',endDrag);
+  canvas.addEventListener('pointercancel',endDrag);
+  canvas.addEventListener('wheel',function(ev){
+    ev.preventDefault();
+    camGoal.dist=Math.max(2.2,Math.min(16,camGoal.dist+ev.deltaY*0.0016));
+    cam.dist=camGoal.dist;
+  },{passive:false});
+}
+
+/* ---------------- 启动 ---------------- */
+function init(){
+  ensureCanvas();
+  gotoSpread(0);
+  initQuestions();
+  initPointer();
+
+  $('btnPrev').addEventListener('click',function(){ gotoSpread(S.spread-1); });
+  $('btnNext').addEventListener('click',function(){ gotoSpread(S.spread+1); });
+
+  /* —— 字幕轨控制 —— */
+  $('btnSubPrev').addEventListener('click',function(){ subMove(-1); });
+  $('btnSubNext').addEventListener('click',function(){ subMove(1); });
+  $('btnSubToggle').addEventListener('click',function(){
+    S.subOn=!S.subOn;
+    $('btnSubToggle').classList.toggle('on',!S.subOn);
+    renderCaption();
+  });
+  renderSubDots();
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='ArrowLeft')gotoSpread(S.spread-1);
+    else if(ev.key==='ArrowRight')gotoSpread(S.spread+1);
+    else if(ev.key==='c'||ev.key==='C'){
+      S.subOn=!S.subOn;
+      var tb=$('btnSubToggle');if(tb)tb.classList.toggle('on',!S.subOn);
+      renderCaption();
+    }
+  });
+
+  var play=$('btnPlay');
+  play.addEventListener('click',function(){
+    if(S.playing){ stopPlay(); return; }
+    if(S.spread!==2)gotoSpread(2);
+    S.playing=true;S.demoT=0;S.subManual=null;
+    play.textContent='■ 停止';
+    var bs=document.querySelectorAll('.btn.step');
+    for(var i=0;i<bs.length;i++)bs[i].classList.remove('on');
+  });
+  var stepBtns=document.querySelectorAll('.btn.step');
+  for(var i=0;i<stepBtns.length;i++){
+    (function(b,n){ b.addEventListener('click',function(){ gotoStep(n); }); })(stepBtns[i],i+1);
+  }
+  $('btnGsd30').addEventListener('click',function(){ gotoGsd(0); });
+  $('btnGsd10').addEventListener('click',function(){ gotoGsd(1); });
+  $('btnGsd1').addEventListener('click',function(){ gotoGsd(2); });
+
+  var sl1=$('t1Slider'),sl2=$('t2Slider'),sl3=$('t3Slider');
+  if(sl1)sl1.addEventListener('input',syncSliders);
+  if(sl2)sl2.addEventListener('input',syncSliders);
+  if(sl3)sl3.addEventListener('input',syncSliders);
+  $('btnJudge').addEventListener('click',judge);
+  $('btnResetCh').addEventListener('click',function(){
+    S.t1=0.95;S.t2=0.20;S.t3=0.95;
+    var s1=$('t1Slider');if(s1)s1.value='0.95';
+    var s2=$('t2Slider');if(s2)s2.value='0.20';
+    var s3=$('t3Slider');if(s3)s3.value='0.95';
+    var v=$('chVerdict');v.className='verdict';v.textContent='';
+    var st=$('stamp');if(st)st.classList.remove('on');
+    updateReadout();
+  });
+
+  window.addEventListener('resize',resizeCanvas);
+  requestAnimationFrame(tick);
+}
+
+/* QC 探针 */
+global.__probe=function(){
+  var e=subEls();
+  var jr=P.judgeAll(S.t1,S.t2,S.t3);
+  return {spread:S.spread,step:S.step,playing:S.playing,
+          subOn:S.subOn,subManual:S.subManual,
+          subText:e&&e.text?e.text.textContent:'',
+          subIdx:currentSubIdx(),answered:S.answered,
+          gsdState:S.gsdState,day:S.day,t1:S.t1,t2:S.t2,t3:S.t3,
+          judgeN:jr.n,perfect:jr.perfect,
+          fov:cam.fov,
+          vignette:(global.CAMDIR&&global.CAMDIR.state&&S.spread===2)?global.CAMDIR.state(S.demoT).vignette:0,
+          camPurpose:(global.CAMDIR&&global.CAMDIR.state&&S.spread===2)?global.CAMDIR.state(S.demoT).purpose:'',
+          camFocus:(global.CAMDIR&&global.CAMDIR.state&&S.spread===2)?global.CAMDIR.state(S.demoT).focus:'',
+          hasCamdir:!!(global.CAMDIR&&global.CAMDIR.state),
+          demoT:S.demoT,
+          items:lastStats.items,strokes:lastStats.strokes,
+          canvasW:canvas?canvas.width:0,canvasH:canvas?canvas.height:0};
+};
+global.__stageReady=function(){ return true; };
+global.__gotoStep=function(n){ gotoSpread(2); gotoStep(n); };
+global.__gotoSpread=function(i){ gotoSpread(i); };
+global.__judge=judge;
+global.__subMove=subMove;
+global.__setSubManual=function(i){ setSubIdx(i); };
+global.__setT=function(a,b,c){ S.t1=a;S.t2=b;S.t3=c; };
+global.__setDemoT=function(t){ S.demoT=t; };
+global.__captionTrack=function(){ return CAP.TRACK.map(function(t){return {t0:t.t0,t1:t.t1,s:t.s,i:t.i};}); };
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+</body>
+</html>

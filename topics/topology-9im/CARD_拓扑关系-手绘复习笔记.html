@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空间数据库 · 空间拓扑关系与九交模型 · 手绘复习笔记</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+:root{
+  --paper:#fdf4e3;
+  --paper2:#f7ecd6;
+  --ink:#2b2b2b;
+  --orange:#FF6B35;
+  --cyan:#00E5FF;
+  --purple:#FF00FF;
+  --yellow:#FFE135;
+  --mint:#98FF98;
+  --coral:#FF6F61;
+  --sky:#87CEEB;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  padding:0;
+  color:var(--ink);
+  font-family:'Noto Sans SC',sans-serif;
+  line-height:1.85;
+  background-color:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+h1,h2,h3,h4{font-family:'Ma Shan Zheng',cursive;font-weight:400;line-height:1.3;}
+.wrap{max-width:920px;margin:0 auto;padding:24px 20px 80px;}
+.capsule{
+  display:inline-block;background:var(--yellow);color:var(--ink);
+  border:2px solid var(--ink);border-radius:20px;padding:2px 14px;
+  font-family:'ZCOOL KuaiLe',cursive;font-size:14px;margin:3px 4px;
+  box-shadow:2px 2px 0 rgba(43,43,43,.18);
+}
+.cover{
+  text-align:center;padding:46px 24px 38px;margin-bottom:26px;
+  background:linear-gradient(135deg,var(--paper2),var(--paper));
+  border:4px double var(--ink);border-radius:18px;position:relative;overflow:hidden;
+}
+.cover h1{font-size:46px;margin:6px 0 4px;color:var(--orange);text-shadow:3px 3px 0 var(--yellow);}
+.cover .sub{font-family:'ZCOOL KuaiLe',cursive;font-size:20px;color:var(--coral);margin:8px 0 16px;}
+.cover .deco{font-size:26px;letter-spacing:8px;opacity:.75;}
+.card{
+  background:var(--paper);border:3px solid var(--ink);
+  border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  box-shadow:5px 5px 0 rgba(43,43,43,.15);padding:26px 30px;margin:20px 0;
+}
+.plain{
+  background:#fff;border:3px solid var(--ink);border-radius:14px;
+  padding:14px 18px;margin:14px 0;position:relative;
+}
+.plain::before{
+  content:"💡 大白话";position:absolute;top:-14px;left:16px;background:var(--mint);
+  border:2px solid var(--ink);border-radius:12px;padding:1px 10px;font-family:'ZCOOL KuaiLe',cursive;font-size:13px;
+}
+.formula{
+  border:2px dashed var(--orange);border-radius:12px;background:var(--paper2);
+  padding:16px 18px;margin:14px 0;text-align:center;overflow-x:auto;
+}
+.animbox{
+  background:#fff;border:3px solid var(--ink);border-radius:14px;
+  padding:14px 16px 18px;margin:16px 0;
+}
+.animbox .cap{
+  display:inline-block;background:var(--sky);border:2px solid var(--ink);
+  border-radius:12px;padding:2px 12px;font-family:'ZCOOL KuaiLe',cursive;font-size:14px;margin-bottom:8px;
+}
+.ex{background:#fff;border:3px solid var(--purple);border-radius:14px;padding:14px 18px;margin:14px 0;position:relative;}
+.ex::before{content:"📝 例题";position:absolute;top:-14px;left:16px;background:var(--purple);color:#fff;border:2px solid var(--ink);border-radius:12px;padding:1px 10px;font-family:'ZCOOL KuaiLe',cursive;font-size:13px;}
+.note{background:var(--mint);border-left:8px solid var(--ink);border-radius:8px;padding:10px 16px;margin:12px 0;}
+.warn{background:var(--coral);color:#fff;border-left:8px solid var(--ink);border-radius:8px;padding:10px 16px;margin:12px 0;}
+.toc{background:var(--paper2);border:3px solid var(--ink);border-radius:16px;padding:20px 28px;margin:20px 0;}
+.toc h3{font-size:24px;margin:0 0 10px;color:var(--orange);}
+.toc ol{margin:0;padding-left:22px;}
+.toc li{margin:7px 0;font-size:16px;}
+.toc a{color:var(--coral);text-decoration:none;font-weight:700;}
+.toc a:hover{text-decoration:underline;}
+table{border-collapse:collapse;width:100%;margin:14px 0;background:#fff;}
+th,td{border:2px solid var(--ink);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top;}
+th{background:var(--yellow);font-family:'ZCOOL KuaiLe',cursive;}
+.matrix td{text-align:center;font-family:'Patrick Hand',cursive;font-size:20px;width:46px;height:46px;}
+.matrix .hd{background:var(--sky);font-family:'ZCOOL KuaiLe',cursive;}
+.code{background:#2b2b2b;color:#f7ecd6;border:3px solid var(--ink);border-radius:12px;padding:14px 16px;margin:14px 0;overflow-x:auto;font-family:'Patrick Hand',monospace;font-size:14px;line-height:1.55;}
+.code .kw{color:var(--cyan);}
+.code .fn{color:var(--yellow);}
+.code .str{color:var(--mint);}
+.code .cm{color:var(--coral);}
+.summary{background:var(--paper2);border:4px solid var(--orange);border-radius:18px;padding:24px 30px;margin:24px 0;}
+.summary h3{color:var(--orange);font-size:26px;margin-top:0;}
+.summary ol{padding-left:22px;}
+.kou{background:var(--yellow);border:2px solid var(--ink);border-radius:12px;padding:8px 14px;margin-top:14px;font-family:'ZCOOL KuaiLe',cursive;}
+.pausebtn{
+  position:fixed;right:18px;bottom:18px;z-index:50;cursor:pointer;
+  background:var(--orange);color:#fff;border:3px solid var(--ink);border-radius:50%;
+  width:56px;height:56px;font-size:22px;box-shadow:3px 3px 0 rgba(43,43,43,.3);
+}
+body.paused *{animation-play-state:paused !important;}
+.section-title{font-size:32px;color:var(--coral);border-bottom:4px dotted var(--ink);padding-bottom:6px;margin-top:34px;}
+.small{font-size:13px;color:#666;}
+/* ====== 动画 keyframes ====== */
+@keyframes kf-seq{0%{opacity:.12}8%{opacity:1}26%{opacity:1}36%{opacity:.12}100%{opacity:.12}}
+@keyframes kf-contain{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes kf-touch{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes kf-cross{0%{stroke-dashoffset:60}100%{stroke-dashoffset:0}}
+@keyframes kf-overlap{0%,100%{opacity:.25}50%{opacity:.85}}
+@keyframes kf-cell{0%,100%{opacity:.18}50%{opacity:1}}
+@keyframes kf-fill{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes kf-glow{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes kf-alarm{0%,100%{opacity:.2}50%{opacity:.9}}
+@keyframes kf-arrow{0%,100%{opacity:.3}50%{opacity:1}}
+.rel-top{animation:kf-seq 6s linear infinite;}
+.rel-dir{animation:kf-seq 6s linear infinite;animation-delay:-2s;}
+.rel-met{animation:kf-seq 6s linear infinite;animation-delay:-4s;}
+.mini-contain{animation:kf-contain 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center;}
+.mini-touch{animation:kf-touch 1.6s ease-in-out infinite;}
+.mini-cross{stroke-dasharray:10 6;animation:kf-cross 1.4s linear infinite;}
+.mini-overlap{animation:kf-overlap 2s ease-in-out infinite;}
+.cell{animation:kf-cell 4.5s linear infinite;}
+.cell.c1{animation-delay:0s}.cell.c2{animation-delay:.3s}.cell.c3{animation-delay:.6s}
+.cell.c4{animation-delay:.9s}.cell.c5{animation-delay:1.2s}.cell.c6{animation-delay:1.5s}
+.cell.c7{animation-delay:1.8s}.cell.c8{animation-delay:2.1s}.cell.c9{animation-delay:2.4s}
+.dimcell{animation:kf-fill 3s ease-out infinite;}
+.dock-good{animation:kf-glow 2s ease-in-out infinite;}
+.alarm{animation:kf-alarm 1.3s ease-in-out infinite;}
+.dir-a{animation:kf-arrow 2s ease-in-out infinite;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== 封面 ===================== -->
+<div class="cover">
+  <div class="deco">🌟 ☁️ 🦞 ☁️ 🌟</div>
+  <h1>空间拓扑关系 · 九交模型</h1>
+  <div class="sub">空间数据库原理及应用 · 第6章 6.5–6.6 专题笔记</div>
+  <div>
+    <span class="capsule">9-IM 九交模型</span>
+    <span class="capsule">DE9IM 维数扩展</span>
+    <span class="capsule">OGC 拓扑关系</span>
+    <span class="capsule">PostGIS ST_Relate</span>
+  </div>
+  <div class="deco" style="margin-top:10px;">📐 🗺️ 🔺 🔷</div>
+</div>
+
+<!-- ===================== 目录 ===================== -->
+<div class="toc">
+  <h3>📑 目录导航</h3>
+  <ol>
+    <li><a href="#s1">空间关系三兄弟：拓扑 / 方向 / 度量</a></li>
+    <li><a href="#s2">拓扑关系大家族（OGC 11 种 + 动画）</a></li>
+    <li><a href="#s3">九交模型 9-IM：内部 · 边界 · 外部</a></li>
+    <li><a href="#s4">维数扩展 9 交集 DE9IM</a></li>
+    <li><a href="#s5">PostGIS 实战：ST_Relate + 湖泊码头案例</a></li>
+    <li><a href="#s6">应用：数据质量测试（重叠 / 端点相交）</a></li>
+    <li><a href="#sum">本章小结 + 备考口诀</a></li>
+  </ol>
+</div>
+
+<!-- ===================== S1 ===================== -->
+<h2 class="section-title" id="s1">1 · 空间关系三兄弟</h2>
+<div class="card">
+<p>空间数据库之所以"聪明"，不只是能存几何图形，更能<strong>分析图形之间的关系</strong>。GIS 中空间关系分三大类：</p>
+<table>
+<tr><th>类型</th><th>关注什么</th><th>典型问题</th><th>代表函数</th></tr>
+<tr><td><strong>拓扑关系</strong></td><td>图形间的「连接 / 包含 / 相邻」结构，与度量、方向无关，是不变量</td><td>这个码头在湖里吗？两条街在端点相接吗？</td><td>ST_Contains / ST_Touches / ST_Relate</td></tr>
+<tr><td><strong>方向关系</strong></td><td>相对方位（东 / 南 / 东南…）</td><td>目标在参照物的哪个方向？</td><td>ST_Azimuth（方位角）</td></tr>
+<tr><td><strong>度量关系</strong></td><td>距离远近</td><td>离公园最近的自行车位？</td><td>ST_Distance / ST_DWithin</td></tr>
+</table>
+<div class="plain">
+💡 大白话：拓扑关系就像"血缘"——不管你把地图放大缩小、旋转平移，A 在 B 里面这个事实永远不变；方向和度量则会随投影、单位改变。九交模型就是给"拓扑血缘"发的一张标准身份证。
+</div>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：同一个点 B 与面 A 的三种关系叠加</span>
+  <svg width="100%" viewBox="0 0 600 300">
+    <defs>
+      <marker id="ar1" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" style="fill:var(--coral)"/>
+      </marker>
+    </defs>
+    <!-- 面 A -->
+    <path d="M120,70 C200,40 360,55 420,110 C470,160 440,250 340,255 C220,262 110,235 95,165 C82,110 90,95 120,70 Z" style="fill:var(--paper2);stroke:var(--orange);stroke-width:4"/>
+    <text x="250" y="165" style="font-family:'ZCOOL KuaiLe',cursive;font-size:22px;fill:var(--orange)">A 面</text>
+    <!-- 点 B -->
+    <circle cx="300" cy="150" r="9" style="fill:var(--cyan);stroke:var(--ink);stroke-width:2"/>
+    <text x="312" y="146" style="font-family:'Patrick Hand',cursive;font-size:16px;fill:var(--cyan)">B</text>
+    <!-- 拓扑：B 在 A 内部虚线圈 -->
+    <circle class="rel-top" cx="300" cy="150" r="22" style="fill:none;stroke:var(--mint);stroke-width:3;stroke-dasharray:5 4"/>
+    <text class="rel-top" x="300" y="200" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--mint)">拓扑：B的内部⊂A的内部</text>
+    <!-- 方向：从 A 中心指向 B 的箭头 -->
+    <line class="rel-dir" x1="255" y1="160" x2="295" y2="152" style="stroke:var(--purple);stroke-width:3" marker-end="url(#ar1)"/>
+    <text class="rel-dir" x="318" y="175" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--purple)">方向：B在A的东侧</text>
+    <!-- 度量：A 边界到 B 的测距线段 -->
+    <line class="rel-met" x1="150" y1="120" x2="292" y2="148" style="stroke:var(--coral);stroke-width:3;stroke-dasharray:6 3"/>
+    <text class="rel-met" x="195" y="120" style="font-family:'Patrick Hand',cursive;font-size:15px;fill:var(--coral)">d = 度量距离</text>
+  </svg>
+  <p class="small">三条关系依次高亮：绿色虚线圈 = 拓扑（包含），紫色箭头 = 方向（方位），红色虚线 = 度量（距离）。</p>
+</div>
+</div>
+
+<!-- ===================== S2 ===================== -->
+<h2 class="section-title" id="s2">2 · 拓扑关系大家族（OGC 标准）</h2>
+<div class="card">
+<p>OGC 用一组函数描述几何图形之间的拓扑关系。下面 11 种关系里，<strong>打钩的是 OGC 标准</strong>，其余为特定系统扩展（如 Esri）。</p>
+<table>
+<tr><th>关系</th><th>中文</th><th>OGC</th><th>判定规则（大白话）</th></tr>
+<tr><td>Contains</td><td>包含</td><td>✅</td><td>A 的内部完全包含了 B 的内部和边界</td></tr>
+<tr><td>Within</td><td>包含于</td><td>✅</td><td>B 完全在 A 内部（Contains 的反关系）</td></tr>
+<tr><td>Covers</td><td>覆盖</td><td>❌</td><td>A 包含 B 且两者边界相交（Point/MultiPoint 无边界，不支持）</td></tr>
+<tr><td>CoveredBy</td><td>被覆盖</td><td>❌</td><td>Covers 的反关系</td></tr>
+<tr><td>Crosses</td><td>交叉</td><td>✅</td><td>内部相交，但交集维数小于两者最大维数（线穿面、线交线）</td></tr>
+<tr><td>Overlaps</td><td>重叠</td><td>✅</td><td>同维图形相交，结果与两者都不同维（面叠面、线叠线）</td></tr>
+<tr><td>Touches</td><td>接触</td><td>✅</td><td>边界相交，但内部不相交（端点接端点、点落在边界上）</td></tr>
+<tr><td>Intersects</td><td>相交</td><td>✅</td><td>不分离即相交（Non-Disjoint），涵盖上面大部分情形</td></tr>
+<tr><td>Disjoint</td><td>分离</td><td>✅</td><td>边界与内部都不相交</td></tr>
+<tr><td>Equals</td><td>相等</td><td>✅</td><td>边界与内部完全相同</td></tr>
+<tr><td>Inside</td><td>内部</td><td>❌</td><td>B 在 A 内部但不接触边界</td></tr>
+</table>
+<div class="note">📌 ST_Intersects 的对立函数是 ST_Disjoint。但实测中 <strong>用 <code>NOT ST_Intersects</code> 比 <code>ST_Disjoint</code> 更高效</strong>——因为 Intersects 会自动启用空间索引。</div>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：四种典型拓扑关系图标</span>
+  <svg width="100%" viewBox="0 0 640 250">
+    <!-- Contains/Within -->
+    <text x="60" y="28" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Contains / Within</text>
+    <rect x="30" y="45" width="120" height="90" rx="10" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <circle class="mini-contain" cx="90" cy="90" r="22" style="fill:var(--cyan);stroke:var(--ink);stroke-width:2"/>
+    <!-- Touches -->
+    <text x="230" y="28" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Touches</text>
+    <rect x="220" y="60" width="100" height="80" rx="8" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <rect x="320" y="60" width="100" height="80" rx="8" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <circle class="mini-touch" cx="320" cy="100" r="9" style="fill:var(--coral);stroke:var(--ink);stroke-width:2"/>
+    <!-- Crosses -->
+    <text x="470" y="28" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Crosses</text>
+    <rect x="470" y="50" width="120" height="90" rx="10" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <line class="mini-cross" x1="490" y1="125" x2="600" y2="55" style="stroke:var(--purple);stroke-width:4"/>
+    <!-- Overlaps -->
+    <text x="60" y="190" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Overlaps</text>
+    <circle cx="105" cy="220" r="42" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <circle cx="150" cy="220" r="42" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <path class="mini-overlap" d="M108,193 A42,42 0 0,1 147,193 A42,42 0 0,1 108,193 Z" style="fill:var(--mint);stroke:none"/>
+    <!-- Disjoint -->
+    <text x="300" y="190" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Disjoint</text>
+    <circle cx="330" cy="220" r="32" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <circle cx="430" cy="220" r="32" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <!-- Intersects(统称) -->
+    <text x="510" y="190" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--orange)">Intersects</text>
+    <rect x="510" y="195" width="80" height="55" rx="8" style="fill:var(--paper2);stroke:var(--orange);stroke-width:3"/>
+    <circle cx="585" cy="222" r="22" style="fill:var(--cyan);stroke:var(--ink);stroke-width:2"/>
+  </svg>
+</div>
+<div class="ex">
+  <strong>例题（来自 6.5 课件）</strong>：用 <code>ST_Intersects</code> 判断 "Broad St" 地铁站落在哪个社区。<br>
+  <div class="code">
+<span class="kw">SELECT</span> name, boroname <span class="kw">FROM</span> pjnyc_neighborhoods<br>
+<span class="kw">WHERE</span> <span class="fn">ST_Intersects</span>(geom, <span class="fn">ST_GeomFromText</span>(<span class="str">'POINT(583571 4506714)'</span>, 26918));
+  </div>
+  <p class="small">结果返回 <strong>Manhattan</strong>，说明该站几何与 Manhattan 社区多边形相交（内部或边界有接触）。</p>
+</div>
+</div>
+
+<!-- ===================== S3 ===================== -->
+<h2 class="section-title" id="s3">3 · 九交模型 9-IM</h2>
+<div class="card">
+<p>Egenhofer（1993）提出：把任意几何对象拆成 <strong>内部(Interior)、边界(Boundary)、外部(Exterior)</strong> 三个点集，两两求交，得到 3×3 = 9 个格子的交集矩阵。</p>
+<div class="formula">
+$$I(A,B)=\left[\begin{array}{ccc}
+A^\circ\cap B^\circ & A^\circ\cap\partial B & A^\circ\cap B^-\\
+\partial A\cap B^\circ & \partial A\cap\partial B & \partial A\cap B^-\\
+A^-\cap B^\circ & A^-\cap\partial B & A^-\cap B^-
+\end{array}\right]$$
+</div>
+<p class="small">记法：$A^\circ$ = A 的内部，$\partial A$ = A 的边界，$A^-$ = A 的外部（即 $A^-=$ 全集 $\setminus A$）。</p>
+<div class="plain">
+💡 大白话：每个格子只回答"空 / 非空"两态。9 个格子每个 2 种，理论共 $2^9=512$ 种组合；但受几何规律约束，<strong>实际能出现的远少于 512 种</strong>。
+</div>
+<table>
+<tr><th>组件</th><th>点(Point)</th><th>线(LineString)</th><th>面(Polygon)</th></tr>
+<tr><td>内部 Interior</td><td>点自身</td><td>去掉端点的线</td><td>环所围的区域</td></tr>
+<tr><td>边界 Boundary</td><td>空集（点无边界）</td><td>两个端点</td><td>闭合的环</td></tr>
+<tr><td>外部 Exterior</td><td>平面其余部分</td><td>平面其余部分</td><td>环外一切</td></tr>
+</table>
+<div class="note">📌 <strong>任意两个图形的外部永远相交</strong>（外部是无限平面，必然重叠），所以右下角 $A^-\cap B^-$ 几乎总是"非空"。</div>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：九交矩阵逐格点亮（空/非空的可能性）</span>
+  <svg width="100%" viewBox="0 0 620 320">
+    <!-- 左：两个相交多边形 -->
+    <path d="M40,60 C110,40 180,55 190,110 C198,160 150,200 90,195 C40,191 25,150 30,110 C33,80 28,70 40,60 Z" style="fill:var(--orange);opacity:.25;stroke:var(--orange);stroke-width:3"/>
+    <path d="M150,90 C220,75 290,95 295,150 C299,200 250,235 185,225 C130,217 110,180 118,140 C123,110 120,100 150,90 Z" style="fill:var(--cyan);opacity:.25;stroke:var(--cyan);stroke-width:3"/>
+    <text x="60" y="250" style="font-family:'ZCOOL KuaiLe',cursive;font-size:16px;fill:var(--orange)">A(橙)</text>
+    <text x="220" y="265" style="font-family:'ZCOOL KuaiLe',cursive;font-size:16px;fill:var(--cyan)">B(青)</text>
+    <text x="45" y="290" style="font-family:'Patrick Hand',cursive;font-size:14px;fill:var(--ink)">内部=浅填充 边界=粗描边 外部=其余</text>
+    <!-- 右：3x3 矩阵 -->
+    <g transform="translate(380,40)">
+      <rect x="0" y="0" width="180" height="180" style="fill:#fff;stroke:var(--ink);stroke-width:3"/>
+      <line x1="60" y1="0" x2="60" y2="180" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="120" y1="0" x2="120" y2="180" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="0" y1="60" x2="180" y2="60" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="0" y1="120" x2="180" y2="120" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="30" y="22" style="font-family:'ZCOOL KuaiLe',cursive;font-size:14px;fill:var(--ink)">I</text>
+      <text x="90" y="22" style="font-family:'ZCOOL KuaiLe',cursive;font-size:14px;fill:var(--ink)">B</text>
+      <text x="150" y="22" style="font-family:'ZCOOL KuaiLe',cursive;font-size:14px;fill:var(--ink)">E</text>
+      <rect class="cell c1" x="2" y="62" width="56" height="56" style="fill:var(--mint);opacity:.2"/>
+      <rect class="cell c2" x="62" y="62" width="56" height="56" style="fill:var(--yellow);opacity:.2"/>
+      <rect class="cell c3" x="122" y="62" width="56" height="56" style="fill:var(--sky);opacity:.2"/>
+      <rect class="cell c4" x="2" y="122" width="56" height="56" style="fill:var(--mint);opacity:.2"/>
+      <rect class="cell c5" x="62" y="122" width="56" height="56" style="fill:var(--yellow);opacity:.2"/>
+      <rect class="cell c6" x="122" y="122" width="56" height="56" style="fill:var(--sky);opacity:.2"/>
+      <rect class="cell c7" x="2" y="2" width="56" height="56" style="fill:var(--orange);opacity:.2"/>
+      <rect class="cell c8" x="62" y="2" width="56" height="56" style="fill:var(--coral);opacity:.2"/>
+      <rect class="cell c9" x="122" y="2" width="56" height="56" style="fill:var(--purple);opacity:.2"/>
+    </g>
+    <text x="380" y="240" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--ink)">2⁹ = 512 种理论组合</text>
+  </svg>
+</div>
+<div class="warn">⚠️ <strong>局限性</strong>：9-IM 只给"类别"，同一矩阵可对应多种不同情形。例如两条线相交——一个交点和两个交点的 9-交表示完全一致，但拓扑关系其实不同。这正是下面 DE9IM 要补的短板。</div>
+</div>
+
+<!-- ===================== S4 ===================== -->
+<h2 class="section-title" id="s4">4 · 维数扩展 9 交集 DE9IM</h2>
+<div class="card">
+<p>把 9-IM 的每个格子从"空 / 非空"升级为"<strong>交集的维度</strong>"，就得到 <strong>Dimensionally Extended 9-Intersection Model（DE9IM）</strong>。维度取值：</p>
+<table>
+<tr><th>维度值</th><th>含义</th><th>例子</th></tr>
+<tr><td><strong>2</strong></td><td>面（二维区域）</td><td>多边形内部</td></tr>
+<tr><td><strong>1</strong></td><td>线（一维）</td><td>折线</td></tr>
+<tr><td><strong>0</strong></td><td>点（零维）</td><td>端点、交点</td></tr>
+<tr><td><strong>F</strong></td><td>空集（无交集）</td><td>不相交的部分</td></tr>
+</table>
+<p>用维度函数 $\dim(\cdot)$ 重写矩阵：</p>
+<div class="formula">
+$$DE9IM(a,b)=\left[\begin{array}{lll}
+\dim(I_a\cap I_b) & \dim(I_a\cap B_b) & \dim(I_a\cap E_b)\\
+\dim(B_a\cap I_b) & \dim(B_a\cap B_b) & \dim(B_a\cap E_b)\\
+\dim(E_a\cap I_b) & \dim(E_a\cap B_b) & \dim(E_a\cap E_b)
+\end{array}\right]$$
+</div>
+<div class="plain">
+💡 大白话：9-IM 只说"有没有"，DE9IM 还说"是点、是线还是面"。这样"两条线交一个点(0)"和"交一截线(1)"就能区分开了，一举解决 9-IM 的歧义。
+</div>
+<div class="note">📌 维度规律：① 高维对象不可能 Within 低维对象（线不可能在"点"里）；② 两要素交集的维度 ≤ 两者维度的最小值；③ 任意两图形的外部维度恒为 2（无限平面）。</div>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：线穿面 → DE9IM 维度格依次填充</span>
+  <svg width="100%" viewBox="0 0 620 300">
+    <defs>
+      <marker id="ar4" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" style="fill:var(--coral)"/>
+      </marker>
+    </defs>
+    <!-- 面 B -->
+    <path d="M60,70 C160,45 300,60 320,130 C336,195 250,240 160,232 C80,225 45,170 50,120 C53,95 48,80 60,70 Z" style="fill:var(--cyan);opacity:.22;stroke:var(--cyan);stroke-width:3"/>
+    <text x="180" y="150" style="font-family:'ZCOOL KuaiLe',cursive;font-size:18px;fill:var(--cyan)">B 面</text>
+    <!-- 线 A 穿过面 -->
+    <line x1="30" y1="200" x2="350" y2="80" style="stroke:var(--orange);stroke-width:4" marker-end="url(#ar4)"/>
+    <text x="355" y="78" style="font-family:'ZCOOL KuaiLe',cursive;font-size:16px;fill:var(--orange)">A 线</text>
+    <!-- 维度图例 -->
+    <g transform="translate(420,30)">
+      <rect x="0" y="0" width="170" height="170" style="fill:#fff;stroke:var(--ink);stroke-width:3"/>
+      <line x1="56" y1="0" x2="56" y2="170" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="112" y1="0" x2="112" y2="170" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="0" y1="56" x2="170" y2="56" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="0" y1="112" x2="170" y2="112" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="20" y="20" style="font-family:'ZCOOL KuaiLe',cursive;font-size:13px;fill:var(--ink)">I</text>
+      <text x="76" y="20" style="font-family:'ZCOOL KuaiLe',cursive;font-size:13px;fill:var(--ink)">B</text>
+      <text x="132" y="20" style="font-family:'ZCOOL KuaiLe',cursive;font-size:13px;fill:var(--ink)">E</text>
+      <text class="dimcell" x="14" y="92" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--orange)">1</text>
+      <text class="dimcell" x="74" y="92" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--coral)">0</text>
+      <text class="dimcell" x="130" y="92" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--purple)">0</text>
+      <text class="dimcell" x="14" y="148" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--mint)">0</text>
+      <text class="dimcell" x="74" y="148" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--mint)">0</text>
+      <text class="dimcell" x="130" y="148" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--sky)">2</text>
+      <text class="dimcell" x="14" y="36" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--coral)">0</text>
+      <text class="dimcell" x="74" y="36" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--coral)">F</text>
+      <text class="dimcell" x="130" y="36" style="font-family:'Patrick Hand',cursive;font-size:22px;fill:var(--sky)">2</text>
+    </g>
+    <text x="420" y="220" style="font-family:'Patrick Hand',cursive;font-size:13px;fill:var(--ink)">示例：线 A 穿面 B 的部分 DE9IM 维度</text>
+  </svg>
+  <p class="small">说明：线 A 内部 ∩ 面 B 内部 = 1（线状交集）；线端点 ∩ 面边界 = 0；面外部 ∩ 线内部 = 0；外部相关格多为 2。各值随具体几何而变，此处为示意。</p>
+</div>
+</div>
+
+<!-- ===================== S5 ===================== -->
+<h2 class="section-title" id="s5">5 · PostGIS 实战：ST_Relate + 湖泊码头</h2>
+<div class="card">
+<p>PostGIS 用 <strong>ST_Relate</strong> 把 DE9IM 落地。它有两个重载：</p>
+<div class="code">
+<span class="cm">-- 1) 返回两个几何的 DE9IM 关系字符串</span><br>
+<span class="fn">ST_Relate</span>(geometry A, geometry B)<br><br>
+<span class="cm">-- 2) 用模式串判断关系是否成立（返回 TRUE/FALSE）</span><br>
+<span class="fn">ST_Relate</span>(geometry A, geometry B, intersectionPatternMatrix)
+</div>
+<p><strong>模式串规则</strong>：9 位字符串，依次对应矩阵行优先（I行 → B行 → E行，每行 I/B/E 三列）。每位取值：</p>
+<table>
+<tr><th>字符</th><th>含义</th></tr>
+<tr><td><strong>0 / 1 / 2</strong></td><td>该格交集维度恰为 0/1/2</td></tr>
+<tr><td><strong>F</strong></td><td>该格为空集（无交集）</td></tr>
+<tr><td><strong>T</strong></td><td>任意非 F 值（即 0、1、2 都接受）</td></tr>
+<tr><td><strong>*</strong></td><td>通配符，该格任意值都接受</td></tr>
+</table>
+<h4>📐 案例：湖泊(Lakes)与码头(Docks)</h4>
+<p>规则：码头须<strong>位于湖内部</strong>，且<strong>一端接触湖边界</strong>。符合规范的码头具有：</p>
+<ul>
+<li>内部与湖内部有一维（线性）相交 → $\dim(I_a\cap I_b)=1$</li>
+<li>边界与湖内部有一个点(0维)相交 → $\dim(B_a\cap I_b)=0$</li>
+<li>边界与湖边界也有一个点(0维)相交 → $\dim(B_a\cap B_b)=0$</li>
+<li>内部与湖外部不相交 → $\dim(I_a\cap E_b)=F$</li>
+</ul>
+<p>写出 DE9IM 模式串（行优先 I→B→E，每行列 I/B/E）：</p>
+<div class="formula">
+$$\begin{array}{c|ccc}
+ & I_b & B_b & E_b\\\hline
+I_a & 1 & F & F\\
+B_a & 0 & 0 & F\\
+E_a & 2 & 1 & 2
+\end{array}
+\quad\Longrightarrow\quad \texttt{1FF00F212}$$
+</div>
+<div class="ex">
+  <strong>SQL：找出所有符合规范的码头</strong>
+  <div class="code">
+<span class="kw">SELECT</span> docks.*<br>
+<span class="kw">FROM</span> docks <span class="kw">JOIN</span> lakes <span class="kw">ON</span> <span class="fn">ST_Intersects</span>(docks.geom, lakes.geom)<br>
+<span class="kw">WHERE</span> <span class="fn">ST_Relate</span>(docks.geom, lakes.geom, <span class="str">'1FF00F212'</span>);
+  </div>
+</div>
+<div class="plain">
+💡 大白话：先用 ST_Intersects 快速缩小到"和湖有接触的码头"集合，再用 ST_Relate 拿精确 DE9IM 模式去筛"一端贴边、身子在湖里"的合规码头——索引加速 + 精确匹配，两步走。
+</div>
+<div class="note">📌 <strong>通配符模糊匹配</strong>：若想额外允许"码头与湖边界有二维(面状)接触"，把 $I_a\cap B_b$ 那一位放开成 <code>*</code>，模式串变为 <code>'1*F00F212'</code>，即可同时匹配原规范码头和贴边面状码头。</div>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：湖泊 + 合规/违规码头（绿=符合 1FF00F212）</span>
+  <svg width="100%" viewBox="0 0 620 340">
+    <!-- 湖 -->
+    <path d="M70,90 C170,55 320,70 360,140 C395,200 330,270 230,275 C120,280 55,220 50,165 C47,130 48,108 70,90 Z" style="fill:var(--sky);opacity:.4;stroke:var(--orange);stroke-width:4"/>
+    <text x="180" y="180" style="font-family:'ZCOOL KuaiLe',cursive;font-size:20px;fill:var(--orange)">湖泊 Lake</text>
+    <!-- 合规码头：一端贴边，身子在湖里 -->
+    <line class="dock-good" x1="360" y1="140" x2="250" y2="175" style="stroke:var(--mint);stroke-width:5"/>
+    <circle cx="360" cy="140" r="6" style="fill:var(--coral);stroke:var(--ink);stroke-width:2"/>
+    <line class="dock-good" x1="50" y1="165" x2="150" y2="190" style="stroke:var(--mint);stroke-width:5"/>
+    <circle cx="50" cy="165" r="6" style="fill:var(--coral);stroke:var(--ink);stroke-width:2"/>
+    <!-- 违规码头：完全在湖外 -->
+    <line x1="380" y1="60" x2="470" y2="50" style="stroke:#999;stroke-width:4;stroke-dasharray:6 4"/>
+    <!-- 违规码头：穿过湖但两端都在外部 -->
+    <line x1="40" y1="40" x2="400" y2="300" style="stroke:#999;stroke-width:4;stroke-dasharray:6 4"/>
+    <!-- DE9IM 牌 -->
+    <g transform="translate(430,200)">
+      <rect x="0" y="0" width="160" height="60" style="fill:#fff;stroke:var(--ink);stroke-width:3"/>
+      <text x="10" y="24" style="font-family:'Patrick Hand',cursive;font-size:18px;fill:var(--ink)">DE9IM =</text>
+      <text x="92" y="24" style="font-family:'Patrick Hand',cursive;font-size:18px;fill:var(--orange)">1FF0</text>
+      <text x="10" y="50" style="font-family:'Patrick Hand',cursive;font-size:18px;fill:var(--orange)">0F212</text>
+    </g>
+    <text x="430" y="285" style="font-family:'ZCOOL KuaiLe',cursive;font-size:14px;fill:var(--mint)">✅ 绿线=合规码头</text>
+    <text x="430" y="305" style="font-family:'ZCOOL KuaiLe',cursive;font-size:14px;fill:#666">⚪ 灰虚线=违规</text>
+  </svg>
+</div>
+</div>
+
+<!-- ===================== S6 ===================== -->
+<h2 class="section-title" id="s6">6 · 应用：数据质量测试</h2>
+<div class="card">
+<p>DE9IM 不只是查询，更是<strong>空间数据库一致性校验</strong>的利器。两条铁律：</p>
+<h4>① 普查块(block)之间不应重叠</h4>
+<div class="code">
+<span class="kw">SELECT</span> a.gid, b.gid <span class="kw">FROM</span> pjnyc_census_blocks a, pjnyc_census_blocks b<br>
+<span class="kw">WHERE</span> <span class="fn">ST_Intersects</span>(a.geom, b.geom)<br>
+<span class="kw">AND</span> <span class="fn">ST_Relate</span>(a.geom, b.geom, <span class="str">'2********'</span>)  <span class="cm">-- 内部∩内部=2维(面状重叠)</span><br>
+<span class="kw">AND</span> a.gid != b.gid <span class="kw">LIMIT</span> 10;
+</div>
+<p class="small">注：课件原文简写为 <code>'2***'</code>，标准 DE9IM 模式为 9 位，未限定位置用 <code>*</code> 填充，即 <code>'2********'</code>。</p>
+<h4>② 不同街道应只在端点相交</h4>
+<div class="code">
+<span class="kw">SELECT</span> a.gid, b.gid <span class="kw">FROM</span> pjnyc_streets a, pjnyc_streets b<br>
+<span class="kw">WHERE</span> <span class="fn">ST_Intersects</span>(a.geom, b.geom)<br>
+<span class="kw">AND</span> <span class="kw">NOT</span> <span class="fn">ST_Relate</span>(a.geom, b.geom, <span class="str">'F**T*T**'</span>)  <span class="cm">-- 排除"仅端点相接"的合规情形</span><br>
+<span class="kw">AND</span> a.gid != b.gid <span class="kw">LIMIT</span> 10;
+</div>
+<p class="small">注：课件原文简写为 <code>'0**'</code>；线-线在端点相接的标准 DE9IM 为 <code>'F**T*T**'</code>，用 NOT 排除即找出"在中点交叉/重叠"的异常街道。</p>
+<div class="animbox">
+  <span class="cap">🎬 动画演示：两个普查块重叠 → 红色告警（不应发生）</span>
+  <svg width="100%" viewBox="0 0 620 280">
+    <path d="M80,70 C180,50 280,70 290,140 C298,200 220,240 140,232 C70,225 50,170 55,120 C58,95 55,82 80,70 Z" style="fill:var(--sky);opacity:.4;stroke:var(--orange);stroke-width:3"/>
+    <text x="150" y="150" style="font-family:'ZCOOL KuaiLe',cursive;font-size:16px;fill:var(--orange)">Block A</text>
+    <path d="M230,90 C330,70 430,90 440,160 C448,220 370,260 290,252 C220,245 200,190 205,140 C208,115 205,102 230,90 Z" style="fill:var(--cyan);opacity:.3;stroke:var(--cyan);stroke-width:3"/>
+    <text x="330" y="170" style="font-family:'ZCOOL KuaiLe',cursive;font-size:16px;fill:var(--cyan)">Block B</text>
+    <!-- 重叠区告警 -->
+    <path class="alarm" d="M232,110 C270,100 300,110 305,140 C309,170 280,200 250,205 C220,209 210,170 212,140 C213,125 212,116 232,110 Z" style="fill:var(--coral);stroke:var(--ink);stroke-width:2"/>
+    <text x="250" y="160" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:#fff">重叠!</text>
+    <text x="470" y="120" style="font-family:'ZCOOL KuaiLe',cursive;font-size:15px;fill:var(--coral)">⚠ 不应重叠</text>
+    <text x="470" y="145" style="font-family:'Patrick Hand',cursive;font-size:14px;fill:var(--ink)">ST_Relate = '2********'</text>
+    <text x="470" y="168" style="font-family:'Patrick Hand',cursive;font-size:14px;fill:var(--ink)">→ 检出异常块对</text>
+  </svg>
+</div>
+<div class="note">📌 9-交 / DE9IM 的应用场景小结：① 空间数据库一致性定义；② 数据库更新维护；③ 特定拓扑关系的几何查询；④ 数据质量测试（重叠、拓扑错误）。</div>
+</div>
+
+<!-- ===================== 小结 ===================== -->
+<div class="summary" id="sum">
+  <h3>📘 本章小结 + 备考口诀</h3>
+  <ol>
+    <li><strong>空间关系三兄弟</strong>：拓扑（不变的结构关系）、方向、度量。九交模型专治拓扑。</li>
+    <li><strong>9-IM（Egenhofer 1993）</strong>：内部/边界/外部 3×3 交集，每格"空/非空"，理论 $2^9=512$ 种，实际远少；短板：同一矩阵可对应多种拓扑情形。</li>
+    <li><strong>DE9IM</strong>：把每格升级为交集维度（0点/1线/2面/F空），解决 9-IM 歧义；维度规律：高维不能含于低维、交集维数≤两要素最小维、外部恒为2。</li>
+    <li><strong>OGC 拓扑关系</strong>：Contains/Within/Touches/Crosses/Overlaps/Intersects/Disjoint/Equals 为 OGC 标准；Covers/CoveredBy/Inside 等为扩展。</li>
+    <li><strong>PostGIS ST_Relate</strong>：两重载——返回 DE9IM 串 / 用 9 位模式串判定。字符：0/1/2/F/T(非F)/*(通配)。先 ST_Intersects 缩集，再 ST_Relate 精筛。</li>
+    <li><strong>湖泊码头案例</strong>：合规码头 DE9IM = <code>1FF00F212</code>（内部一维相交、两端点分别触内部与边界、不与外部相交）。</li>
+    <li><strong>数据质量</strong>：普查块不重叠（I∩I=2 报警）、街道仅端点相接（排除 F**T*T**）。</li>
+  </ol>
+  <div class="kou">🦞 备考口诀：拓扑看结构不看远近；9-IM 说"有没有"，DE9IM 说"是点线面"；ST_Relate 九字符行优先 I→B→E，先 Intersects 再 Relate 效率高；T 是非空、星号随便、F 是空。</div>
+  <p class="small">参考资料：九交模型.pptx、空间关系基础.pptx、PostGIS中的常用函数.docx、PostGIS空间数据表建立.docx；延伸阅读：PostGIS教程十八（DE9IM）、空间数据库原理与实践（北师大）。</p>
+</div>
+
+</div>
+<button class="pausebtn" onclick="document.body.classList.toggle('paused')" title="暂停/播放动画">⏸</button>
+</body>
+</html>

@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定量遥感反演 · 图解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Ma+Shan+Zheng&family=Long+Cang&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+/* ============ 默认主题 = 科技学术风 tech ============ */
+:root{
+  --bg:#F4F8FF; --surface:#FFFFFF;
+  --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E1;
+  --blue:#3B82F6; --blue-deep:#2563EB; --blue-navy:#1E3A5F; --blue-text:#1E40AF;
+  --blue-50:#EFF6FF; --blue-100:#DBEAFE; --blue-200:#BFDBFE;
+  --green:#10B981; --green-50:#D1FAE5; --green-100:#A7F3D0;
+  --orange:#F59E0B; --orange-50:#FEF3C7; --orange-100:#FDE68A;
+  --red:#EF4444; --red-50:#FEE2E2; --red-100:#FECACA;
+  --purple:#8B5CF6; --purple-50:#EDE9FE; --purple-100:#DDD6FE;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#FEF9C3; --formula-border:#FDE68A; --formula-cap:#92660A;
+  --gold-1:#1E3A5F; --gold-2:#2563EB; --gold-text:#FFFFFF;
+  --card-border:1px solid var(--line); --card-radius:14px; --card-shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --demo-bg:#0B1220; --demo-text:#94A3B8;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+body[data-theme="flat"]{
+  --bg:#FFF7F0; --surface:#FFFFFF;
+  --ink:#2D3436; --muted:#6B7280;
+  --line:#FFE3D3; --line-2:#FFD0B8;
+  --blue:#FF7A45; --blue-deep:#F2562E; --blue-navy:#2D3436; --blue-text:#C2410C;
+  --blue-50:#FFF1EA; --blue-100:#FFD9C7; --blue-200:#FFC4A8;
+  --green:#11B68B; --green-50:#D7F7EE; --green-100:#9DEBD6;
+  --orange:#FFB142; --orange-50:#FFF3DA; --orange-100:#FFE0A8;
+  --red:#FF6B6B; --red-50:#FFE3E3; --red-100:#FFC4C4;
+  --purple:#7C5CFC; --purple-50:#ECE7FF; --purple-100:#D6CCFF;
+  --font-title:"ZCOOL KuaiLe",cursive; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#E6FFFA; --formula-border:#B2F0E4; --formula-cap:#0F766E;
+  --gold-1:#FF7A45; --gold-2:#11B68B; --gold-text:#FFFFFF;
+  --card-border:2px solid #FFE0CC; --card-radius:18px; --card-shadow:0 6px 0 #FFE0CC,0 10px 18px rgba(255,122,69,.12);
+  --demo-bg:#FFF1EA; --demo-text:#C2410C;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.1rem;
+}
+body[data-theme="dopamine"]{
+  --bg:#FFF0F6; --surface:#FFFFFF;
+  --ink:#3A0A4D; --muted:#8E44AD;
+  --line:#FFC2E2; --line-2:#FFA6D5;
+  --blue:#FF2E93; --blue-deep:#C41E7F; --blue-navy:#3A0A4D; --blue-text:#C41E7F;
+  --blue-50:#FFE6F4; --blue-100:#FFC2E2; --blue-200:#FFA6D5;
+  --green:#00C2A8; --green-50:#D4FBF4; --green-100:#9FEFE2;
+  --orange:#FF9F1C; --orange-50:#FFEFD6; --orange-100:#FFD99A;
+  --red:#FF5A5F; --red-50:#FFE0E1; --red-100:#FFB3B5;
+  --purple:#9B51E0; --purple-50:#F1E3FF; --purple-100:#DCC4FF;
+  --font-title:"Ma Shan Zheng",cursive; --font-body:"Long Cang",cursive;
+  --formula-bg:#FFF3A0; --formula-border:#FFD93D; --formula-cap:#9A6B00;
+  --gold-1:#FF2E93; --gold-2:#9B51E0; --gold-text:#FFFFFF;
+  --card-border:3px dashed #FF7AC0; --card-radius:22px 14px 22px 14px; --card-shadow:4px 4px 0 #FFD0EC,0 8px 16px rgba(255,46,147,.15);
+  --demo-bg:#2D0A4E; --demo-text:#FFC2E2;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.4rem;
+}
+body[data-theme="dark"]{
+  --bg:#0B1220; --surface:#111A2E;
+  --ink:#E2E8F0; --muted:#94A3B8;
+  --line:#1E293B; --line-2:#334155;
+  --blue:#38BDF8; --blue-deep:#0EA5E9; --blue-navy:#020617; --blue-text:#7DD3FC;
+  --blue-50:#0C1B2E; --blue-100:#0E2A45; --blue-200:#16456B;
+  --green:#34D399; --green-50:#06281F; --green-100:#0C3B2D;
+  --orange:#FBBF24; --orange-50:#2A210A; --orange-100:#3D2F0C;
+  --red:#F87171; --red-50:#2A1414; --red-100:#3D1B1B;
+  --purple:#A78BFA; --purple-50:#1B1430; --purple-100:#281F45;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#0E2233; --formula-border:#155E75; --formula-cap:#67E8F9;
+  --gold-1:#0F172A; --gold-2:#155E75; --gold-text:#E0F2FE;
+  --card-border:1px solid #1E293B; --card-radius:14px; --card-shadow:0 4px 14px rgba(0,0,0,.4);
+  --demo-bg:#060B16; --demo-text:#67E8F9;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+body[data-theme="note"]{
+  --bg:#FAF4E6; --surface:#FFFFFF;
+  --ink:#3A2A1A; --muted:#A88562;
+  --line:#E5C281; --line-2:#D9B877;
+  --blue:#D14A28; --blue-deep:#A83920; --blue-navy:#8B2F1A; --blue-text:#A83920;
+  --blue-50:#FCF0DC; --blue-100:#F8DCB0; --blue-200:#F2C580;
+  --green:#5A8A3A; --green-50:#E8F0D4; --green-100:#C9DDA0;
+  --orange:#E8A33A; --orange-50:#FCF0D2; --orange-100:#F8DC9C;
+  --red:#C0392B; --red-50:#F5DCD5; --red-100:#E8B0A0;
+  --purple:#8E5BA8; --purple-50:#EBDEF0; --purple-100:#D5B8DD;
+  --font-title:"Ma Shan Zheng",cursive; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#FCF3D6; --formula-border:#E5C281; --formula-cap:#92660A;
+  --gold-1:#8B2F1A; --gold-2:#D14A28; --gold-text:#FAF4E6;
+  --card-border:2px solid #E5C281; --card-radius:16px; --card-shadow:0 3px 0 #E5C281,0 8px 16px rgba(209,74,40,.12);
+  --demo-bg:#FBF3E2; --demo-text:#A83920;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.1rem;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.7;min-height:100dvh;transition:background .3s,color .3s;}
+button{font-family:inherit;}
+.katex{font-size:1.04em;}
+
+.app-header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blue-navy) 0%,var(--blue-deep) 55%,var(--blue) 100%);color:#fff;transition:background .3s;}
+.header-inner{position:relative;max-width:1200px;margin:0 auto;padding:30px 24px 26px;}
+.app-header h1{font-family:var(--font-title);font-size:var(--h1-size);font-weight:900;letter-spacing:1px;}
+.app-header .en{font-size:.95rem;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.app-header .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:999px;font-size:.8rem;font-weight:700;backdrop-filter:blur(4px);}
+.header-inner .deco{position:absolute;right:-40px;top:-30px;width:220px;height:220px;opacity:.18;pointer-events:none;}
+
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05);position:sticky;top:0;z-index:50;transition:background .3s,border-color .3s;}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 18px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-items:center;}
+.nav-inner::-webkit-scrollbar{display:none;}
+.nav-btn{border:none;background:transparent;color:var(--muted);cursor:pointer;font-weight:700;font-size:.85rem;padding:14px 13px;white-space:nowrap;border-bottom:3px solid transparent;transition:color .16s,border-color .16s;}
+.nav-btn:hover{color:var(--blue-text);}
+.nav-btn.active{color:var(--blue-deep);border-bottom-color:var(--blue-deep);}
+.theme-pick{position:absolute;right:18px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;font-size:.78rem;color:#fff;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 10px;border-radius:10px;backdrop-filter:blur(6px);z-index:5;}
+.theme-pick select{font-family:inherit;font-size:.8rem;font-weight:700;padding:5px 8px;border-radius:8px;border:1.5px solid rgba(255,255,255,.4);background:rgba(0,0,0,.28);color:#fff;cursor:pointer;}
+
+.app{display:flex;gap:20px;max-width:1200px;margin:20px auto;padding:0 24px;align-items:flex-start;}
+.side-nav{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;position:sticky;top:58px;max-height:calc(100dvh - 76px);overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;font-size:.83rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:all .16s;}
+.nav-item:active{transform:scale(.97);}
+.nav-item.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.nav-num{display:inline-flex;width:22px;height:22px;border-radius:50%;flex-shrink:0;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--blue-100);color:var(--blue-text);}
+.nav-item.active .nav-num{background:rgba(255,255,255,.24);color:#fff;}
+.content{flex:1;min-width:0;}
+.module{display:none;}
+.module.active{display:block;animation:modIn .26s cubic-bezier(.23,1,.32,1);}
+@keyframes modIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module h2{font-family:var(--font-title);font-size:1.4rem;font-weight:900;margin:0 0 6px;display:flex;align-items:center;gap:10px;color:var(--blue-navy);}
+.sec-num{display:inline-flex;width:32px;height:32px;border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-size:1rem;font-weight:800;background:var(--blue-deep);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px;}
+.hook{font-weight:700;font-size:.92rem;color:var(--blue-text);margin:0 0 16px;padding:10px 16px;background:var(--blue-50);border-radius:10px;border-left:4px solid var(--blue);}
+.card{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);padding:18px 20px;box-shadow:var(--card-shadow);margin-bottom:16px;transition:background .3s,border-color .3s,box-shadow .3s;}
+.card-title{font-weight:800;margin-bottom:12px;font-size:.98rem;color:var(--blue-navy);display:flex;align-items:center;gap:8px;}
+.golden{background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:var(--gold-text);border-radius:var(--card-radius);padding:18px 22px;margin-bottom:16px;box-shadow:var(--card-shadow);}
+.golden .gt{font-family:"LXGW WenKai",serif;font-size:1.15rem;line-height:1.7;}
+
+.formula{background:var(--formula-bg);border:1px solid var(--formula-border);border-radius:10px;padding:14px 18px;margin:12px 0;text-align:center;overflow-x:auto;transition:background .3s,border-color .3s;}
+.formula .cap{display:block;font-size:.8rem;color:var(--formula-cap);font-weight:700;margin-top:8px;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:880px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+.hero-img{width:100%;border-radius:var(--card-radius);border:var(--card-border);box-shadow:var(--card-shadow);display:block;margin:6px 0 4px;}
+.hero-cap{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px;}
+
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:var(--card-border);border-radius:var(--card-radius);background:var(--surface);margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .3s,border-color .3s;}
+.step-no{flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--step-no-bg);color:var(--step-no-text);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.step-h{font-weight:800;font-size:.95rem;color:var(--blue-navy);}
+.step-p{font-size:.87rem;color:var(--muted);margin-top:3px;}
+.step-p code{background:var(--blue-50);color:var(--blue-text);padding:1px 6px;border-radius:5px;font-size:.82rem;}
+
+.tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px;overflow:hidden;border-radius:10px;}
+.tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+.tbl thead th{background:var(--blue-navy);color:#fff;font-weight:700;font-size:.82rem;}
+.tbl tbody th{background:var(--blue-50);font-weight:700;color:var(--blue-text);white-space:nowrap;}
+.tbl tbody tr:nth-child(even) td{background:var(--blue-50);}
+.tag-y{color:#047857;font-weight:700;background:var(--green-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-r{color:#B91C1C;font-weight:700;background:var(--red-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-o{color:#B45309;font-weight:700;background:var(--orange-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:880px){.pc{grid-template-columns:1fr;}}
+.pc-pro{background:var(--green-50);border:1px solid var(--green-100);border-radius:var(--card-radius);padding:16px 18px;}
+.pc-con{background:var(--orange-50);border:1px solid var(--orange-100);border-radius:var(--card-radius);padding:16px 18px;}
+.pc h3{font-weight:800;margin-bottom:10px;font-size:.95rem;}
+.pc ul{list-style:none;}
+.pc li{font-size:.86rem;padding:5px 0 5px 22px;position:relative;}
+.pc-pro li::before{content:"✅";position:absolute;left:0;}
+.pc-con li::before{content:"⚠️";position:absolute;left:0;}
+
+.demo-wrap{background:var(--demo-bg);border-radius:var(--card-radius);padding:16px;margin-top:6px;transition:background .3s;}
+.demo-canvas{width:100%;display:block;border-radius:10px;background:var(--demo-bg);cursor:grab;}
+.demo-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
+.btn{border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 16px;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .16s;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.btn-primary:hover{background:var(--blue);}
+
+.app-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:880px){.app-grid{grid-template-columns:1fr;}}
+.app-card{border:var(--card-border);border-radius:var(--card-radius);padding:14px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.app-card .ac-t{font-weight:800;color:var(--blue-navy);font-size:.92rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+
+svg text{font-family:var(--font-body);}
+footer{max-width:1200px;margin:10px auto 40px;padding:18px 24px;color:var(--muted);font-size:.8rem;text-align:center;}
+</style>
+</head>
+<body data-theme="note">
+<header class="app-header">
+  <div class="header-inner">
+    <svg class="deco" viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="#fff">
+        <circle cx="20" cy="25" r="6"/><circle cx="55" cy="18" r="4"/>
+        <circle cx="78" cy="40" r="7"/><circle cx="35" cy="60" r="5"/><circle cx="70" cy="70" r="4"/>
+        <path d="M10 80 Q50 70 90 80" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>
+      </g>
+    </svg>
+    <span class="theme-pick">🎨<label for="themePick">主题</label>
+      <select id="themePick" onchange="document.body.dataset.theme=this.value">
+        <option value="note">手写笔记</option>
+        <option value="tech">科技学术</option>
+        <option value="flat">扁平插画</option>
+        <option value="dopamine">多巴胺</option>
+        <option value="dark">暗色科技</option>
+      </select>
+    </span>
+    <h1>定量遥感反演 · 图解</h1>
+    <div class="en">Quantitative Remote Sensing Inversion · 从电磁波信号到地表参数的逆向推理</div>
+    <div class="tag">🏷️ 遥感智能计算 · 地表参数反演 · 物理模型 · 深度学习 · LST 案例</div>
+  </div>
+</header>
+
+<nav class="nav-bar"><div class="nav-inner" id="topnav"></div></nav>
+
+<div class="app">
+  <aside class="side-nav" id="sidenav"></aside>
+  <main class="content">
+
+    <!-- ===== 模块 0：封面 ===== -->
+    <section class="module active" data-id="cover">
+      <h2><span class="sec-num">★</span>一图读懂「定量遥感反演」</h2>
+      <div class="sub">一句话：从卫星观测的电磁波信号，反推地表看不见的物理/化学/生物参数。</div>
+
+      <!-- 核心概念 SVG 图（替代 AI 概念图） -->
+      <svg class="hero-img" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="定量遥感反演总览">
+        <defs>
+          <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#F4F8FF"/>
+            <stop offset="100%" stop-color="#E0F2FE"/>
+          </linearGradient>
+          <linearGradient id="boxGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#DBEAFE"/>
+            <stop offset="100%" stop-color="#BFDBFE"/>
+          </linearGradient>
+          <linearGradient id="targetGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FEF3C7"/>
+            <stop offset="100%" stop-color="#FDE68A"/>
+          </linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#1E40AF"/>
+          </marker>
+        </defs>
+        <rect width="1200" height="360" fill="url(#bgGrad)" rx="14"/>
+        <!-- 卫星 -->
+        <g transform="translate(80,80)">
+          <rect x="0" y="0" width="100" height="40" rx="6" fill="#1E3A5F"/>
+          <rect x="10" y="-10" width="20" height="10" fill="#1E3A5F"/>
+          <rect x="70" y="-10" width="20" height="10" fill="#1E3A5F"/>
+          <rect x="110" y="-25" width="40" height="20" fill="#2563EB"/>
+          <rect x="110" y="20" width="40" height="20" fill="#2563EB"/>
+          <text x="50" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A5F">🛰️ 卫星传感器</text>
+          <text x="50" y="80" text-anchor="middle" font-size="11" fill="#64748B">DN / 辐射亮度</text>
+        </g>
+        <!-- 大气 -->
+        <g transform="translate(280,40)">
+          <rect x="0" y="0" width="200" height="240" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2"/>
+          <ellipse cx="100" cy="60" rx="80" ry="20" fill="#DBEAFE" opacity=".7"/>
+          <ellipse cx="100" cy="120" rx="70" ry="18" fill="#DBEAFE" opacity=".6"/>
+          <text x="100" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">大气吸收/散射</text>
+          <text x="100" y="140" text-anchor="middle" font-size="11" fill="#64748B">需大气校正</text>
+        </g>
+        <!-- 地表 -->
+        <g transform="translate(600,60)">
+          <rect x="0" y="0" width="220" height="200" rx="10" fill="url(#boxGrad)" stroke="#3B82F6" stroke-width="2"/>
+          <text x="110" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A5F">🌍 地表</text>
+          <text x="60" y="70" font-size="11" fill="#1E40AF">🌲 植被</text>
+          <text x="150" y="70" font-size="11" fill="#1E40AF">💧 水体</text>
+          <text x="60" y="110" font-size="11" fill="#1E40AF">🏜️ 裸土</text>
+          <text x="150" y="110" font-size="11" fill="#1E40AF">🏢 建筑</text>
+          <text x="110" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A5F">ε 比辐射率 ≠ 1</text>
+          <text x="110" y="180" text-anchor="middle" font-size="10" fill="#64748B">真实发射能力不同</text>
+        </g>
+        <!-- 目标参数 -->
+        <g transform="translate(940,80)">
+          <rect x="0" y="0" width="200" height="160" rx="10" fill="url(#targetGrad)" stroke="#F59E0B" stroke-width="2"/>
+          <text x="100" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#92660A">🎯 反演目标参数</text>
+          <text x="20" y="60" font-size="11" fill="#92660A">• LST 地表温度</text>
+          <text x="20" y="85" font-size="11" fill="#92660A">• LAI 叶面积指数</text>
+          <text x="20" y="110" font-size="11" fill="#92660A">• SM 土壤含水量</text>
+          <text x="20" y="135" font-size="11" fill="#92660A">• Chl 叶绿素浓度</text>
+        </g>
+        <!-- 箭头 -->
+        <line x1="180" y1="100" x2="280" y2="100" stroke="#1E40AF" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="480" y1="160" x2="600" y2="160" stroke="#1E40AF" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="820" y1="160" x2="940" y2="160" stroke="#B91C1C" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+        <text x="880" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">反演求解 ↗</text>
+        <text x="380" y="320" text-anchor="middle" font-size="13" fill="#64748B" font-style="italic">"间接观测信号 → 直接地表参数" 的逆向推理</text>
+      </svg>
+      <div class="hero-cap">图 0 · 定量遥感反演的本质：从卫星"看到"的电磁波信号，反推地表"真实"的物理参数</div>
+
+      <div class="card">
+        <div class="card-title">🔁 五大关键环节（反演的"生命线"）</div>
+        <p style="font-size:.9rem;color:var(--muted)">一个完整可靠的反演流程必经五环，缺一不可：</p>
+        <div class="grid-3" style="margin-top:10px">
+          <div style="background:var(--blue-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">① 数据预处理<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">定标·大气校正·几何校正</span></div>
+          <div style="background:var(--blue-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">② 辅助参数估算<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">比辐射率·植被覆盖度</span></div>
+          <div style="background:var(--blue-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">③ 模型与算法选择<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">经验/物理/混合/AI</span></div>
+          <div style="background:var(--blue-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">④ 核心反演执行<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">求解逆问题</span></div>
+          <div style="background:var(--blue-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">⑤ 地面验证<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">RMSE·R²·偏差</span></div>
+          <div style="background:var(--green-50);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;font-weight:700">⑥ 不确定性评估<br/><span style="font-size:.78rem;color:var(--muted);font-weight:500">误差传播·集合</span></div>
+        </div>
+      </div>
+
+      <div class="golden"><span class="gt">💡 一句话理解：地表反演就像"法医侦探"——从卫星拍到的"照片"里那些微妙的颜色/亮度/纹理，反推出地球"看不见的真相"（叶绿素含量、土壤湿度、城市温度、水体浊度……）。</span></div>
+    </section>
+
+    <!-- ===== 模块 1：概念定义 ===== -->
+    <section class="module" data-id="s1">
+      <h2><span class="sec-num">1</span>概念定义 · 反演 ≠ 分类</h2>
+      <div class="sub">搞清楚"反什么"和"怎么反"</div>
+      <div class="hook">核心定义：利用遥感平台获取的电磁波观测数据，"反推"或"估算"出无法直接观测的地表物理、化学或生物参数。</div>
+
+      <div class="card">
+        <div class="card-title">🎯 与"分类/识别"的本质区别</div>
+        <table class="tbl">
+          <thead><tr><th>任务类型</th><th>目标</th><th>输出</th><th>典型示例</th></tr></thead>
+          <tbody>
+            <tr>
+              <th>分类 / 识别</th>
+              <td>确定<span style="font-weight:700;color:#1E40AF">"是什么"</span></td>
+              <td><span class="tag-o">离散类别标签</span></td>
+              <td>农田、森林、水体、城市</td>
+            </tr>
+            <tr>
+              <th>反演</th>
+              <td>确定<span style="font-weight:700;color:#1E40AF">"有多少 / 程度如何"</span></td>
+              <td><span class="tag-y">连续物理量值</span></td>
+              <td>LAI=3.5、土壤湿度=25%、LST=32.5°C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔎 反演典型问题举例</div>
+        <ul style="list-style:none;font-size:.9rem">
+          <li style="padding:6px 0">🌲 这片森林的<span style="font-weight:700">叶绿素浓度</span>是多少？</li>
+          <li style="padding:6px 0">🌾 这块农田的<span style="font-weight:700">土壤水分</span>有多高？</li>
+          <li style="padding:6px 0">🏙️ 这座城市的<span style="font-weight:700">地表温度</span>（热岛强度）？</li>
+          <li style="padding:6px 0">💧 这片水域的<span style="font-weight:700">浑浊度</span>（悬浮物浓度）？</li>
+        </ul>
+      </div>
+
+      <div class="golden"><span class="gt">📌 一句话：分类回答"是 A 还是 B"（离散），反演回答"是多少"（连续）。前者输出标签，后者输出数值。</span></div>
+    </section>
+
+    <!-- ===== 模块 2：四大技术方案 ===== -->
+    <section class="module" data-id="s2">
+      <h2><span class="sec-num">2</span>四大技术方案</h2>
+      <div class="sub">从简单回归 → 物理方程 → 混合驱动 → AI 大模型</div>
+      <div class="hook">反演技术方案可按"理论基础"和"实现路径"分为四大主流范式，模型是连接"观测"与"真相"的桥梁。</div>
+
+      <div class="card">
+        <div class="card-title">📊 四方案总览</div>
+        <table class="tbl">
+          <thead><tr><th>方案</th><th>核心思想</th><th>典型算法 / 模型</th><th>优点</th><th>缺点</th></tr></thead>
+          <tbody>
+            <tr>
+              <th><span class="tag-y">① 经验/统计</span></th>
+              <td>建立观测值与地表参数之间的统计关系</td>
+              <td>线性回归、植被指数、随机森林</td>
+              <td>简单、计算快</td>
+              <td>普适性差、需训练数据</td>
+            </tr>
+            <tr>
+              <th><span class="tag-y">② 物理模型</span></th>
+              <td>基于辐射传输方程模拟光与地物相互作用</td>
+              <td>PROSAIL、MODTRAN、查找表</td>
+              <td>机理清晰、普适</td>
+              <td>计算复杂、需先验参数</td>
+            </tr>
+            <tr>
+              <th><span class="tag-y">③ 混合模型</span></th>
+              <td>物理模型生成数据 + 机器学习快速预测</td>
+              <td>物理参数化 + ML 替代模块</td>
+              <td>平衡精度与效率</td>
+              <td>设计较复杂</td>
+            </tr>
+            <tr>
+              <th><span class="tag-y">④ AI 大模型</span></th>
+              <td>深度网络从海量数据中学习复杂映射</td>
+              <td>CNN、Transformer、遥感反演大模型</td>
+              <td>捕捉非线性、自适应</td>
+              <td>黑箱、需巨量数据</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🌿 经验/统计：最直观</div>
+          <p style="font-size:.88rem;color:var(--muted)">寻找波段反射率 / 植被指数与地面实测参数的数学关系。例如植被覆盖度 FVC：</p>
+          <div class="formula">$$FVC = \frac{NDVI - NDVI_{soil}}{NDVI_{veg} - NDVI_{soil}}$$<span class="cap">基于 NDVI 阈值的分段经验模型（最常用最直观）</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚛️ 物理模型：最严谨</div>
+          <p style="font-size:.88rem;color:var(--muted)">辐射传输方程 (RTE) 描述"光-大气-地表"全过程，反演 = 求解 RTE 的逆问题：</p>
+          <div class="formula">$$L_{TOA} = \tau \cdot \varepsilon \cdot B(T_s) + \text{大气耦合项}$$<span class="cap">RTE：大气顶辐射 = 透过率 × 比辐射率 × 普朗克黑体辐射 + 大气影响</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔀 混合模型：取长补短</div>
+          <p style="font-size:.88rem;color:var(--muted)">用物理模型生成海量"参数-光谱"模拟数据，再训练机器学习做快速预测。</p>
+          <div class="formula">$$y_{sim} = f_{physics}(\mathbf{x}) \xrightarrow{\text{train}} \hat{f}_{ML} \approx f_{physics}$$<span class="cap">机理 + 数据驱动：可解释性与效率兼得</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🧠 AI 大模型：前沿趋势</div>
+          <p style="font-size:.88rem;color:var(--muted)">CanglingInversion 遥感反演大模型，多源多分辨率输入：</p>
+          <div class="formula">$$\hat{y} = \mathcal{F}_{\theta}(\mathbf{x}_{opt}+\mathbf{x}_{SAR}+\mathbf{x}_{text})$$<span class="cap">输出：LAI / LST / 土壤湿度 / 作物类型…（白盒可解释性弱）</span></div>
+        </div>
+      </div>
+
+      <div class="golden"><span class="gt">💡 灵魂在于模型：从最简单的 NDVI 阈值，到物理方程求解，再到亿级参数的 Transformer——模型是连接"观测"与"真相"的桥梁。</span></div>
+    </section>
+
+    <!-- ===== 模块 3：LST 案例 ===== -->
+    <section class="module" data-id="s3">
+      <h2><span class="sec-num">3</span>经典案例：地表温度（LST）反演</h2>
+      <div class="sub">从"为什么不能直接用"到"四种主流算法"</div>
+      <div class="hook">地表温度 (Land Surface Temperature) 是地球系统科学关键参数，应用涵盖城市热岛、干旱监测、农业、气候、地质灾害。</div>
+
+      <div class="card">
+        <div class="card-title">❓ 为什么不能直接用传感器测到的值？</div>
+        <div class="pc">
+          <div class="pc-con">
+            <h3>① 地表比辐射率 ε ≠ 1</h3>
+            <ul>
+              <li>真实地物发射率都 < 1（金属等更低）</li>
+              <li>同等温度下 ε 越低，亮度温度越低</li>
+              <li>误差 <span style="font-weight:700">ε 偏 0.01 → LST 偏 1~2°C</span></li>
+            </ul>
+          </div>
+          <div class="pc-con">
+            <h3>② 大气吸收与再发射</h3>
+            <ul>
+              <li>水汽 / 气溶胶吸收热红外</li>
+              <li>传感器收到的是"地表 + 大气"混合信号</li>
+              <li>必须做大气校正 / 补偿</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧪 四种主流 LST 反演算法</div>
+        <table class="tbl">
+          <thead><tr><th>算法</th><th>适用数据</th><th>核心思想</th><th>特点</th></tr></thead>
+          <tbody>
+            <tr><th>单通道</th><td>Landsat TM/ETM+ Band 6（仅 1 个热红外）</td><td>需大气模型 + 同步大气剖面 + 比辐射率估计</td><td>算法简单但依赖大气参数精度</td></tr>
+            <tr><th><span class="tag-y">分裂窗 ★</span></th><td>MODIS / Sentinel-3 / AVHRR（2 个热红外）</td><td>利用两通道对水汽吸收差异抵消大气</td><td>无需实时大气、业务化主流</td></tr>
+            <tr><th>多通道 / TES</th><td>ASTER / 高分五号（≥4 个热红外）</td><td>同时反演温度和通道比辐射率</td><td>精度最高、数据稀缺</td></tr>
+            <tr><th>单窗算法</th><td>Landsat 单热红外（覃志豪）</td><td>含亮温 + 比辐射率 + 大气的统一公式</td><td>Landsat 用户最流行</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📐 关键公式（按反演链路）</div>
+
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px"><b>步骤 1 · 辐射定标：</b>DN → 辐射亮度</p>
+        <div class="formula">$$L_\lambda = \text{Gain} \cdot DN + \text{Offset}$$<span class="cap">例 Landsat 8 TIRS：TH = 0.00341802 × DN + 149（单位 W/(m²·sr·μm)）</span></div>
+
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px"><b>步骤 2 · 普朗克逆运算：</b>辐射亮度 → 亮度温度</p>
+        <div class="formula">$$T_B = \frac{K_2}{\ln\!\left(\dfrac{K_1}{L_\lambda}+1\right)}$$<span class="cap">假设 ε=1 且无大气的"黑体亮温"（未校正）</span></div>
+
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px"><b>步骤 3 · 比辐射率估算：</b>用 NDVI 阈值法</p>
+        <div class="formula">$$P_v = \left(\frac{NDVI - NDVI_{soil}}{NDVI_{veg} - NDVI_{soil}}\right)^2,\quad \varepsilon = \varepsilon_v P_v + \varepsilon_s (1-P_v) + C$$<span class="cap">典型取值：ε_v=0.985, ε_s=0.96, NDVI_soil=0.2, NDVI_veg=0.7</span></div>
+
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px"><b>步骤 4 · 单窗算法最终公式（覃志豪）：</b></p>
+        <div class="formula">$$LST = \frac{a(1-C-D)+(b(1-C-D)+C+D)\,T_B - D\,T_a}{C}$$<span class="cap">C = ετ（比辐射率×大气透过率），D = (1−τ)[1+(1−ε)τ]，T_a 为大气平均作用温度</span></div>
+
+        <p style="font-size:.88rem;color:var(--muted);margin-top:6px"><b>分裂窗算法（双通道）：</b></p>
+        <div class="formula">$$LST = A\,T_i + B\,(T_i - T_j) + C$$<span class="cap">A/B/C 由模拟或回归得到，与 ε 和观测角相关；无需实时大气剖面</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧭 完整 LST 反演流程（单通道版本）</div>
+        <div class="step"><div class="step-no">①</div><div><div class="step-h">数据准备</div><div class="step-p">热红外 + 可见光/近红外波段；元数据获取 K1/K2/Gain/Offset。</div></div></div>
+        <div class="step"><div class="step-no">②</div><div><div class="step-h">辐射定标</div><div class="step-p">DN → 辐射亮度 <code>L_λ = Gain·DN + Offset</code>。</div></div></div>
+        <div class="step"><div class="step-no">③</div><div><div class="step-h">亮度温度</div><div class="step-p">普朗克逆运算：<code>T_B = K2/ln(K1/L_λ + 1)</code>。</div></div></div>
+        <div class="step"><div class="step-no">④</div><div><div class="step-h">比辐射率估算</div><div class="step-p">NDVI 阈值法 → 计算植被覆盖度 P_v → 像元比辐射率 ε。</div></div></div>
+        <div class="step"><div class="step-no">⑤</div><div><div class="step-h">大气校正 + 单窗算法</div><div class="step-p">NCEP 再分析或 NASA 在线工具获取 τ 与 T_a → 套入单窗公式 → LST。</div></div></div>
+        <div class="step"><div class="step-no">⑥</div><div><div class="step-h">验证</div><div class="step-p">对比地面实测或 MODIS LST 产品，计算 RMSE / 偏差。</div></div></div>
+      </div>
+
+      <div class="golden"><span class="gt">🎯 LST 反演的临门一脚：把所有"中间量"（定标后辐射亮度、亮温、比辐射率、大气参数）通过严谨的物理公式，转成"地表真实温度"——这是信号处理迈向物理量获取的飞跃。</span></div>
+    </section>
+
+    <!-- ===== 模块 4：五个关键环节 ===== -->
+    <section class="module" data-id="s4">
+      <h2><span class="sec-num">4</span>反演的五个关键环节</h2>
+      <div class="sub">无论选哪种方案，都离不开的五条"生命线"</div>
+      <div class="hook">"地基+梁柱+验收"——忽略任何一环，反演结果都可能沦为"数字游戏"而失去应用价值。</div>
+
+      <div class="card">
+        <div class="step"><div class="step-no">1</div><div><div class="step-h">🔑 高质量数据预处理（基础 / 地基）</div><div class="step-p">辐射定标（DN→辐射亮度）→ 大气校正（消除散射/吸收）→ 几何/地形校正。<br/><b>定标不准，一切白算。</b>大气校正是物理模型反演的前提。</div></div></div>
+        <div class="step"><div class="step-no">2</div><div><div class="step-h">🎯 关键辅助参数准确估算（核心 / 梁柱）</div><div class="step-p">LST 反演必须先估地表比辐射率；植被反演可能要先估植被覆盖度或背景土壤反射率。<br/><b>这些参数的误差会直接传递并放大到最终反演结果。</b></div></div></div>
+        <div class="step"><div class="step-no">3</div><div><div class="step-h">🛠️ 可靠的模型与算法选择（工具）</div><div class="step-p">数据丰富 + 机理清晰 → 物理模型；数据有限 + 需快速业务化 → 经验或训练好的 AI；高质量训练数据 → 可探索 AI 大模型。</div></div></div>
+        <div class="step"><div class="step-no">4</div><div><div class="step-h">📏 地面实测数据验证（标尺 / 验收）</div><div class="step-p"><b>"没有验证的反演结果是不可信的。"</b>用独立地面测量数据评估精度：RMSE、决定系数 R²、偏差。<br/>挑战：地面点的空间代表性 vs 遥感像元尺度的匹配。</div></div></div>
+        <div class="step"><div class="step-no">5</div><div><div class="step-h">⚖️ 误差分析与不确定性评估（保障）</div><div class="step-p">不仅要给出反演值，还要给出误差范围。方法：误差传播理论、蒙特卡洛模拟、集合算法。</div></div></div>
+      </div>
+
+      <div class="golden"><span class="gt">📌 五个环节环环相扣、缺一不可。地基（预处理）+ 梁柱（辅助参数）+ 验收（验证），三者决定反演能否"立得住"。</span></div>
+    </section>
+
+    <!-- ===== 模块 5：应用领域 + 方案选择 ===== -->
+    <section class="module" data-id="s5">
+      <h2><span class="sec-num">5</span>应用领域 & 方案选择</h2>
+      <div class="sub">反演不是终点，而是应用的起点</div>
+      <div class="hook">"知道是多少"之后，才能"决定怎么做"——反演的真正价值在应用层。</div>
+
+      <div class="card">
+        <div class="card-title">🌍 反演的典型应用领域</div>
+        <div class="app-grid">
+          <div class="app-card"><div class="ac-t">🌾 农业监测</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">LAI、叶绿素、土壤水分、蒸散发 → 精准灌溉与估产</div></div>
+          <div class="app-card"><div class="ac-t">🏙️ 城市热环境</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">LST → 热岛效应评估、城市规划与生态评估</div></div>
+          <div class="app-card"><div class="ac-t">🔥 灾害监测</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">森林火点、火山活动、干旱监测、洪涝水体提取</div></div>
+          <div class="app-card"><div class="ac-t">🌡️ 气候变化</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">长时序 LST、地表能量平衡、全球碳循环</div></div>
+          <div class="app-card"><div class="ac-t">💧 水资源</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">水体温度、浊度、雪当量、冰川物质平衡</div></div>
+          <div class="app-card"><div class="ac-t">🪨 地质矿产</div><div class="ac-p" style="font-size:.85rem;color:var(--muted)">矿物发射率光谱 → 岩性识别、矿物填图</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧭 技术方案选择建议（按数据源 / 需求）</div>
+        <table class="tbl">
+          <thead><tr><th>考虑因素</th><th>推荐方案</th><th>理由</th></tr></thead>
+          <tbody>
+            <tr><th>数据源 Landsat 系列</th><td>单通道 / 单窗算法</td><td>仅 1 个热红外波段，是唯一可行选择</td></tr>
+            <tr><th>数据源 MODIS / Sentinel-3</th><td><span class="tag-y">分裂窗算法 ★</span></td><td>2 个热红外波段，理想应用场景，精度高</td></tr>
+            <tr><th>需要高精度比辐射率产品</th><td>多通道算法（ASTER TES）</td><td>可同时反演温度和通道比辐射率</td></tr>
+            <tr><th>业务化、自动化运行</th><td>机器学习方法</td><td>训练好后计算快，无需复杂大气输入</td></tr>
+            <tr><th>缺乏实时大气数据</th><td>分裂窗 / 简化单通道</td><td>分裂窗对大气不敏感；可用气候平均数据</td></tr>
+            <tr><th>研究前沿 / 探索</th><td>深度学习 / 大模型</td><td>融合多源信息，未来发展方向</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="golden"><span class="gt">🚀 反演的真正价值：从"看见"到"算清"再到"用上"——它让遥感从"看地球"升级为"读地球"，是定量地球观测的核心引擎。</span></div>
+    </section>
+
+    <!-- ===== 模块 6：总结 ===== -->
+    <section class="module" data-id="s6">
+      <h2><span class="sec-num">6</span>一页总结</h2>
+      <div class="sub">把整张图压缩成三句话</div>
+
+      <div class="card">
+        <div class="card-title">💎 三个核心结论</div>
+        <div class="pc" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="pc-pro" style="background:var(--blue-50);border-color:var(--blue-100)">
+            <h3 style="color:var(--blue-text)">① 本质</h3>
+            <p style="font-size:.88rem;color:var(--ink)">从"间接观测信号"到"直接地表参数"的<b>逆向推理</b>过程，是遥感实现定量化应用的核心。</p>
+          </div>
+          <div class="pc-pro" style="background:var(--green-50);border-color:var(--green-100)">
+            <h3 style="color:#047857">② 灵魂</h3>
+            <p style="font-size:.88rem;color:var(--ink)">在于<b>模型</b>：从基于经验的简单回归，到基于物理机理的方程求解，再到数据驱动的 AI 学习。</p>
+          </div>
+          <div class="pc-pro" style="background:var(--orange-50);border-color:var(--orange-100)">
+            <h3 style="color:#B45309">③ 决定因素</h3>
+            <p style="font-size:.88rem;color:var(--ink)">五个关键环节环环相扣、缺一不可；<b>预处理是地基、辅助参数是梁柱、地面验证是验收标准</b>。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📚 推荐学习路径</div>
+        <div class="step"><div class="step-no">①</div><div><div class="step-h">先修</div><div class="step-p">辐射定标、大气校正、几何校正、植被指数（如 NDVI）的基础概念。</div></div></div>
+        <div class="step"><div class="step-no">②</div><div><div class="step-h">入门案例</div><div class="step-p">从 <b>LST 反演</b> 入手：Landsat 8 + 单窗算法，含完整代码与公式。</div></div></div>
+        <div class="step"><div class="step-no">③</div><div><div class="step-h">进阶</div><div class="step-p">MODIS 分裂窗产品 vs 自反演；ASTER TES 多通道方法。</div></div></div>
+        <div class="step"><div class="step-no">④</div><div><div class="step-h">前沿</div><div class="step-p">CanglingInversion 等遥感反演大模型；多模态（光学+SAR+文本）联合反演。</div></div></div>
+      </div>
+
+      <div class="golden"><span class="gt">🦞 终极一句话：定量遥感反演 = 让卫星学会"算地球"——把电磁波信号翻译成地表真相，让遥感从"看见"升级为"读懂"。</span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  🦞 定量遥感反演 · 图解｜素材来源：知识库「遥感智能云计算」· 地表反演 note、第十三周地表温度反演笔记｜技能 knowledge-illustrator v3
+</footer>
+
+<script>
+const topnav=document.getElementById('topnav');
+const sidenav=document.getElementById('sidenav');
+const mods=[...document.querySelectorAll('.module')];
+const labels=mods.map(m=>{
+  const h=m.querySelector('h2');
+  const t=h?h.textContent.replace(/^[★\d ]+/,'').trim():m.dataset.id;
+  return {id:m.dataset.id,t};
+});
+labels.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='nav-btn'+(i===0?' active':'');b.textContent=s.t;
+  b.onclick=()=>show(s.id);if(topnav)topnav.appendChild(b);
+  const it=document.createElement('button');it.className='nav-item'+(i===0?' active':'');
+  it.innerHTML=`<span class="nav-num">${i===0?'★':i}</span>${s.t}`;
+  it.onclick=()=>show(s.id);sidenav.appendChild(it);
+});
+function show(id){
+  mods.forEach(m=>m.classList.toggle('active',m.dataset.id===id));
+  if(topnav)[...topnav.querySelectorAll('.nav-btn')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  const id=e.target.dataset.id;
+  if(topnav)[...topnav.querySelectorAll('.nav-btn')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+}});},{rootMargin:'-40% 0px -55% 0px'});
+mods.forEach(m=>obs.observe(m));
+</script>
+</body>
+</html>

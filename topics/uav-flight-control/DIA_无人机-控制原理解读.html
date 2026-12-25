@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<!--
+  六阶段原理图解教学页 · 无人机控制原理
+  技能：dynamic-principle-visualizer（公式驱动动画 + Node 数值校验 + 真实渲染核验）
+  主线：推杆前飞——完整暴露「角度环 → 角速率环 → 混控 → 差动转速」串级回路
+  物理模型：预积分相位查找表（0..360° 每 1° 一态），自动运转与分步定格共用同一张表
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无人机控制原理：一根摇杆如何变成四个电机的转速差</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;color:#1F1E1A;font-family:"Microsoft YaHei",sans-serif;line-height:1.75;font-size:15px}
+.page{max-width:920px;margin:0 auto;padding:0 20px 80px}
+.hero{padding:52px 0 26px;border-bottom:1px solid #ECEAE2}
+.hero .kicker{font-size:13px;color:#C46A0A;font-weight:500;letter-spacing:2px}
+.hero h1{font-size:29px;font-weight:600;margin:8px 0 10px;line-height:1.4}
+.hero p{color:#6B695F;margin:0;max-width:680px}
+.method-chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.method-chain .mnode{background:#1F1E1A;color:#F5F4EF;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:500}
+.method-chain .marr{color:#C46A0A;font-weight:600}
+.lab{background:#ffffff;padding:12px 0 10px;border-bottom:1px solid #ECEAE2}
+.lab .frame{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:14px;padding:6px 10px 2px}
+svg{width:100%;height:auto;display:block}
+.th{font-size:15px;font-weight:500;fill:#1F1E1A}
+.ts{font-size:12px;fill:#6B695F}
+.tb{font-size:12px;fill:#3B3A34}
+.tn{font-size:11px;fill:#3B3A34}
+.ctrl{display:flex;align-items:center;gap:14px;margin:6px 4px 2px;font-size:13px;color:#6B695F;flex-wrap:wrap}
+.btn{padding:5px 16px;border-radius:8px;border:1px solid #D3D1C7;background:#ffffff;color:#1F1E1A;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#888780}
+.btn.warn{background:#FFF6E8;border-color:#EF9F27;color:#854F0B}
+.spd{display:flex;align-items:center;gap:8px}
+.spd input{width:100px;accent-color:#C46A0A}
+.rpm{margin-left:auto;font-variant-numeric:tabular-nums}
+.stepbar{display:flex;align-items:center;gap:0;margin:8px 4px 0}
+.stepnode{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;background:none;border:none;font-family:inherit;padding:0}
+.stepnode .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid #B4B2A9;background:#fff;color:#6B695F;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:2}
+.stepnode .lab2{font-size:11px;color:#8A877C;margin-top:4px;white-space:nowrap}
+.stepnode:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 14px);right:calc(-50% + 14px);height:1.5px;background:#D3D1C7;z-index:1}
+.stepnode.on .dot{background:#EF9F27;border-color:#D97E06;color:#1F1E1A;font-weight:600}
+.stepnode.on .lab2{color:#854F0B;font-weight:600}
+.steppanel{display:flex;align-items:center;gap:12px;margin:8px 4px 2px;background:#FFF6E8;border:1px solid #F2D9A7;border-radius:10px;padding:8px 14px;font-size:13px}
+.steppanel .st{flex:none;font-weight:600;color:#854F0B;white-space:nowrap}
+.steppanel .sx{color:#3B3A34}
+.steppanel .snav{margin-left:auto;flex:none;display:flex;gap:8px}
+.steppanel .snav button{padding:3px 12px;font-size:12px}
+section{padding:36px 0 6px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-num{flex:none;width:30px;height:30px;border-radius:50%;background:#1F1E1A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.sec-head h2{font-size:21px;font-weight:600;margin:0}
+.sec-sub{color:#6B695F;font-size:14px;margin:0 0 16px 42px}
+.quote{border-left:3px solid #EF9F27;background:#FBFAF6;padding:10px 16px;margin:0 0 18px 42px;font-size:13px;color:#6B695F;border-radius:0 8px 8px 0}
+.quote i{font-style:normal;color:#8A877C}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:16px}
+.flow .node{background:#fff;border:1px solid #D3D1C7;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:500}
+.flow .arr{color:#C46A0A;font-weight:600}
+.partgroup{margin-bottom:16px}
+.partgroup .gname{font-size:13px;font-weight:600;color:#854F0B;margin-bottom:8px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.part{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s;text-align:left;font-family:inherit;font-size:14px}
+.part:hover{border-color:#C46A0A}
+.part b{display:block;font-weight:600;margin-bottom:2px}
+.part span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.hint{font-size:13px;color:#C46A0A;margin:10px 0 0}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+table.grid td,table.grid th{border:1px solid #ECEAE2;padding:9px 10px;text-align:center}
+table.grid th{background:#FBFAF6;font-weight:600}
+table.grid td:first-child{font-weight:600;text-align:left;background:#FBFAF6}
+table.grid td.hot{background:#FFF1D6;color:#854F0B;font-weight:600}
+table.grid td.act{background:#FAEEDA}
+.envcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.env{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;background:#fff}
+.env b{display:block;font-weight:600;margin-bottom:2px;font-size:14px}
+.env span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.q{border:1px solid #ECEAE2;border-radius:12px;padding:16px;margin-bottom:14px;background:#fff}
+.q .qt{font-weight:600;margin-bottom:10px}
+.q .opt{display:block;width:100%;text-align:left;border:1px solid #ECEAE2;background:#FBFAF6;border-radius:8px;padding:9px 14px;margin:6px 0;cursor:pointer;font-size:14px;font-family:inherit}
+.q .opt:hover{border-color:#888780}
+.q .opt.right{background:#EAF3DE;border-color:#639922}
+.q .opt.wrong{background:#FCEBEB;border-color:#E24B4A}
+.q .exp{display:none;font-size:13px;color:#6B695F;margin-top:8px;border-top:1px dashed #ECEAE2;padding-top:8px}
+.q.done .exp{display:block}
+.summary{background:#1F1E1A;color:#F5F4EF;border-radius:14px;padding:26px 28px;margin-top:40px}
+.summary h2{margin:0 0 10px;font-size:19px}
+.summary p{margin:6px 0;color:#D3D1C7;font-size:14px}
+.summary .chant{font-size:17px;color:#FAC775;font-weight:600;letter-spacing:1px}
+.backtop{position:fixed;right:22px;bottom:22px;z-index:20}
+#eng .hl,#eng .hl *{stroke:#D96C06 !important}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+<div class="kicker">INTERACTIVE LESSON · 动静结合认知法</div>
+<h1>无人机控制原理：一根摇杆，如何变成四个电机的转速差</h1>
+<p>静态结构 + 动态行为两条线走完一台四旋翼飞控：剖面动画支持自动连续运转与分步点击定格，所有运动由控制公式逐帧驱动。</p>
+<div class="method-chain">
+<span class="mnode">① 表象观察</span><span class="marr">→</span>
+<span class="mnode">② 静态分解</span><span class="marr">→</span>
+<span class="mnode">③ 动态分析</span><span class="marr">→</span>
+<span class="mnode">④ 动静融合</span><span class="marr">→</span>
+<span class="mnode">⑤ 环境场景</span><span class="marr">→</span>
+<span class="mnode">⑥ 复盘自测</span>
+</div>
+</header>
+
+<div class="lab" id="lab">
+<div class="frame">
+<svg id="eng" viewBox="0 0 1000 560" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>四旋翼无人机控制回路运转动画</title>
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="8" stroke="#B4B2A9" stroke-width="0.7"/>
+</pattern>
+<marker id="flw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#C46A0A" stroke-width="1.5" stroke-linecap="round"/>
+</marker>
+<marker id="drk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#3B3A34" stroke-width="1.5" stroke-linecap="round"/>
+</marker>
+</defs>
+<text class="th" x="500" y="24" text-anchor="middle">四旋翼无人机 · 控制回路剖面运转示意</text>
+<text class="ts" x="500" y="44" text-anchor="middle">推杆前飞全过程：角度环定目标 → 角速率环下指令 → 混控分转速 → 差动出姿态 → 水平分力出位移</text>
+<text class="ts" x="985" y="24" text-anchor="end">斜影线 = 剖面</text>
+<text class="ts" x="985" y="40" text-anchor="end" fill="#C46A0A">琥珀色 = 指令 / 映射 / 差动</text>
+
+<!-- ================= 左区：机体剖面（侧视） ================= -->
+<text class="ts" x="60" y="64">① 机体剖面 · 侧视（左端为机头）</text>
+<!-- 卫星与信号 -->
+<g id="gnssSat">
+<circle cx="78" cy="88" r="7" fill="#FBFAF6" stroke="#3B3A34" stroke-width="1.4"/>
+<line x1="71" y1="88" x2="62" y2="88" stroke="#3B3A34" stroke-width="1.4"/>
+<line x1="85" y1="88" x2="94" y2="88" stroke="#3B3A34" stroke-width="1.4"/>
+</g>
+<text class="ts" x="78" y="112" text-anchor="middle">GNSS 卫星</text>
+<line id="gnssLink" x1="78" y1="96" x2="257" y2="267" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 4"/>
+<!-- 地面 -->
+<rect x="50" y="470" width="400" height="14" fill="url(#hatch)" stroke="#3B3A34" stroke-width="1.2"/>
+<text class="ts" x="456" y="481">地面</text>
+<!-- 定高基准虚线 -->
+<line x1="60" y1="400" x2="440" y2="400" stroke="#D3D1C7" stroke-width="1" stroke-dasharray="5 5"/>
+<text class="ts" x="64" y="394">定高基准（本例中高度不变）</text>
+<!-- 水平基准线 -->
+<line id="hBase" x1="52" y1="300" x2="150" y2="300" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="4 4"/>
+<text class="ts" x="60" y="292" text-anchor="start">水平基准</text>
+<!-- 位移起点与轨迹 -->
+<polyline id="xTrail" points="" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.75"/>
+<circle id="posMark0" cx="250" cy="470" r="3" fill="none" stroke="#B4B2A9" stroke-width="1.2"/>
+<circle id="posMark" cx="250" cy="470" r="4.5" fill="#EF9F27" stroke="#C46A0A" stroke-width="1.5"/>
+<text id="xLab" class="tb" x="250" y="460" text-anchor="middle">前飞 x = 0.00 m</text>
+<!-- 机组（随机体平移与旋转） -->
+<g id="drone">
+<line x1="155" y1="272" x2="232" y2="292" stroke="#3B3A34" stroke-width="4" stroke-linecap="round"/>
+<line x1="345" y1="272" x2="268" y2="292" stroke="#3B3A34" stroke-width="4" stroke-linecap="round"/>
+<rect x="222" y="289" width="56" height="18" rx="9" fill="url(#hatch)" stroke="#3B3A34" stroke-width="1.6"/>
+<line id="gnssAnt" x1="250" y1="289" x2="250" y2="268" stroke="#3B3A34" stroke-width="1.4"/>
+<circle cx="250" cy="266" r="2.5" fill="#EF9F27"/>
+<ellipse id="diskF" cx="155" cy="268" rx="36" ry="9" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<ellipse id="diskB" cx="345" cy="268" rx="36" ry="9" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<g id="rotF" stroke="#3B3A34" stroke-width="3" stroke-linecap="round">
+<line x1="129" y1="268" x2="181" y2="268"/>
+<line x1="155" y1="263" x2="155" y2="273" stroke-width="2"/>
+<circle cx="155" cy="268" r="3" fill="#3B3A34" stroke="none"/>
+</g>
+<g id="rotB" stroke="#3B3A34" stroke-width="3" stroke-linecap="round">
+<line x1="319" y1="268" x2="371" y2="268"/>
+<line x1="345" y1="263" x2="345" y2="273" stroke-width="2"/>
+<circle cx="345" cy="268" r="3" fill="#3B3A34" stroke="none"/>
+</g>
+<circle id="imuDot" cx="244" cy="298" r="6.5" fill="#FFFFFF" stroke="#3B3A34" stroke-width="1.4"/>
+<circle cx="244" cy="298" r="2" fill="#EF9F27"/>
+<g id="magRose">
+<circle cx="272" cy="298" r="7" fill="#FFFFFF" stroke="#3B3A34" stroke-width="1.2"/>
+<line x1="272" y1="291" x2="272" y2="300" stroke="#C46A0A" stroke-width="1.5"/>
+</g>
+<g id="baroIcon">
+<circle cx="298" cy="300" r="4.5" fill="#FFFFFF" stroke="#3B3A34" stroke-width="1.2"/>
+<circle cx="298" cy="300" r="1.4" fill="#3B3A34"/>
+</g>
+<text class="tn" x="244" y="316" text-anchor="middle">IMU</text>
+<text class="tn" x="272" y="316" text-anchor="middle">罗盘</text>
+<text class="tn" x="298" y="318" text-anchor="middle">气压计</text>
+<line x1="208" y1="308" x2="196" y2="338" stroke="#3B3A34" stroke-width="1.4"/>
+<line x1="292" y1="308" x2="304" y2="338" stroke="#3B3A34" stroke-width="1.4"/>
+<line x1="196" y1="338" x2="304" y2="338" stroke="#3B3A34" stroke-width="1.4"/>
+<line id="tVecF" x1="155" y1="259" x2="155" y2="189" stroke="#C46A0A" stroke-width="2" marker-end="url(#flw)"/>
+<line id="tVecB" x1="345" y1="259" x2="345" y2="189" stroke="#C46A0A" stroke-width="2" marker-end="url(#flw)"/>
+<path id="omArc" d="M 200 244 A 55 55 0 0 1 300 244" fill="none" stroke="#3B3A34" stroke-width="1.5" marker-end="url(#drk)" opacity="0"/>
+<path id="thArc" d="" fill="none" stroke="#C46A0A" stroke-width="1.8"/>
+</g>
+<!-- 重力（世界坐标，只随机体平移） -->
+<g id="gVecG">
+<line x1="250" y1="318" x2="250" y2="356" stroke="#3B3A34" stroke-width="1.8" marker-end="url(#drk)"/>
+<text class="ts" x="258" y="344">重力 mg（恒定）</text>
+</g>
+<text id="thLab" class="tb" x="52" y="322" text-anchor="end">俯仰角 θ = 0.0°</text>
+
+<!-- ================= 右区：控制回路信号流 ================= -->
+<text class="ts" x="480" y="64">② 控制回路 · 串级 PID + 混控</text>
+<rect id="boxCmd" x="480" y="76" width="210" height="46" rx="10" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<text class="tb" x="492" y="96">遥控 / 自主指令</text>
+<text id="cmdVal" class="ts" x="492" y="112">θ_cmd = 0.0°</text>
+<line x1="585" y1="122" x2="585" y2="140" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<rect id="boxErr" x="480" y="146" width="210" height="46" rx="10" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<text class="tb" x="492" y="166">角度环 · 外环 PID</text>
+<text id="errVal" class="ts" x="492" y="182">e = 0.0° → ω_des = 0.0°/s</text>
+<line x1="585" y1="192" x2="585" y2="210" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<rect id="boxRate" x="480" y="216" width="210" height="46" rx="10" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<text class="tb" x="492" y="236">角速率环 · 内环 PID</text>
+<text id="rateVal" class="ts" x="492" y="252">ω_des = 0.0 · ω = 0.0 °/s</text>
+<line x1="585" y1="262" x2="585" y2="280" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<rect id="boxMix" x="480" y="286" width="210" height="46" rx="10" fill="#FBFAF6" stroke="#B4B2A9" stroke-width="1.2"/>
+<text class="tb" x="492" y="306">混控分配</text>
+<text id="mixVal" class="ts" x="492" y="322">四桨等速 · 左右通道不动</text>
+<line x1="690" y1="309" x2="706" y2="309" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+
+<!-- 四电机转速条 -->
+<text class="ts" x="712" y="92">四桨转速（归一化，基准虚线 = 1.00）</text>
+<g id="motorBars">
+<text class="tn" x="710" y="117">M1 左前</text>
+<rect x="772" y="104" width="150" height="16" rx="4" fill="#ECEAE2"/>
+<rect id="bar0" x="772" y="104" width="68" height="16" rx="4" fill="#EF9F27"/>
+<text id="nVal0" class="tn" x="932" y="117">100%</text>
+<text class="tn" x="710" y="149">M2 右前</text>
+<rect x="772" y="136" width="150" height="16" rx="4" fill="#ECEAE2"/>
+<rect id="bar1" x="772" y="136" width="68" height="16" rx="4" fill="#EF9F27"/>
+<text id="nVal1" class="tn" x="932" y="149">100%</text>
+<text class="tn" x="710" y="181">M3 左后</text>
+<rect x="772" y="168" width="150" height="16" rx="4" fill="#ECEAE2"/>
+<rect id="bar2" x="772" y="168" width="68" height="16" rx="4" fill="#C46A0A"/>
+<text id="nVal2" class="tn" x="932" y="181">100%</text>
+<text class="tn" x="710" y="213">M4 右后</text>
+<rect x="772" y="200" width="150" height="16" rx="4" fill="#ECEAE2"/>
+<rect id="bar3" x="772" y="200" width="68" height="16" rx="4" fill="#C46A0A"/>
+<text id="nVal3" class="tn" x="932" y="213">100%</text>
+<line x1="840" y1="98" x2="840" y2="222" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 3"/>
+</g>
+
+<!-- 实时数据面板 -->
+<rect x="480" y="356" width="490" height="120" rx="12" fill="#FBFAF6" stroke="#ECEAE2" stroke-width="1"/>
+<text class="tb" x="496" y="380">实时状态 · 演示标度</text>
+<text class="ts" x="496" y="404">俯仰角 θ</text>
+<text id="dTh" class="tb" x="496" y="422" style="font-size:14px">0.0°</text>
+<text class="ts" x="666" y="404">俯仰角速度 ω</text>
+<text id="dOm" class="tb" x="666" y="422" style="font-size:14px">0.0 °/s</text>
+<text class="ts" x="836" y="404">前飞位置 x</text>
+<text id="dX" class="tb" x="836" y="422" style="font-size:14px">0.00 m</text>
+<text class="ts" x="496" y="446">前飞速度 v</text>
+<text id="dV" class="tb" x="496" y="464" style="font-size:14px">0.00 m/s</text>
+<text class="ts" x="666" y="446">总拉力 ΣT</text>
+<text id="dT0" class="tb" x="666" y="464" style="font-size:14px">4.00</text>
+<text class="ts" x="836" y="446">竖直分量（= 重力）</text>
+<text id="dVz" class="tb" x="836" y="464" style="font-size:14px">4.00</text>
+<!-- 图例 -->
+<rect x="480" y="504" width="12" height="12" fill="url(#hatch)" stroke="#B4B2A9" stroke-width="0.8"/>
+<text class="ts" x="498" y="514">剖面</text>
+<line x1="556" y1="510" x2="580" y2="510" stroke="#C46A0A" stroke-width="2"/>
+<text class="ts" x="586" y="514">指令 / 映射 / 差动</text>
+<line x1="716" y1="510" x2="740" y2="510" stroke="#3B3A34" stroke-width="2"/>
+<text class="ts" x="746" y="514">机体结构</text>
+<line x1="836" y1="510" x2="860" y2="510" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 3"/>
+<text class="ts" x="866" y="514">基准线</text>
+</svg>
+<div class="ctrl">
+<button class="btn" id="engBtn">暂停</button>
+<span class="spd"><span>速度</span><input type="range" id="engSpd" min="0.25" max="2.5" step="0.25" value="1"><span id="engSpdV">1×</span></span>
+<span class="rpm" id="engNote">一次推杆前飞 ≈ 6 s · 每秒上千次回路微调</span>
+</div>
+<div class="stepbar" id="stepBar"></div>
+<div class="steppanel">
+<span class="st" id="stepT">自动运转模式</span>
+<span class="sx" id="stepX">点下方步骤点可切换到分步演示，随你点击定格。</span>
+<span class="snav">
+<button class="btn" onclick="goStep(stepIdx-1)">‹ 上一步</button>
+<button class="btn warn" onclick="goStep(stepIdx+1)">下一步 ›</button>
+</span>
+</div>
+</div>
+</div>
+
+<section>
+<div class="sec-head"><span class="sec-num">1</span><h2>表象观察：先把它当黑盒</h2></div>
+<p class="sec-sub">第一步不拆机器，只看它对外表现出什么行为。</p>
+<div class="quote">「对事物的观察包括了静态结构 + 动态生命周期 + 环境场景三个方面的内容。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>从外部看，无人机做的事可以概括成一句话：<b>飞手（或自主航线）发出意图，飞机用姿态和位置的变化回应</b>。推杆它低头前飞，回杆它减速停住，松手它稳稳悬停——全程你不需要告诉它任何一个电机该转多快。</p>
+<div class="flow">
+<span class="node">飞手指令 / 自主航线（输入）</span><span class="arr">→</span>
+<span class="node">无人机飞控（黑盒）</span><span class="arr">→</span>
+<span class="node">姿态控制 · 位置控制（输出）</span>
+<span class="node">电机差速 · 耗电 · 噪声（副产物）</span>
+</div>
+<p>黑盒结论：这是一台<b>把姿态误差翻译成电机转速差</b>的机器——测现状、算差距、分动力，每秒重复上千次。带着这个结论，现在打开黑盒。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">2</span><h2>静态分解：它由什么组成</h2></div>
+<p class="sec-sub">沿空间维度拆解。点部件卡片，动画中对应部分会高亮。</p>
+<div class="quote">「它由什么构成？核心方法是分解、分类、结构化——分解需符合 MECE 法则，同层必须粒度一致。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="partgroup">
+<div class="gname">感知层 · 测量现状</div>
+<div class="parts">
+<button class="part" data-part="imu"><b>陀螺仪（IMU）</b><span>测机身转得多快（角速度），内环的「现实」</span></button>
+<button class="part" data-part="imu"><b>加速度计（IMU）</b><span>测加速度，配合重力方向判俯仰</span></button>
+<button class="part" data-part="mag"><b>磁力计</b><span>感知地磁方向，给出机头朝向（罗盘）</span></button>
+<button class="part" data-part="gnss"><b>GNSS 接收机</b><span>室外定位测速，告诉飞机「我在哪、走多快」</span></button>
+<button class="part" data-part="baro"><b>气压计</b><span>测大气压换算高度，定高悬停的依靠</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">决策层 · 计算差距</div>
+<div class="parts">
+<button class="part" data-part="att"><b>姿态解算器</b><span>融合多传感器，算出当前姿态角 θ / φ / ψ</span></button>
+<button class="part" data-part="ang"><b>角度环（外环 PID）</b><span>角度误差 → 目标角速度</span></button>
+<button class="part" data-part="rate"><b>角速率环（内环 PID）</b><span>角速度误差 → 电机力矩指令</span></button>
+<button class="part" data-part="mix"><b>混控器</b><span>把横滚 / 俯仰 / 偏航 / 油门翻译成四机转速</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">执行层 · 产生动作</div>
+<div class="parts">
+<button class="part" data-part="motor"><b>无刷电机 ×4</b><span>把电信号变成转速，响应以毫秒计</span></button>
+<button class="part" data-part="motor"><b>电调 ESC ×4</b><span>飞控与电机之间的功率驱动器</span></button>
+<button class="part" data-part="prop"><b>螺旋桨 ×4</b><span>把转速变成拉力，空气动力学的出口</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">机体 · 力的归宿</div>
+<div class="parts">
+<button class="part" data-part="frame"><b>机臂（力臂）</b><span>把前后桨拉力差放大成俯仰力矩</span></button>
+<button class="part" data-part="frame"><b>重心</b><span>全部拉力与力矩的平衡基准</span></button>
+</div>
+</div>
+<p class="hint">静态清单里没有任何一个部件能单独回答：为什么前飞时后桨加速、前桨减速，而左右桨不动？——这要靠下一步的动态分析。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">3</span><h2>动态分析：它如何运转</h2></div>
+<p class="sec-sub">用动画下方的步骤点逐帧走完一次推杆前飞。</p>
+<div class="quote">「它如何演变与运作？关注时间轴上的发展规律、行为模式和内部流程。核心方法是流程分析、行为追溯。」<i>—— 人月聊IT · 思维系列</i></div>
+<p><b>操作：</b>点步骤条圆点逐帧走。<b>第一遍只盯右区信号流</b>——看指令在哪一环被翻译成转速；<b>第二遍加看左区机身</b>——θ 角弧、四电机转速条、位置标记三线并读，再对照下方数据面板。</p>
+<table class="grid">
+<tr><th>阶段</th><th>相位</th><th>机体侧（左区）</th><th>回路侧（右区）</th><th>这一步在干什么</th></tr>
+<tr><td>① 悬停基准</td><td>0°</td><td>四桨等速，θ=0，位置不动</td><td>误差 e=0，回路静默</td><td>静止不是没事做，是回路微调的动态平衡</td></tr>
+<tr><td>② 杆量输入</td><td>90°</td><td>姿态未动</td><td class="hot">θ_cmd=−12°，e=−12°</td><td>指令到达，外环拿到第一个误差</td></tr>
+<tr><td>③ 角度环输出</td><td>≈105°</td><td>开始有低头趋势</td><td class="hot">ω_des=−12°/s</td><td>外环把角度差变成目标角速度</td></tr>
+<tr><td>④ 角速率环输出</td><td>≈120°</td><td>旋翼差动初现</td><td class="hot">力矩指令 M</td><td>内环把角速差变成电机指令</td></tr>
+<tr><td>⑤ 混控差动</td><td>≈135°</td><td class="hot">后桨加速、前桨减速</td><td class="hot">四 bar 前后分化，左右不动</td><td>差动出低头，总量守恒保悬停</td></tr>
+<tr><td>⑥ 姿态跟踪</td><td>≈160°</td><td class="hot">θ→−12°，机头低下去</td><td>总拉力微增</td><td>竖直分量仍等于重力，定高不失守</td></tr>
+<tr><td>⑦ 前飞位移</td><td>≈210°</td><td class="hot">位置标记左移，轨迹拉长</td><td>x、v 面板跳动</td><td>拉力矢量前倾产生水平分力</td></tr>
+<tr><td>⑧ 松杆回正</td><td>≈300°</td><td>θ→0，电机回基准</td><td>外环反向输出</td><td>闭环收敛，回到悬停，循环闭合</td></tr>
+</table>
+<p>两个容易错过、值得分步细看的点：<b>（1）总拉力的微增</b>——第 ⑥ 步数据面板里 ΣT 从 4.00 涨到约 4.02，只多 2%，但没有这 2%，低头的飞机就会掉高度；（b）<b>左右桨全程不动</b>——设计者用「只动需要的通道」保证横滚与偏航零耦合，这是解耦控制的基本功。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">4</span><h2>动静融合：部件如何协同出外在行为</h2></div>
+<p class="sec-sub">把结构与流程叠在一起——这才是理解的完成态。</p>
+<div class="quote">「动静融合的关键是建立映射：将组成部件与操作步骤一一对应，理解各部件如何协同产生外在行为。」<i>—— 人月聊IT · 思维系列</i></div>
+<table class="grid">
+<tr><th>部件 ＼ 阶段</th><th>① 悬停</th><th>② 输入</th><th>③ 外环</th><th>④ 内环</th><th>⑤ 混控</th><th>⑥ 位移回正</th></tr>
+<tr><td>遥控 / 自主指令</td><td class="act">杆量回中</td><td class="hot">推杆 −12°</td><td class="act">保持</td><td class="act">保持</td><td class="act">保持</td><td class="act">松杆归零</td></tr>
+<tr><td>IMU 陀螺仪</td><td class="act">持续测 ω</td><td class="act">测 ω</td><td class="hot">ω 喂内环</td><td class="act">实时反馈</td><td class="act">实时反馈</td><td class="act">ω→0</td></tr>
+<tr><td>角度环（外环）</td><td class="act">守 e=0</td><td class="hot">得 e=−12°</td><td class="hot">输出 ω_des</td><td class="act">持续校正</td><td class="act">持续校正</td><td class="hot">反向输出</td></tr>
+<tr><td>角速率环（内环）</td><td class="act">待命</td><td class="act">收 ω_des</td><td class="act">跟踪</td><td class="hot">输出 M</td><td class="act">收敛 ω</td><td class="act">收敛 ω</td></tr>
+<tr><td>混控器</td><td class="act">基准转速</td><td class="act">待命</td><td class="act">待命</td><td class="act">接 M</td><td class="hot">前后分化</td><td class="act">回基准</td></tr>
+<tr><td>电机 + 螺旋桨</td><td class="act">四桨等速</td><td class="act">等速</td><td class="act">等速</td><td class="act">初动</td><td class="hot">后加前减</td><td class="act">回等速</td></tr>
+<tr><td>机体（机臂 / 重心）</td><td class="act">悬停</td><td class="act">未动</td><td class="act">未动</td><td class="act">初倾</td><td class="hot">低头</td><td class="hot">前飞 → 回正</td></tr>
+</table>
+<p style="margin-top:14px">串级回路的信号闭环（右区动画的静态版）：</p>
+<svg viewBox="0 0 880 190" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #ECEAE2;border-radius:12px;background:#FBFAF6">
+<g font-family="Microsoft YaHei" font-size="13" fill="#3B3A34">
+<rect x="40" y="50" width="110" height="36" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="95" y="72" text-anchor="middle">指令 θ_cmd</text>
+<rect x="185" y="50" width="110" height="36" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="240" y="72" text-anchor="middle">误差 e</text>
+<rect x="330" y="50" width="110" height="36" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="385" y="72" text-anchor="middle">目标角速 ω_des</text>
+<rect x="475" y="50" width="110" height="36" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="530" y="72" text-anchor="middle">力矩指令 M</text>
+<rect x="620" y="50" width="110" height="36" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="1.2"/>
+<text x="675" y="72" text-anchor="middle">转速差 Δn</text>
+<rect x="765" y="50" width="95" height="36" rx="8" fill="#FFF1D6" stroke="#D97E06" stroke-width="1.4"/>
+<text x="812" y="72" text-anchor="middle">姿态 θ</text>
+<line x1="150" y1="68" x2="181" y2="68" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<line x1="295" y1="68" x2="326" y2="68" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<line x1="440" y1="68" x2="471" y2="68" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<line x1="585" y1="68" x2="616" y2="68" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<line x1="730" y1="68" x2="761" y2="68" stroke="#C46A0A" stroke-width="1.5" marker-end="url(#flw)"/>
+<path d="M 812 86 L 812 140 L 95 140 L 95 90" fill="none" stroke="#C46A0A" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#flw)"/>
+<text x="453" y="162" text-anchor="middle" fill="#6B695F" font-size="12">传感器实时反馈：姿态 → 误差（闭环）· 每秒重复上千次</text>
+</g>
+</svg>
+<p style="margin-top:14px"><b>点题：</b>「稳」是整体协同<b>涌现</b>的属性——单看每个部件都有静差和噪声，是回路把它们组织成稳定；而四个桨对角线同向旋转，反扭矩相互抵消，偏航通道才有「余量」去精确修正。稳定不是买来的高精度零件，是闭环组织出来的系统行为。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">5</span><h2>环境场景：它依赖什么才能工作</h2></div>
+<p class="sec-sub">主体之外，还有一圈支撑系统。</p>
+<div class="quote">「对事物的认识 = 空间属性 + 时间属性 + 环境属性（外在关系和依赖）。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="envcards">
+<div class="env"><b>GNSS 卫星星座</b><span>室外位置与速度的终极参照，拆了它飞机退回仅靠 IMU 的姿态稳定模式</span></div>
+<div class="env"><b>遥控链路（数传 + 图传）</b><span>指令入口与状态出口，断链触发自动返航 / 悬停等保护逻辑</span></div>
+<div class="env"><b>电池与电源管理</b><span>一切动力之源，电压跌落直接改写电机响应与回路增益</span></div>
+<div class="env"><b>大气环境</b><span>既是拉力的介质也是扰动源，阵风由角速率环高频抑制</span></div>
+<div class="env"><b>地面站与调参</b><span>PID 增益决定回路性格，参数错了再好的硬件也飞不稳</span></div>
+<div class="env"><b>磁环境与校准</b><span>钢筋、高压线会骗过磁力计，校准不过关姿态解算就歪</span></div>
+</div>
+<p>收尾一句：上面任何一张卡片被拆掉，动画里那个「稳稳悬停、指哪打哪」的外在行为都会立即消失——这就是画系统边界的原因：<b>主体的能力，从来不由主体单独决定</b>。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">6</span><h2>复盘自测：学习-实践-复盘的闭环</h2></div>
+<p class="sec-sub">用自己的话能讲清楚，才算真的懂。</p>
+<div id="quiz"></div>
+</section>
+
+<div class="summary">
+<h2>一页带走</h2>
+<p class="chant">测误差、算角速、分转速——前减后加出低头，总量守恒保悬停。</p>
+<p>· 方法：先当黑盒看输入输出，再静态分解、动态走流程，最后建部件×阶段映射。</p>
+<p>· 结构：感知（测现状）→ 决策（算差距）→ 执行（分转速）→ 机体（力的归宿），四层各司其职。</p>
+<p>· 行为：一次推杆 = 八步回路；角度环定「该转多快」，角速率环定「使多大力」，混控定「谁加谁减」。</p>
+<p>· 协同：悬停之稳是闭环涌现的属性；对角同转抵消反扭矩，为偏航控制留出余量。</p>
+</div>
+
+</div>
+<a class="btn backtop" href="#lab">↑ 回到动画</a>
+
+<script>
+(function(){
+// ==================== 物理模型：预积分相位查找表 ====================
+// 演示标度线性化模型（小角度、归一化拉力）：
+//   外环（角度环）:  wdes = clamp(KP_A*(cmd-th), ±OM_MAX)
+//   内环（角速率环）: thdd = KP_R*(wdes-om)          （P 控制，两级一阶）
+//   混控:           前后桨对差 dTp = I_EFF*thdd / L；前桨 T0i-dTp/4，后桨 T0i+dTp/4，左右桨 T0i
+//   竖直补偿:       T0i = 1/cos(th)  →  ΣT*cos(th) ≡ 4（定高不失守）
+//   位置:           vx' = -9.8*T0i*sin(th)*GSC - DAMP*vx （θ<0 低头 → 前进）
+//   旋翼视觉角:      rot += sqrt(T)*ROT_K*dt
+var PERIOD=6000, N=360, DT=PERIOD/N/1000;
+var PHASE_MAX=360;
+var TH_CMD=-12;              // 推杆后的指令俯仰角（度），负 = 低头
+var PUSH0=90, PUSH1=180;     // 推杆相位窗口
+var KP_A=2.5;                // 外环增益 (deg/s per deg 误差)
+var OM_MAX=45;               // 目标角速度限幅
+var KP_R=6.0;                // 内环增益 (1/s)
+var I_EFF=0.00625, L=1.0;    // 慢速等效惯量 / 归一化力臂
+var GSC=0.12, DAMP=0.5;      // 位置视觉标度 / 速度阻尼
+var ROT_K=1000;              // 旋翼视觉角速度 (deg/s per sqrt(T))
+var X_K=80;                  // 位置像素标度 px/m
+var CX=250, CY=300, RAD=Math.PI/180;
+var STATES=[];
+(function(){
+var th=0,om=0,vx=0,x=0,rot=[0,0,0,0],i,k,ph;
+for(i=0;i<=N;i++){
+ph=i;
+var cmd=(ph>=PUSH0&&ph<PUSH1)?TH_CMD:0;
+var wdes=KP_A*(cmd-th); if(wdes>OM_MAX)wdes=OM_MAX; if(wdes<-OM_MAX)wdes=-OM_MAX;
+var thdd=KP_R*(wdes-om);
+var dTp=I_EFF*thdd/L;
+var T0i=1/Math.cos(th*RAD);
+var T=[T0i-dTp/4,T0i-dTp/4,T0i+dTp/4,T0i+dTp/4];
+var ax=-9.8*T0i*Math.sin(th*RAD)*GSC-DAMP*vx;
+om+=thdd*DT; th+=om*DT; vx+=ax*DT; x+=vx*DT;
+for(k=0;k<4;k++)rot[k]+=Math.sqrt(T[k])*ROT_K*DT;
+STATES.push({th:th,om:om,vx:vx,x:x,cmd:cmd,wdes:wdes,T:T,rot:rot.slice()});
+}
+})();
+
+// ==================== [C] 主题专属数据 ====================
+var STEPS=[
+{d:0,t:'悬停基准',x:'四桨等速、θ=0、位置不动——静止不是没事做，是回路每秒上千次微调的动态平衡'},
+{d:60,t:'杆量输入',x:'俯仰杆前推，遥控器发出 θ_cmd=−12°。先别急着看电机，盯住误差 e 的出现'},
+{d:105,t:'角度环输出',x:'外环 PID 算出 e=−12°，输出目标角速度 ω_des——角度环只回答"该转多快"'},
+{d:120,t:'角速率环输出',x:'内环比较 ω 与 ω_des 的差，输出俯仰力矩指令 M——角速率环回答"使多大力"'},
+{d:135,t:'混控差动',x:'混控器把 M 分给四个桨：后桨加速、前桨减速，左右桨全程不动——看四根 bar 分化'},
+{d:160,t:'姿态跟踪',x:'拉力差形成低头力矩，θ 跟踪 −12°；总油门同步微增，竖直分量仍等于重力'},
+{d:210,t:'前飞位移',x:'拉力矢量随之前倾，水平分力出现——飞机真正"走"起来，看位置与速度面板'},
+{d:300,t:'松杆回正',x:'指令归零，外环反向输出，电机回到基准转速，θ→0、速度衰减，回到悬停——回路闭合'}
+];
+var PARTS={
+imu:['imuDot','omArc'],
+mag:['magRose'],
+gnss:['gnssAnt','gnssSat','gnssLink'],
+baro:['baroIcon'],
+att:['thArc','thLab','hBase'],
+ang:['boxErr'],
+rate:['boxRate'],
+mix:['boxMix'],
+motor:['bar0','bar1','bar2','bar3','nVal0','nVal1','nVal2','nVal3'],
+prop:['diskF','diskB','rotF','rotB','tVecF','tVecB'],
+frame:['drone']
+};
+var QUIZ=[
+{q:'认识一台陌生机器，认知链的正确顺序是？',opts:['先拆零件看结构，再观察它怎么动','先当黑盒看输入输出，再静态分解、动态分析、建立映射','先看环境依赖，再回到内部结构'],a:1,exp:'黑盒→白盒：先看清「吃什么、吐什么」，再拆结构、走流程，最后才做部件×阶段映射。'},
+{q:'外环（角度环）的输出量是什么？',opts:['四个电机的目标转速','目标角速度 ω_des','俯仰力矩'],a:1,exp:'角度环管「姿态差多少」，输出目标角速度；角速率环才管「使多大力」，混控最后才分转速。'},
+{q:'推杆前飞的瞬间，四个电机的动作是？',opts:['四个同时加速','后两个加速、前两个减速、左右不变','左侧加速、右侧减速'],a:1,exp:'俯仰通道只动前后轴：后桨加速、前桨减速形成低头力矩；等量同变管升降（总油门），左右差动管横滚。'},
+{q:'前飞中总拉力为什么要比悬停时略增？',opts:['前飞更耗电所以要多给','机头低下去后总拉力不再竖直，微增才能让竖直分量继续等于重力','防止后桨过载'],a:1,exp:'cosθ 补偿——低头 θ 后竖直分量 = ΣT·cosθ，只有把 ΣT 放大 1/cosθ 才能守住定高。'},
+{q:'「稳稳悬停」这个外在行为属于？',opts:['某一个高精度陀螺仪的属性','感知-计算-执行闭环协同涌现的属性','电机功率足够大的属性'],a:1,exp:'单看每个部件都有静差和噪声，是回路把它们组织成稳定；对称布局（对角同转）还顺手抵消了反扭矩。'}
+];
+// ==================== 通用脚手架 ====================
+var btn=document.getElementById('engBtn'),spd=document.getElementById('engSpd'),
+spdV=document.getElementById('engSpdV');
+var stepBar=document.getElementById('stepBar'),
+stepT=document.getElementById('stepT'),stepX=document.getElementById('stepX');
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mode='auto',run=!reduced,speed=1,phase=0,last=performance.now();
+var drone=document.getElementById('drone'),gVecG=document.getElementById('gVecG'),
+tVecF=document.getElementById('tVecF'),tVecB=document.getElementById('tVecB'),
+thArc=document.getElementById('thArc'),thLab=document.getElementById('thLab'),
+omArc=document.getElementById('omArc'),gnssLink=document.getElementById('gnssLink'),
+posMark=document.getElementById('posMark'),xTrail=document.getElementById('xTrail'),xLab=document.getElementById('xLab'),
+boxCmd=document.getElementById('boxCmd'),boxErr=document.getElementById('boxErr'),
+boxRate=document.getElementById('boxRate'),boxMix=document.getElementById('boxMix'),
+cmdVal=document.getElementById('cmdVal'),errVal=document.getElementById('errVal'),
+rateVal=document.getElementById('rateVal'),mixVal=document.getElementById('mixVal'),
+dTh=document.getElementById('dTh'),dOm=document.getElementById('dOm'),dX=document.getElementById('dX'),
+dV=document.getElementById('dV'),dT0=document.getElementById('dT0'),dVz=document.getElementById('dVz');
+var bars=[],nVals=[],i0;
+for(i0=0;i0<4;i0++){bars.push(document.getElementById('bar'+i0));nVals.push(document.getElementById('nVal'+i0));}
+var dots=[];
+for(var s=0;s<STEPS.length;s++){
+(function(n){
+var b=document.createElement('button');
+b.className='stepnode';
+b.innerHTML='<span class="dot">'+(n+1)+'</span><span class="lab2">'+STEPS[n].t+'</span>';
+b.onclick=function(){goStep(n);};
+stepBar.appendChild(b);dots.push(b);
+})(s);
+}
+var stepIdx=-1;
+function setAuto(on){
+mode='auto';run=on;
+btn.textContent=on?'暂停':'播放';
+if(on){
+stepIdx=-1;
+dots.forEach(function(d){d.classList.remove('on');});
+stepT.textContent='自动运转模式';
+stepX.textContent='点下方步骤点可切换到分步演示，随你点击定格。';
+}
+}
+window.goStep=function(i){
+stepIdx=(i+STEPS.length)%STEPS.length;
+mode='step';run=false;
+phase=STEPS[stepIdx].d/PHASE_MAX*PERIOD;
+btn.textContent='继续自动运转';
+dots.forEach(function(d,n){d.classList.toggle('on',n===stepIdx);});
+stepT.textContent='第 '+(stepIdx+1)+'/'+STEPS.length+' 步 · 相位 '+STEPS[stepIdx].d+'° · '+STEPS[stepIdx].t;
+stepX.textContent=STEPS[stepIdx].x;
+};
+btn.textContent=run?'暂停':'播放';
+btn.onclick=function(){
+if(mode==='step'){setAuto(true);return;}
+setAuto(!run);
+};
+spd.oninput=function(){speed=parseFloat(spd.value);spdV.textContent=speed+'×';};
+// 文本更新缓存（值变化才写 DOM）
+var cur={};
+function setT(el,key,v){if(cur[key]!==v){cur[key]=v;el.textContent=v;}}
+function fillOn(box,on){var f=on?'#FFF1D6':'#FBFAF6',st=on?'#D97E06':'#B4B2A9';if(box.getAttribute('fill')!==f){box.setAttribute('fill',f);box.setAttribute('stroke',st);}}
+function tick(now){
+var dt=Math.max(0,Math.min(50,now-last));last=now;
+if(run&&mode==='auto')phase=(phase+dt*speed)%PERIOD;
+var thp=phase/PERIOD*PHASE_MAX;
+var idx=Math.max(0,Math.min(N,Math.floor(thp)));
+var st=STATES[idx];
+var th=st.th,om=st.om,vx=st.vx,x=st.x,cmd=st.cmd,wdes=st.wdes,T=st.T;
+var dx=-x*X_K;
+// 机体：平移 + 绕重心旋转（低头时机头左端下沉）
+drone.setAttribute('transform','translate('+dx.toFixed(2)+' 0) rotate('+(-th).toFixed(2)+' '+CX+' '+CY+')');
+gVecG.setAttribute('transform','translate('+dx.toFixed(2)+' 0)');
+// 旋翼视觉角
+document.getElementById('rotF').setAttribute('transform','rotate('+(st.rot[0]%360).toFixed(1)+' 155 268)');
+document.getElementById('rotB').setAttribute('transform','rotate('+(st.rot[2]%360).toFixed(1)+' 345 268)');
+// 拉力矢量长度 ∝ T
+tVecF.setAttribute('y2',(259-70*T[0]).toFixed(2));
+tVecB.setAttribute('y2',(259-70*T[2]).toFixed(2));
+// 姿态角弧：从水平基准（机头方向）到当前机头轴线
+var a0=180*RAD,a1=(180+th)*RAD;
+var gx=CX+105*Math.cos(a0),gy=CY+105*Math.sin(a0);
+var hx=CX+105*Math.cos(a1),hy=CY+105*Math.sin(a1);
+var sweep=th<0?1:0;
+thArc.setAttribute('d','M '+gx.toFixed(2)+' '+gy.toFixed(2)+' A 105 105 0 0 '+sweep+' '+hx.toFixed(2)+' '+hy.toFixed(2));
+setT(thLab,'th',(th<0?'俯仰角 θ = ':'俯仰角 θ = +')+th.toFixed(1)+'°');
+// 角速度弧（绕重心小弧，opacity ∝ |ω|）
+omArc.setAttribute('opacity',Math.min(1,Math.abs(om)/25).toFixed(2));
+// GNSS 链路终点：天线局部坐标经旋转+平移后的世界坐标
+var c=Math.cos(-th*RAD),s2=Math.sin(-th*RAD),px=250,py=266;
+var wx=CX+(px-CX)*c-(py-CY)*s2+dx, wy=CY+(px-CX)*s2+(py-CY)*c;
+gnssLink.setAttribute('x2',wx.toFixed(2));gnssLink.setAttribute('y2',wy.toFixed(2));
+// 位置标记与轨迹
+var mx=CX+dx;
+posMark.setAttribute('cx',mx.toFixed(2));
+setT(xLab,'x','前飞 x = '+x.toFixed(2)+' m');
+// 信号流框活跃态
+fillOn(boxCmd,Math.abs(cmd)>0.05);
+fillOn(boxErr,Math.abs(cmd-th)>0.3);
+fillOn(boxRate,Math.abs(om)>0.5||Math.abs(wdes-om)>0.5);
+var dTp=T[2]-T[0];
+fillOn(boxMix,Math.abs(dTp)>0.005);
+setT(cmdVal,'cmd','θ_cmd = '+cmd.toFixed(1)+'°');
+setT(errVal,'err','e = '+(cmd-th).toFixed(1)+'° → ω_des = '+wdes.toFixed(1)+'/s');
+setT(rateVal,'rate','ω_des = '+wdes.toFixed(1)+' · ω = '+om.toFixed(1)+' °/s');
+setT(mixVal,'mix',Math.abs(dTp)>0.005?('前桨 −'+(dTp/4/T[0]*100).toFixed(1)+'% · 后桨 +'+(dTp/4/T[2]*100).toFixed(1)+'% · 左右不动'):'四桨等速 · 左右通道不动');
+// 电机条
+for(var k=0;k<4;k++){
+bars[k].setAttribute('width',(150*Math.max(0,Math.min(1.3,T[k])-0.75)/0.55).toFixed(1));
+setT(nVals[k],'n'+k,(Math.sqrt(T[k])*100).toFixed(0)+'%');
+}
+// 数据面板
+setT(dTh,'dth',(th>=0?'+':'')+th.toFixed(1)+'°');
+setT(dOm,'dom',(om>=0?'+':'')+om.toFixed(1)+' °/s');
+setT(dX,'dx',x.toFixed(2)+' m');
+setT(dV,'dv',(vx>=0?'+':'')+vx.toFixed(2)+' m/s');
+setT(dT0,'dt0',(T[0]+T[1]+T[2]+T[3]).toFixed(2));
+setT(dVz,'dvz',((T[0]+T[1]+T[2]+T[3])*Math.cos(th*RAD)).toFixed(2));
+// 轨迹点（每 6° 采样）
+if(idx%6===0){
+var pts='';
+for(var q=0;q<=idx;q+=6){pts+=(CX-STATES[q].x*X_K).toFixed(1)+',470 ';}
+xTrail.setAttribute('points',pts);
+}
+requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+document.querySelectorAll('.part').forEach(function(b){
+b.onclick=function(){
+var ids=PARTS[b.getAttribute('data-part')]||[];
+ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.add('hl');});
+document.getElementById('lab').scrollIntoView({behavior:'smooth',block:'start'});
+setTimeout(function(){ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.remove('hl');});},2200);
+};
+});
+var qz=document.getElementById('quiz');
+QUIZ.forEach(function(it,qi){
+var d=document.createElement('div');d.className='q';
+var h='<div class="qt">'+(qi+1)+'. '+it.q+'</div>';
+it.opts.forEach(function(o,oi){h+='<button class="opt" data-qi="'+qi+'" data-oi="'+oi+'">'+o+'</button>';});
+h+='<div class="exp">'+it.exp+'</div>';
+d.innerHTML=h;qz.appendChild(d);
+});
+qz.addEventListener('click',function(e){
+var b=e.target.closest('.opt');if(!b)return;
+var box=b.parentElement;if(box.classList.contains('done'))return;
+box.classList.add('done');
+var qi=+b.getAttribute('data-qi'),oi=+b.getAttribute('data-oi');
+box.querySelectorAll('.opt').forEach(function(x){
+var xi=+x.getAttribute('data-oi');
+if(xi===QUIZ[qi].a)x.classList.add('right');
+else if(x===b)x.classList.add('wrong');
+});
+});
+})();
+</script>
+</body>
+</html>

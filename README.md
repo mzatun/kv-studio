@@ -36,8 +36,14 @@ kv-studio/
 | 空三解算 | `topics/aerial-triangulation/` | 摄影测量 | 4 | LEC / INK / DIA / ANI |
 | 最小二乘法 | `topics/least-squares/` | 测量平差 | 6 | ANI / LEC / INK / DIA ×2 / ELI5 |
 | 地图投影 | `topics/map-projection/` | 地图学 | 5 | ANI / LEC / INK / DIA ×2 |
+| 地理学第一定律 | `topics/tobler-first-law/` | 地理学 | 3 | ANI / LEC / DIA |
+| 定量遥感反演 | `topics/quantitative-retrieval/` | 定量遥感 | 4 | ANI / GRAPH / DIA / CARD |
+| 拓扑关系与九交模型 | `topics/topology-9im/` | 空间数据库 | 5 | ANI / STEP / DIA ×2 / CARD |
+| 无人机飞行控制原理 | `topics/uav-flight-control/` | 无人机 | 3 | INK ×2 / DIA |
+| 遥感影像三大特征 | `topics/remote-sensing-three-traits/` | 遥感原理 | 5 | GRAPH / INK / LEC / CARD / DIA |
+| 崩岗释光测年 | `topics/benggang-osl-dating/` | 地貌与年代学 | 5 | ANI / DIA / STEP / INK / ELI5 |
 
-合计 4 个知识点、20 篇自包含单文件，约 15 MB，单篇最大 7.0 MB。
+合计 10 个知识点、45 篇自包含单文件，8 种形态全部用上，约 31.6 MB（含 4 张信息图配图），单篇最大 6.8 MB。
 
 ## 加一个新专题
 

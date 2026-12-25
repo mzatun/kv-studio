@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遥感图像的三大特征 · 空间几何 · 光谱 · 时间</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{
+  --paper:#fdf4e3;
+  --paper2:#f7ecd6;
+  --ink:#2b2b2b;
+  --orange:#FF6B35;
+  --cyan:#00E5FF;
+  --purple:#FF00FF;
+  --yellow:#FFE135;
+  --mint:#98FF98;
+  --coral:#FF6F61;
+  --sky:#87CEEB;
+  --lime: #c0ff3e;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background-color:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  font-family:'Noto Sans SC',sans-serif;
+  color:var(--ink);
+  line-height:1.8;
+  padding:0 20px 60px;
+  max-width:980px;
+  margin:0 auto;
+}
+/* 封面 */
+.cover{
+  text-align:center;
+  padding:80px 30px 60px;
+  position:relative;
+}
+.cover h1{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:3.2em;
+  color:var(--ink);
+  text-shadow:3px 3px 0 var(--orange);
+  line-height:1.3;
+}
+.cover h1 .sub{
+  display:block;
+  font-size:.55em;
+  font-family:'ZCOOL KuaiLe',cursive;
+  text-shadow:2px 2px 0 var(--mint);
+  color:var(--coral);
+  margin-top:8px;
+}
+.cover .badges{
+  margin-top:24px;
+  display:flex;
+  justify-content:center;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.cover .badge{
+  display:inline-block;
+  background:var(--paper2);
+  border:2px solid var(--ink);
+  border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  padding:6px 18px;
+  font-family:'ZCOOL KuaiLe',cursive;
+  font-size:.95em;
+}
+.cover .emoji-deco{
+  font-size:2.4em;
+  position:absolute;
+  opacity:.55;
+}
+.cover .emoji-deco:nth-child(1){top:28px;left:60px}
+.cover .emoji-deco:nth-child(2){top:50px;right:50px}
+.cover .emoji-deco:nth-child(3){bottom:30px;left:120px}
+.cover .emoji-deco:nth-child(4){bottom:20px;right:90px}
+/* 目录 */
+.toc{
+  background:var(--paper2);
+  border:3px solid var(--ink);
+  border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  box-shadow:5px 5px 0 rgba(43,43,43,.15);
+  padding:30px 36px;
+  margin:20px 0 40px;
+}
+.toc h2{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:2em;
+  margin-bottom:12px;
+}
+.toc ol{
+  padding-left:24px;
+  font-size:1.05em;
+}
+.toc ol li{margin:6px 0;}
+.toc a{
+  color:var(--orange);
+  text-decoration:none;
+  border-bottom:2px dashed var(--orange);
+}
+.toc a:hover{color:var(--coral);}
+/* 章节 */
+.chapter{
+  margin:50px 0;
+  padding-top:10px;
+}
+.chapter h2{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:2.4em;
+  padding:8px 0 8px 16px;
+  border-left:8px solid var(--orange);
+  margin-bottom:20px;
+}
+.chapter h3{
+  font-family:'ZCOOL KuaiLe',cursive;
+  font-size:1.6em;
+  color:var(--coral);
+  margin:28px 0 12px;
+  padding-left:8px;
+}
+/* 卡片 */
+.card{
+  background:var(--paper);
+  border:3px solid var(--ink);
+  border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  box-shadow:5px 5px 0 rgba(43,43,43,.15);
+  padding:26px 30px;
+  margin:18px 0;
+}
+/* 大白话气泡 */
+.plain{
+  background:var(--paper);
+  border:3px solid var(--ink);
+  border-radius:20px 20px 20px 6px;
+  padding:20px 24px;
+  margin:16px 0;
+  position:relative;
+}
+.plain::before{
+  content:'💡 大白话';
+  position:absolute;
+  top:-14px;left:20px;
+  background:var(--yellow);
+  padding:2px 14px;
+  border-radius:20px;
+  font-size:.85em;
+  font-family:'ZCOOL KuaiLe',cursive;
+  border:2px solid var(--ink);
+}
+/* 公式框 */
+.formula{
+  border:2px dashed var(--orange);
+  border-radius:16px;
+  padding:20px 26px;
+  margin:14px 0;
+  text-align:center;
+  background:#fffaf0;
+  overflow-x:auto;
+}
+/* 动画演示框 */
+.animbox{
+  background:var(--paper);
+  border:3px solid var(--ink);
+  border-radius:20px;
+  padding:10px 16px 16px;
+  margin:20px 0;
+  text-align:center;
+  overflow-x:auto;
+}
+.animbox .cap{
+  font-family:'ZCOOL KuaiLe',cursive;
+  font-size:1.1em;
+  color:var(--ink);
+  margin-bottom:8px;
+  display:inline-block;
+  background:var(--mint);
+  padding:4px 16px;
+  border-radius:20px;
+  border:2px solid var(--ink);
+}
+/* 提示条 */
+.note{
+  border-left:6px solid var(--sky);
+  background:#f0f8ff;
+  padding:12px 18px;
+  margin:14px 0;
+  border-radius:0 12px 12px 0;
+}
+.warn{
+  border-left:6px solid var(--coral);
+  background:#fff5f5;
+  padding:12px 18px;
+  margin:14px 0;
+  border-radius:0 12px 12px 0;
+  font-weight:700;
+}
+/* 总结 */
+.summary{
+  background:var(--paper2);
+  border:4px solid var(--ink);
+  border-radius:24px;
+  padding:30px 34px;
+  margin:40px 0 20px;
+}
+.summary h2{
+  font-family:'Ma Shan Zheng',cursive;
+  font-size:2em;
+  text-align:center;
+  margin-bottom:16px;
+}
+.summary ol{padding-left:24px;font-size:1.05em;}
+.summary ol li{margin:8px 0;}
+/* 表格 */
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin:14px 0;
+  font-size:.95em;
+}
+th,td{
+  border:2px solid var(--ink);
+  padding:10px 14px;
+  text-align:left;
+}
+th{
+  background:var(--yellow);
+  font-family:'ZCOOL KuaiLe',cursive;
+  font-size:.95em;
+}
+tr:nth-child(even){background:var(--paper2);}
+/* 标签胶囊 */
+.tag{
+  display:inline-block;
+  background:var(--mint);
+  border:1.5px solid var(--ink);
+  border-radius:20px;
+  padding:2px 10px;
+  font-size:.8em;
+  font-family:'ZCOOL KuaiLe',cursive;
+  margin:2px 4px;
+}
+.tag.o{background:var(--orange);color:#fff;}
+.tag.c{background:var(--cyan);}
+.tag.p{background:var(--purple);color:#fff;}
+.tag.y{background:var(--yellow);}
+/* 暂停按钮 */
+.pause-btn{
+  position:fixed;
+  bottom:20px;right:20px;
+  background:var(--paper);
+  border:3px solid var(--ink);
+  border-radius:50%;
+  width:48px;height:48px;
+  font-size:1.4em;
+  cursor:pointer;
+  box-shadow:3px 3px 0 rgba(43,43,43,.2);
+  z-index:999;
+  display:flex;align-items:center;justify-content:center;
+  transition:.2s;
+}
+.pause-btn:hover{transform:scale(1.1);}
+body.paused *{animation-play-state:paused !important;}
+
+/* 动画关键帧 */
+@keyframes kf-spectrum-line0{
+  0%{stroke-dashoffset:600}
+  100%{stroke-dashoffset:0}
+}
+@keyframes kf-spectrum-line1{
+  0%{stroke-dashoffset:600}
+  100%{stroke-dashoffset:0}
+}
+@keyframes kf-spectrum-line2{
+  0%{stroke-dashoffset:600}
+  100%{stroke-dashoffset:0}
+}
+@keyframes kf-highlight-rededge{
+  0%,100%{opacity:.3}
+  50%{opacity:1}
+}
+@keyframes kf-pulse-dot{
+  0%,100%{r:5;opacity:.7}
+  50%{r:8;opacity:1}
+}
+@keyframes kf-res-grid{
+  0%{opacity:.6}
+  40%{opacity:1}
+  100%{opacity:.6}
+}
+@keyframes kf-slide-time{
+  0%{transform:translateX(-20px);opacity:0}
+  15%{transform:translateX(0);opacity:1}
+  85%{transform:translateX(0);opacity:1}
+  100%{transform:translateX(-20px);opacity:0}
+}
+@keyframes kf-fade-in-out{
+  0%,100%{opacity:0}
+  20%,80%{opacity:1}
+}
+@keyframes kf-expand{
+  0%{transform:scale(1);opacity:.7}
+  50%{transform:scale(1.2);opacity:1}
+  100%{transform:scale(1);opacity:.7}
+}
+@keyframes kf-rotate{
+  0%{transform:rotate(0deg)}
+  100%{transform:rotate(360deg)}
+}
+@keyframes kf-blink{
+  0%,100%{opacity:0}
+  50%{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<div class="cover">
+  <span class="emoji-deco">🛰️</span>
+  <span class="emoji-deco">🌈</span>
+  <span class="emoji-deco">⏱️</span>
+  <span class="emoji-deco">📐</span>
+  <h1>遥感图像的三大特征<span class="sub">空间几何 · 光谱 · 时间</span></h1>
+  <div class="badges">
+    <span class="badge">🛰️ 空间几何特征</span>
+    <span class="badge">🌈 光谱特征</span>
+    <span class="badge">⏱️ 时间特征</span>
+  </div>
+  <p style="margin-top:18px;opacity:.7;font-family:'Patrick Hand',cursive;font-size:1.1em;">
+    Three Pillars of Remote Sensing Image Interpretation
+  </p>
+</div>
+
+<!-- 目录 -->
+<div class="toc">
+  <h2>📑 目录导航</h2>
+  <ol>
+    <li><a href="#s1">🌈 光谱特征 — 地物的"颜色指纹"</a></li>
+    <li><a href="#s2">📐 空间几何特征 — 像元的"位置与形状"</a></li>
+    <li><a href="#s3">⏱️ 时间特征 — 地球的"动态脉搏"</a></li>
+    <li><a href="#s4">🔗 三大特征联动 — 时空谱协同</a></li>
+    <li><a href="#s5">📝 本章小结</a></li>
+  </ol>
+</div>
+
+<!-- ====== 第一章：光谱特征 ====== -->
+<div class="chapter" id="s1">
+  <h2>🌈 一、光谱特征 — 地物的"颜色指纹"</h2>
+
+  <div class="plain">
+    每一种地物（植被、水体、裸土、建筑）对不同波长电磁波的反射率不同，就像每个人都有独一无二的指纹。光谱特征就是利用这种"反射率指纹"来区分地物。比如：健康植被在红光波段反射率低（叶绿素吸收红光），但在近红外波段反射率突然变高——这就是植被的"红边效应"。
+  </div>
+
+  <h3>1.1 核心概念</h3>
+  <div class="card">
+    <p><strong>光谱反射率</strong> $\rho(\lambda) = \frac{L_r(\lambda)}{L_i(\lambda)}$ — 地物反射辐射与入射辐射之比，是波长 $\lambda$ 的函数。</p>
+    <p><strong>光谱曲线</strong>：以波长为横轴、反射率为纵轴绘制的曲线，直观展示地物的波谱响应规律。</p>
+    <p><strong>光谱分辨率</strong>：传感器能区分的最小波长间隔。高光谱可达 <span class="tag o">百级以上波段</span>，多光谱通常 <span class="tag c">4~16个波段</span>。</p>
+  </div>
+
+  <!-- 动画1：光谱曲线对比 -->
+  <div class="animbox">
+    <div class="cap">🎬 动画演示：不同地物的光谱反射率曲线</div>
+    <svg viewBox="0 0 700 350" style="max-width:700px;width:100%;">
+      <defs>
+        <marker id="ar1" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" style="fill:var(--coral)"/>
+        </marker>
+      </defs>
+      <!-- 坐标轴 -->
+      <line x1="70" y1="280" x2="670" y2="280" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="70" y1="280" x2="70" y2="20" style="stroke:var(--ink);stroke-width:2"/>
+      <!-- X轴标签 -->
+      <text x="70" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.4</text>
+      <text x="190" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.5</text>
+      <text x="310" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.6</text>
+      <text x="430" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.7</text>
+      <text x="550" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.8</text>
+      <text x="650" y="305" font-size="11" text-anchor="middle" style="fill:var(--ink)">0.9</text>
+      <text x="370" y="330" font-size="13" text-anchor="middle" style="fill:var(--ink)">波长 (μm)</text>
+      <!-- Y轴标签 -->
+      <text x="55" y="280" font-size="11" text-anchor="end" style="fill:var(--ink)">0</text>
+      <text x="55" y="215" font-size="11" text-anchor="end" style="fill:var(--ink)">25%</text>
+      <text x="55" y="150" font-size="11" text-anchor="end" style="fill:var(--ink)">50%</text>
+      <text x="55" y="85" font-size="11" text-anchor="end" style="fill:var(--ink)">75%</text>
+      <!-- 波段标签 -->
+      <rect x="70" y="290" width="60" height="14" rx="4" style="fill:var(--sky);opacity:.5"/>
+      <text x="100" y="301" font-size="9" text-anchor="middle">蓝</text>
+      <rect x="130" y="290" width="60" height="14" rx="4" style="fill:var(--mint);opacity:.5"/>
+      <text x="160" y="301" font-size="9" text-anchor="middle">绿</text>
+      <rect x="190" y="290" width="60" height="14" rx="4" style="fill:var(--coral);opacity:.5"/>
+      <text x="220" y="301" font-size="9" text-anchor="middle">红</text>
+      <rect x="250" y="290" width="120" height="14" rx="4" style="fill:var(--purple);opacity:.3"/>
+      <text x="310" y="301" font-size="9" text-anchor="middle">红边</text>
+      <rect x="370" y="290" width="310" height="14" rx="4" style="fill:var(--orange);opacity:.3"/>
+      <text x="525" y="301" font-size="9" text-anchor="middle">近红外 NIR</text>
+      <!-- 植被光谱曲线 -->
+      <polyline points="70,240 130,220 190,250 250,260 310,200 370,60 470,55 570,50 650,48" style="fill:none;stroke:var(--mint);stroke-width:3;stroke-dasharray:600;animation:kf-spectrum-line0 3s ease-in-out infinite"/>
+      <text x="660" y="55" font-size="13" style="fill:var(--mint);font-weight:700">植被</text>
+      <!-- 水体光谱曲线 -->
+      <polyline points="70,200 130,180 190,220 250,245 310,260 370,270 470,278 570,282 650,285" style="fill:none;stroke:var(--sky);stroke-width:3;stroke-dasharray:600;animation:kf-spectrum-line1 3s ease-in-out .5s infinite"/>
+      <text x="660" y="280" font-size="13" style="fill:var(--sky);font-weight:700">水体</text>
+      <!-- 裸土光谱曲线 -->
+      <polyline points="70,190 130,170 190,155 250,145 310,140 370,135 470,128 570,122 650,118" style="fill:none;stroke:var(--orange);stroke-width:3;stroke-dasharray:600;animation:kf-spectrum-line2 3s ease-in-out 1s infinite"/>
+      <text x="660" y="115" font-size="13" style="fill:var(--orange);font-weight:700">裸土</text>
+      <!-- 红边高亮区域 -->
+      <rect x="260" y="22" width="110" height="258" rx="6" style="fill:none;stroke:var(--purple);stroke-width:2;stroke-dasharray:6 4;animation:kf-highlight-rededge 2s ease-in-out infinite"/>
+      <text x="315" y="15" font-size="11" text-anchor="middle" style="fill:var(--purple);font-weight:700">🔴 红边效应</text>
+    </svg>
+  </div>
+
+  <h3>1.2 光谱特征的核心参数</h3>
+  <table>
+    <tr><th>参数</th><th>含义</th><th>遥感意义</th></tr>
+    <tr><td>波段数</td><td>传感器记录的电磁波谱通道数量</td><td>多光谱4~16（Landsat 8有11个），高光谱>100（Hyperion有242个）</td></tr>
+    <tr><td>像元值 DN</td><td>传感器量化后的亮度/灰度值（0~255或0~65535）</td><td>间接反映地物反射/辐射强度，是区分地物的一手信号</td></tr>
+    <tr><td>波谱均值</td><td>某波段所有像元的平均反射强度</td><td>反映整景影像的整体亮度水平</td></tr>
+    <tr><td>灰度方差</td><td>像元值离散程度</td><td>方差越大 → 信息量越丰富，越容易区分地物</td></tr>
+    <tr><td>多波段相关系数</td><td>波段间信息冗余度</td><td>相关系数>0.95 → 波段几乎重复，可降维</td></tr>
+  </table>
+
+  <h3>1.3 光谱指数 — 从"看到"到"量化"</h3>
+  <div class="plain">
+    光谱特征是"原材料"，光谱指数是"加工工具"。通过波段间的加减乘除，放大目标信号、压制背景噪声。比如 NDVI = (NIR - Red)/(NIR + Red) 就用最简单的比值运算，把植被信号单独拎出来。
+  </div>
+
+  <div class="formula">
+    <strong>NDVI（归一化植被指数）</strong><br>
+    $$NDVI = \frac{\rho_{NIR} - \rho_{Red}}{\rho_{NIR} + \rho_{Red}} \in [-1, 1]$$
+  </div>
+  <div class="formula">
+    <strong>NDWI（归一化水体指数）</strong><br>
+    $$NDWI = \frac{\rho_{Green} - \rho_{NIR}}{\rho_{Green} + \rho_{NIR}}$$
+  </div>
+  <div class="formula">
+    <strong>NDBI（归一化建筑指数）</strong><br>
+    $$NDBI = \frac{\rho_{SWIR} - \rho_{NIR}}{\rho_{SWIR} + \rho_{NIR}}$$
+  </div>
+
+  <div class="note">
+    ⚠️ <strong>使用须知</strong>：光谱指数计算须用<strong>地表反射率产品</strong>（L2级），不可直接用DN值或TOA辐射值，否则结果不可比。不同卫星的波段编号不同（如Landsat 8的NIR=B5，Sentinel-2的NIR=B8），务必查阅传感器文档。
+  </div>
+
+  <table>
+    <tr><th>指数</th><th>公式</th><th>典型应用</th></tr>
+    <tr><td>NDVI</td><td>(NIR-Red)/(NIR+Red)</td><td>植被覆盖度、长势监测、物候提取</td></tr>
+    <tr><td>NDWI</td><td>(Green-NIR)/(Green+NIR)</td><td>水体提取、洪涝监测</td></tr>
+    <tr><td>NDBI</td><td>(SWIR-NIR)/(SWIR+NIR)</td><td>建成区提取、城市扩张</td></tr>
+    <tr><td>SAVI</td><td>(NIR-Red)/(NIR+Red+L)·(1+L)</td><td>低植被覆盖区（L=0.5减少土壤影响）</td></tr>
+    <tr><td>EVI</td><td>2.5·(NIR-Red)/(NIR+6Red-7.5Blue+1)</td><td>高植被区（减少大气+土壤干扰）</td></tr>
+  </table>
+</div>
+
+<!-- ====== 第二章：空间几何特征 ====== -->
+<div class="chapter" id="s2">
+  <h2>📐 二、空间几何特征 — 像元的"位置与形状"</h2>
+
+  <div class="plain">
+    空间几何特征回答的是"这个像元在地球上什么位置？代表了多大一块地？地物的形状纹理是怎样的？"——没有空间几何，光谱再准也只是"知道是什么但不知道在哪"的瞎子。
+  </div>
+
+  <h3>2.1 核心参数</h3>
+
+  <div class="card">
+    <p><span class="tag o">空间分辨率</span> 单个像元对应的地面实际尺寸。数值越小 → 越精细。</p>
+    <p style="margin-top:8px;"><span class="tag c">Landsat 30m</span> → 一个像元=篮球场大小，适合大范围监测。<br>
+    <span class="tag c">Sentinel-2 10m</span> → 一个像元≈三居室，可看清道路农田。<br>
+    <span class="tag c">WorldView-3 0.31m</span> → 可分辨汽车型号，精细制图。</p>
+  </div>
+
+  <!-- 动画2：空间分辨率对比 -->
+  <div class="animbox">
+    <div class="cap">🎬 动画演示：不同空间分辨率下的同一区域</div>
+    <svg viewBox="0 0 700 320" style="max-width:700px;width:100%;">
+      <!-- 30m分辨率 -->
+      <g transform="translate(20,20)">
+        <text x="105" y="-2" font-size="12" text-anchor="middle" style="font-weight:700;fill:var(--ink)">Landsat 30m</text>
+        <rect x="0" y="5" width="210" height="210" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+        <!-- 7x7=49个30m像元 -->
+        <rect x="0" y="5" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="5" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="5" width="30" height="30" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="5" width="30" height="30" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="5" width="30" height="30" style="fill:var(--orange);opacity:.35;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="5" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="5" width="30" height="30" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="35" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="35" width="30" height="30" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="35" width="30" height="30" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="35" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="35" width="30" height="30" style="fill:var(--orange);opacity:.3;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="35" width="30" height="30" style="fill:var(--orange);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="35" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="65" width="30" height="30" style="fill:var(--orange);opacity:.3;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="65" width="30" height="30" style="fill:var(--orange);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="65" width="30" height="30" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="65" width="30" height="30" style="fill:var(--coral);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="65" width="30" height="30" style="fill:var(--coral);opacity:.6;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="65" width="30" height="30" style="fill:var(--orange);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="65" width="30" height="30" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="95" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="95" width="30" height="30" style="fill:var(--orange);opacity:.35;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="95" width="30" height="30" style="fill:var(--coral);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="95" width="30" height="30" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="95" width="30" height="30" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="95" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="95" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="125" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="125" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="125" width="30" height="30" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="125" width="30" height="30" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="125" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="125" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="125" width="30" height="30" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="155" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="155" width="30" height="30" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="155" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="155" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="155" width="30" height="30" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="155" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="155" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="0" y="185" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="30" y="185" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="60" y="185" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="90" y="185" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="120" y="185" width="30" height="30" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="150" y="185" width="30" height="30" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+        <rect x="180" y="185" width="30" height="30" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+        <text x="105" y="228" font-size="10" text-anchor="middle" style="fill:var(--ink)">7×7=49像元 · 看不清建筑轮廓</text>
+      </g>
+      <!-- 10m分辨率 -->
+      <g transform="translate(260,20)">
+        <text x="105" y="-2" font-size="12" text-anchor="middle" style="font-weight:700;fill:var(--ink)">Sentinel-2 10m</text>
+        <rect x="0" y="5" width="210" height="210" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+        <g style="animation:kf-res-grid 3s ease-in-out infinite">
+          <!-- 21x21 grid with buildings appearing -->
+          <rect x="0" y="5" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="10" y="5" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="20" y="5" width="10" height="10" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="30" y="5" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="40" y="5" width="10" height="10" style="fill:var(--sky);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="5" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="60" y="5" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="70" y="5" width="10" height="10" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="80" y="5" width="10" height="10" style="fill:var(--orange);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="90" y="5" width="10" height="10" style="fill:var(--orange);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="100" y="5" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="5" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="120" y="5" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="130" y="5" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="140" y="5" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="5" width="10" height="10" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="160" y="5" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="170" y="5" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="180" y="5" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="190" y="5" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="200" y="5" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <!-- row 2 -->
+          <rect x="0" y="15" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="10" y="15" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="20" y="15" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="30" y="15" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="40" y="15" width="10" height="10" style="fill:var(--sky);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="15" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="60" y="15" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="70" y="15" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="80" y="15" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="90" y="15" width="10" height="10" style="fill:var(--orange);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="100" y="15" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="15" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="120" y="15" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="130" y="15" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="140" y="15" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="15" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="160" y="15" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="170" y="15" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="180" y="15" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="190" y="15" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="200" y="15" width="10" height="10" style="fill:var(--mint);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <!-- row 3 -->
+          <rect x="0" y="25" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="10" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="20" y="25" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="30" y="25" width="10" height="10" style="fill:var(--sky);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="40" y="25" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="25" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="60" y="25" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="70" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="80" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="90" y="25" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="100" y="25" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="120" y="25" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="130" y="25" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="140" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="160" y="25" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="170" y="25" width="10" height="10" style="fill:var(--sky);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="180" y="25" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="190" y="25" width="10" height="10" style="fill:var(--orange);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="200" y="25" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <!-- row 4 -->
+          <rect x="0" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="10" y="35" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="20" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="30" y="35" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="40" y="35" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="35" width="10" height="10" style="fill:var(--sky);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="60" y="35" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="70" y="35" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="80" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="90" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="100" y="35" width="10" height="10" style="fill:var(--mint);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="35" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="120" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="130" y="35" width="10" height="10" style="fill:var(--sky);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="140" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="160" y="35" width="10" height="10" style="fill:var(--sky);opacity:.3;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="170" y="35" width="10" height="10" style="fill:var(--sky);opacity:.4;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="180" y="35" width="10" height="10" style="fill:var(--mint);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="190" y="35" width="10" height="10" style="fill:var(--orange);opacity:.35;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="200" y="35" width="10" height="10" style="fill:var(--mint);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <!-- 建筑区域 -->
+          <rect x="110" y="45" width="40" height="30" rx="2" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="160" y="45" width="30" height="20" rx="2" style="fill:var(--coral);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="120" y="75" width="30" height="25" rx="2" style="fill:var(--coral);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="110" y="100" width="50" height="20" rx="2" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="90" y="120" width="60" height="35" rx="2" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="40" y="130" width="40" height="30" rx="2" style="fill:var(--coral);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="140" y="130" width="50" height="30" rx="2" style="fill:var(--coral);opacity:.45;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="20" y="50" width="40" height="30" rx="2" style="fill:var(--coral);opacity:.35;stroke:var(--ink);stroke-width:.5"/>
+          <rect x="160" y="160" width="40" height="30" rx="2" style="fill:var(--coral);opacity:.4;stroke:var(--ink);stroke-width:.5"/>
+        </g>
+        <text x="105" y="228" font-size="10" text-anchor="middle" style="fill:var(--ink)">21×21=441像元 · 可分辨建筑群</text>
+      </g>
+      <!-- 0.5m高分辨率 -->
+      <g transform="translate(500,20)">
+        <text x="105" y="-2" font-size="12" text-anchor="middle" style="font-weight:700;fill:var(--ink)">WorldView-3 0.31m</text>
+        <rect x="0" y="5" width="210" height="210" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+        <g style="animation:kf-res-grid 3s .8s ease-in-out infinite">
+          <!-- High-res detail with distinct buildings and roads -->
+          <rect x="0" y="5" width="210" height="210" style="fill:var(--mint);opacity:.3"/>
+          <!-- 道路 -->
+          <rect x="0" y="60" width="210" height="4" style="fill:#999;opacity:.7"/>
+          <rect x="100" y="5" width="4" height="210" style="fill:#999;opacity:.7"/>
+          <rect x="0" y="140" width="210" height="3" style="fill:#888;opacity:.5"/>
+          <!-- 建筑 -->
+          <rect x="10" y="10" width="30" height="22" rx="1" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="12" width="25" height="18" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="8" width="22" height="24" rx="1" style="fill:var(--coral);opacity:.6;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="140" y="6" width="28" height="20" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="175" y="10" width="30" height="26" rx="1" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="6" y="68" width="35" height="20" rx="1" style="fill:var(--coral);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="50" y="65" width="22" height="25" rx="1" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="108" y="70" width="28" height="16" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="68" width="24" height="22" rx="1" style="fill:var(--coral);opacity:.6;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="180" y="66" width="25" height="24" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="6" y="145" width="28" height="18" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="45" y="148" width="32" height="22" rx="1" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="145" width="26" height="20" rx="1" style="fill:var(--coral);opacity:.45;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="150" y="147" width="30" height="24" rx="1" style="fill:var(--coral);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="185" y="143" width="22" height="22" rx="1" style="fill:var(--coral);opacity:.5;stroke:var(--ink);stroke-width:.3"/>
+          <!-- 蓝顶/水体 -->
+          <rect x="20" y="170" width="20" height="14" rx="1" style="fill:var(--sky);opacity:.6;stroke:var(--ink);stroke-width:.3"/>
+          <rect x="110" y="180" width="35" height="25" rx="1" style="fill:var(--sky);opacity:.55;stroke:var(--ink);stroke-width:.3"/>
+        </g>
+        <text x="105" y="228" font-size="10" text-anchor="middle" style="fill:var(--ink)">可分辨单栋建筑、道路、车辆</text>
+      </g>
+    </svg>
+  </div>
+
+  <h3>2.2 几何定位与校正</h3>
+  <table>
+    <tr><th>参数</th><th>含义</th><th>典型值</th></tr>
+    <tr><td>空间分辨率</td><td>像元地面尺寸</td><td>Landsat 30m / Sentinel-2 10m / 高分2号 0.8m / WorldView-3 0.31m</td></tr>
+    <tr><td>几何定位精度</td><td>影像坐标与真实地面位置的偏差</td><td>资源三号无控 7.99~17.33m，有控 0.77m<br>快鸟无控圆误差 23m</td></tr>
+    <tr><td>几何畸变</td><td>姿态/地形/地球自转引起的挤压拉伸</td><td>SAR陡坡区畸变 31%~35%，升降轨联合可降至 1.5%</td></tr>
+    <tr><td>投影系统</td><td>将3D地球映射到2D平面的数学方法</td><td>UTM/WGS84（国际）、CGCS2000（国内）</td></tr>
+  </table>
+
+  <div class="warn">
+    ⚠️ SAR影像的几何畸变极其严重——陡坡区可达31%~35%！必须用升降轨联合校正（降至1.5%）才能用于精确量测。别拿SAR原始影像直接做长度/面积测量。
+  </div>
+
+  <h3>2.3 空间纹理 — 看不见但很重要</h3>
+  <div class="plain">
+    纹理是像元灰度在空间上的排列模式。同是绿色像元——森林的纹理粗糙斑驳（树冠阴影交错），而农田的纹理整齐均匀（规则种植）。即使光谱完全一样，纹理也能让分类器分清"这是森林还是麦田"。
+  </div>
+  <div class="card">
+    <p><strong>纹理参数</strong>：均值、方差、对比度、熵、同质性、相关性（Haralick 14维纹理特征）</p>
+    <p><strong>提取方法</strong>：GLCM（灰度共生矩阵，3×3/5×5窗口滑动计算）→ GEE中 <code style="background:var(--sky);padding:2px 6px;border-radius:4px;">glcmTexture()</code> 一键提取</p>
+  </div>
+</div>
+
+<!-- ====== 第三章：时间特征 ====== -->
+<div class="chapter" id="s3">
+  <h2>⏱️ 三、时间特征 — 地球的"动态脉搏"</h2>
+
+  <div class="plain">
+    地球不是静止的。城市在扩张、植被在生长枯萎、冰川在消融、河流在改道。时间特征就是利用同一地区不同时刻的遥感影像，捕捉这些"变化信号"——从"拍一张照片"升级到"拍一部纪录片"。
+  </div>
+
+  <h3>3.1 核心参数</h3>
+  <table>
+    <tr><th>参数</th><th>含义</th><th>典型值</th></tr>
+    <tr><td>时间分辨率</td><td>卫星对同一地点重复观测的最小间隔</td><td>MODIS 1天 / Sentinel-2 5天 / Landsat 16天 / 高分系列 1~4天</td></tr>
+    <tr><td>重访周期</td><td>同轨传感器返回同一星下点的周期（考虑侧摆后更短）</td><td>快鸟 1~3.5天（侧摆）、WorldView 1~4天</td></tr>
+    <tr><td>时相</td><td>影像获取的具体时间节点（季节/月份）</td><td>早稻4-7月、落叶林11月、冰川消融8月</td></tr>
+    <tr><td>时序长度</td><td>连续观测的年数</td><td>Landsat 1982至今（>42年）、MODIS 2000至今（>26年）</td></tr>
+  </table>
+
+  <!-- 动画3：时间序列变化检测 -->
+  <div class="animbox">
+    <div class="cap">🎬 动画演示：多时相遥感 — 城市扩张与植被变化</div>
+    <svg viewBox="0 0 700 280" style="max-width:700px;width:100%;">
+      <!-- 时间轴 -->
+      <line x1="80" y1="40" x2="620" y2="40" style="stroke:var(--ink);stroke-width:2"/>
+      <circle cx="80" cy="40" r="4" style="fill:var(--ink)"/>
+      <circle cx="215" cy="40" r="4" style="fill:var(--ink)"/>
+      <circle cx="350" cy="40" r="4" style="fill:var(--ink)"/>
+      <circle cx="485" cy="40" r="4" style="fill:var(--ink)"/>
+      <circle cx="620" cy="40" r="4" style="fill:var(--ink)"/>
+      <text x="80" y="62" font-size="11" text-anchor="middle" style="fill:var(--ink)">2000年</text>
+      <text x="215" y="62" font-size="11" text-anchor="middle" style="fill:var(--ink)">2006年</text>
+      <text x="350" y="62" font-size="11" text-anchor="middle" style="fill:var(--ink)">2012年</text>
+      <text x="485" y="62" font-size="11" text-anchor="middle" style="fill:var(--ink)">2018年</text>
+      <text x="620" y="62" font-size="11" text-anchor="middle" style="fill:var(--ink)">2024年</text>
+      <!-- 场景面板 -->
+      <!-- 2000 -->
+      <rect x="30" y="75" width="100" height="70" rx="4" style="fill:var(--paper2);stroke:var(--ink);stroke-width:1.5"/>
+      <rect x="40" y="85" width="70" height="20" rx="2" style="fill:var(--mint);opacity:.6"/>
+      <rect x="55" y="110" width="15" height="10" rx="1" style="fill:var(--coral);opacity:.3"/>
+      <text x="80" y="155" font-size="9" text-anchor="middle" style="fill:var(--ink)">植被为主</text>
+      <!-- 2006 -->
+      <rect x="165" y="75" width="100" height="70" rx="4" style="fill:var(--paper2);stroke:var(--ink);stroke-width:1.5"/>
+      <rect x="175" y="85" width="55" height="20" rx="2" style="fill:var(--mint);opacity:.5"/>
+      <rect x="190" y="110" width="30" height="25" rx="1" style="fill:var(--coral);opacity:.4"/>
+      <text x="215" y="155" font-size="9" text-anchor="middle" style="fill:var(--ink)">开始开发</text>
+      <!-- 2012 -->
+      <rect x="300" y="75" width="100" height="70" rx="4" style="fill:var(--paper2);stroke:var(--ink);stroke-width:1.5"/>
+      <rect x="310" y="85" width="35" height="20" rx="2" style="fill:var(--mint);opacity:.4"/>
+      <rect x="330" y="110" width="55" height="30" rx="1" style="fill:var(--coral);opacity:.5"/>
+      <text x="350" y="155" font-size="9" text-anchor="middle" style="fill:var(--ink)">城市扩张</text>
+      <!-- 2018 -->
+      <rect x="435" y="75" width="100" height="70" rx="4" style="fill:var(--paper2);stroke:var(--ink);stroke-width:1.5"/>
+      <rect x="445" y="85" width="15" height="20" rx="2" style="fill:var(--mint);opacity:.35"/>
+      <rect x="460" y="108" width="65" height="32" rx="1" style="fill:var(--coral);opacity:.55"/>
+      <text x="485" y="155" font-size="9" text-anchor="middle" style="fill:var(--ink)">基本建成</text>
+      <!-- 2024 -->
+      <rect x="570" y="75" width="100" height="70" rx="4" style="fill:var(--paper2);stroke:var(--ink);stroke-width:1.5"/>
+      <rect x="580" y="85" width="5" height="20" rx="2" style="fill:var(--mint);opacity:.25"/>
+      <rect x="585" y="105" width="75" height="35" rx="1" style="fill:var(--coral);opacity:.6"/>
+      <text x="620" y="155" font-size="9" text-anchor="middle" style="fill:var(--ink)">完全城市化</text>
+      <!-- 滑动指示器 -->
+      <polygon points="80,40 75,33 85,33" style="fill:var(--coral);animation:kf-slide-time 10s linear infinite"/>
+      <!-- NDVI曲线 -->
+      <polyline points="40,200 100,230 170,220 240,260 310,240 380,275 450,250 520,280 590,255 650,290" style="fill:none;stroke:var(--mint);stroke-width:2.5"/>
+      <text x="660" y="230" font-size="12" style="fill:var(--mint);font-weight:700">NDVI ↓</text>
+      <!-- 建筑指数曲线 -->
+      <polyline points="40,240 100,225 170,235 240,210 310,225 380,195 450,220 520,190 590,215 650,180" style="fill:none;stroke:var(--coral);stroke-width:2.5"/>
+      <text x="660" y="200" font-size="12" style="fill:var(--coral);font-weight:700">NDBI ↑</text>
+      <!-- 曲线标签 -->
+      <text x="40" y="275" font-size="10" style="fill:var(--ink)">植被指数逐年下降 ←→ 建筑指数逐年上升</text>
+    </svg>
+  </div>
+
+  <h3>3.2 时间特征的两大应用范式</h3>
+
+  <div class="card">
+    <h4 style="font-family:'ZCOOL KuaiLe',cursive;color:var(--coral);margin-bottom:8px;">📈 范式一：趋势分析（渐变）</h4>
+    <p>对长时序（≥10年）逐像元计算变化趋势：</p>
+    <div class="formula">
+      $$S = \text{median}\left\{\frac{x_j - x_i}{j - i} \mid j > i\right\} \quad \text{(Theil-Sen斜率)}$$
+    </div>
+    <p>配合 <strong>Mann-Kendall检验</strong>判断趋势显著性（p&lt;0.05）。</p>
+    <p><span class="tag c">典型场景</span>：NDVI年际趋势（植被恢复/退化）、地表温度趋势（热岛效应）、NDVI长期趋势（撂荒地识别）。</p>
+  </div>
+
+  <div class="card">
+    <h4 style="font-family:'ZCOOL KuaiLe',cursive;color:var(--coral);margin-bottom:8px;">⚡ 范式二：变化检测（突变）</h4>
+    <p>检测时序中的结构断点（breakpoint）：</p>
+    <p><strong>CCDC</strong>（Continuous Change Detection and Classification）：对每个像元拟合谐波模型，超过阈值判定变化。</p>
+    <p><strong>LandTrendr</strong>：时间分割算法，提取变化年份和幅度。</p>
+    <p><span class="tag c">典型场景</span>：森林砍伐检测、火灾迹地提取、城市扩张边界识别。</p>
+  </div>
+
+  <div class="note">
+    💡 GEE中趋势分析：<code style="background:var(--paper2);padding:2px 6px;border-radius:4px;">ee.Reducer.sensSlope()</code> 一键输出Theil-Sen斜率 + Mann-Kendall显著性 → 无需手算。OGE平台需导出数据到Python用scipy/pymannkendall处理。
+  </div>
+</div>
+
+<!-- ====== 第四章：三大特征联动 ====== -->
+<div class="chapter" id="s4">
+  <h2>🔗 四、三大特征联动 — 时空谱协同</h2>
+
+  <div class="plain">
+    单一特征就像"盲人摸象"——只用光谱会被"同谱异物"坑（水泥路=裸土），只用空间会被"同物异谱"坑（同一片森林不同光照），只用时间则不知道变化的是什么东西。三特征联用才是正道。
+  </div>
+
+  <!-- 动画4：三特征联动示意 -->
+  <div class="animbox">
+    <div class="cap">🎬 动画演示：时空谱三维协同 — 立方体中的地物信息</div>
+    <svg viewBox="0 0 700 320" style="max-width:700px;width:100%;">
+      <!-- 3D立方体 -->
+      <polygon points="120,280 420,280 520,200 220,200" style="fill:var(--paper2);stroke:var(--ink);stroke-width:2"/>
+      <polygon points="120,280 120,80 220,0 220,200" style="fill:var(--paper2);stroke:var(--ink);stroke-width:2"/>
+      <polygon points="220,0 520,0 520,200 220,200" style="fill:var(--paper2);stroke:var(--ink);stroke-width:2"/>
+      <!-- X轴: 空间 -->
+      <line x1="120" y1="280" x2="560" y2="280" style="stroke:var(--orange);stroke-width:2.5;marker-end:url(#ar1)"/>
+      <text x="565" y="285" font-size="14" style="fill:var(--orange);font-weight:700">空间 (X,Y)</text>
+      <!-- Y轴: 光谱 -->
+      <line x1="120" y1="280" x2="120" y2="40" style="stroke:var(--mint);stroke-width:2.5;marker-end:url(#ar1)"/>
+      <text x="90" y="50" font-size="14" style="fill:var(--mint);font-weight:700">光谱 (λ)</text>
+      <!-- Z轴: 时间 -->
+      <line x1="120" y1="280" x2="-10" y2="200" style="stroke:var(--purple);stroke-width:2.5;marker-end:url(#ar1)"/>
+      <text x="5" y="185" font-size="14" style="fill:var(--purple);font-weight:700">时间 (t)</text>
+      <!-- 标签 -->
+      <text x="400" y="100" font-size="13" text-anchor="middle" style="fill:var(--ink);font-weight:700">时空谱<br/>数据立方体</text>
+      <!-- 三个方向的切片指示 -->
+      <line x1="300" y1="240" x2="440" y2="240" style="stroke:var(--orange);stroke-width:1;stroke-dasharray:4 3;animation:kf-blink 2.5s ease-in-out infinite"/>
+      <text x="460" y="235" font-size="9" style="fill:var(--orange)">空间切面</text>
+      <line x1="260" y1="100" x2="260" y2="260" style="stroke:var(--mint);stroke-width:1;stroke-dasharray:4 3;animation:kf-blink 2.5s .8s ease-in-out infinite"/>
+      <text x="265" y="95" font-size="9" style="fill:var(--mint)">光谱剖面</text>
+      <line x1="180" y1="150" x2="380" y2="150" style="stroke:var(--purple);stroke-width:1;stroke-dasharray:4 3;animation:kf-blink 2.5s 1.6s ease-in-out infinite"/>
+      <text x="385" y="145" font-size="9" style="fill:var(--purple)">时序轨迹</text>
+    </svg>
+  </div>
+
+  <h3>4.1 三特征协同的经典案例</h3>
+  <table>
+    <tr><th>应用场景</th><th>光谱贡献</th><th>空间贡献</th><th>时间贡献</th></tr>
+    <tr><td>撂荒地监测</td><td>NDVI判断是否有植被</td><td>地块边界勾画</td><td>连续3年无种植→判定撂荒</td></tr>
+    <tr><td>森林砍伐检测</td><td>NDVI突变=植被消失</td><td>斑块面积量化</td><td>CCDC检测突变时点</td></tr>
+    <tr><td>城市扩张</td><td>NDBI区分建筑/裸土</td><td>建筑纹理+斑块形状</td><td>逐年建成区边界提取</td></tr>
+    <tr><td>水体监测</td><td>NDWI提取水体</td><td>河道宽度/湖泊面积</td><td>洪涝范围时序变化</td></tr>
+    <tr><td>农作物分类</td><td>红边+NDVI区分作物</td><td>田块纹理整齐度</td><td>物候曲线匹配作物历</td></tr>
+  </table>
+
+  <div class="warn">
+    ⚠️ <strong>同谱异物</strong>：水泥路面 vs 裸土在光谱上几乎一样 → 必须用纹理（空间）或时序（裸土会变植被）区分。<br>
+    ⚠️ <strong>同物异谱</strong>：同一片森林，阴影面 vs 阳面光谱截然不同 → 必须依赖NDVI（比值抗光照）或纹理一致性。
+  </div>
+</div>
+
+<!-- ====== 第五章：本章小结 ====== -->
+<div class="summary" id="s5">
+  <h2>📝 本章小结</h2>
+  <ol>
+    <li><strong>光谱特征</strong> → 地物的"身份证"。核心参数：波段数、光谱分辨率、DN值、反射率。衍生工具：NDVI/NDWI/NDBI等光谱指数。</li>
+    <li><strong>空间几何特征</strong> → 地物的"位置+形状"。核心参数：空间分辨率（m）、几何定位精度（m）、几何畸变（%）、纹理（GLCM）。</li>
+    <li><strong>时间特征</strong> → 地物的"动态变化"。核心参数：时间分辨率（天）、重访周期、时相、时序长度。两大范式：渐变趋势（Theil-Sen+MK）和突变检测（CCDC/LandTrendr）。</li>
+    <li><strong>三特征联动</strong> → 单一特征的局限性（同谱异物/同物异谱）只能靠多特征协同解决。时空谱立方体是遥感的终极武器。</li>
+  </ol>
+
+  <div style="margin-top:20px;padding:16px;background:var(--yellow);border-radius:16px;text-align:center;">
+    <p style="font-family:'Ma Shan Zheng',cursive;font-size:1.4em;">🦞 备考口诀</p>
+    <p style="font-size:1.1em;line-height:2;">
+      <strong>光谱看颜色，波段做指数</strong><br>
+      <strong>空间看尺度，纹理定差异</strong><br>
+      <strong>时间看趋势，突变找断点</strong><br>
+      <strong>三特征联动，解译不用愁</strong>
+    </p>
+  </div>
+</div>
+
+<!-- 暂停/播放按钮 -->
+<button class="pause-btn" onclick="document.body.classList.toggle('paused');this.textContent=document.body.classList.contains('paused')?'▶':'⏸'" title="暂停/播放动画">⏸</button>
+
+
+</body>
+</html>

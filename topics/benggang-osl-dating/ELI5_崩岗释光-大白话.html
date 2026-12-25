@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eli5 · 释光测年就像夜光星星贴纸</title>
+<style>
+  /* ============ 风格系统（6 种主题，右上角切换） ============ */
+  [data-theme="dopamine"]{
+    --bg:#FFFDF7; --card:#FFFFFF; --ink:#2B2B2B; --sub:#8A8A8A; --line:#2B2B2B;
+    --c1:#FF8A5B; --c2:#3FBFB0; --c3:#6C8AE4; --c4:#A87BF0; --c5:#F0A93B;
+    --soft1:#FFE4D5; --soft2:#D9F4F0; --soft3:#DEE7FB; --soft4:#EDE3FD; --soft5:#FBEECB;
+    --font:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    --radius:22px; --bw:2.5px; --shadow:5px 6px 0 rgba(43,43,43,.10); --cardpad:28px 32px;
+  }
+  [data-theme="paper"]{
+    --bg:#F6F8FB; --card:#FFFFFF; --ink:#1F3A5F; --sub:#64748B; --line:#D7E2EF;
+    --c1:#C2410C; --c2:#0F766E; --c3:#1D4ED8; --c4:#7C3AED; --c5:#B45309;
+    --soft1:#FBE3D6; --soft2:#D9F3EF; --soft3:#DBEAFE; --soft4:#EDE9FE; --soft5:#FCF0D1;
+    --font:"PingFang SC","Microsoft YaHei","Source Han Serif SC","SimSun",serif;
+    --radius:10px; --bw:1px; --shadow:none; --cardpad:26px 30px;
+  }
+  [data-theme="tech"]{
+    --bg:#0F172A; --card:#1E293B; --ink:#E2E8F0; --sub:#94A3B8; --line:#475569;
+    --c1:#38BDF8; --c2:#34D399; --c3:#818CF8; --c4:#A855F7; --c5:#FBBF24;
+    --soft1:rgba(56,189,248,.14); --soft2:rgba(52,211,153,.14); --soft3:rgba(129,140,248,.14);
+    --soft4:rgba(168,85,247,.14); --soft5:rgba(251,191,36,.14);
+    --font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --radius:12px; --bw:1.5px; --shadow:none; --cardpad:24px 28px;
+  }
+  [data-theme="fresh"]{
+    --bg:#F5F7FA; --card:#FFFFFF; --ink:#2D3748; --sub:#8492A6; --line:#E4E9F0;
+    --c1:#FF7A59; --c2:#22B8CF; --c3:#5C7CFA; --c4:#B197FC; --c5:#FFC940;
+    --soft1:#FFE9E1; --soft2:#DCF5F9; --soft3:#E5EBFF; --soft4:#F2EBFF; --soft5:#FFF6DA;
+    --font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --radius:16px; --bw:1.5px; --shadow:0 2px 12px rgba(45,55,72,.06); --cardpad:24px 28px;
+  }
+  [data-theme="swiss"]{
+    --bg:#FAF7F0; --card:#FFFFFF; --ink:#111111; --sub:#6F6F6F; --line:#111111;
+    --c1:#E63946; --c2:#1D3557; --c3:#F4A261; --c4:#2A9D8F; --c5:#E9C46A;
+    --soft1:#F9E2E4; --soft2:#DCE5F0; --soft3:#FDE9DB; --soft4:#DCECE9; --soft5:#F7EDCE;
+    --font:Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    --radius:0px; --bw:2px; --shadow:none; --cardpad:24px 26px;
+  }
+  [data-theme="comic"]{
+    --bg:#FFF3D6; --card:#FFFFFF; --ink:#141414; --sub:#8A8A8A; --line:#141414;
+    --c1:#E63946; --c2:#2F6FE4; --c3:#F4A300; --c4:#2E9E44; --c5:#8E44AD;
+    --soft1:#FFD9D4; --soft2:#D8E6FF; --soft3:#FFE9B8; --soft4:#D3EFD8; --soft5:#EADAF7;
+    --font:"Comic Sans MS","Chalkboard SE","Marker Felt","PingFang SC","Microsoft YaHei",cursive,sans-serif;
+    --radius:16px; --bw:3px; --shadow:6px 6px 0 rgba(20,20,20,.85); --cardpad:26px 30px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--font);
+    line-height:1.6; padding:48px 20px 80px;
+  }
+  body[data-theme="swiss"]{
+    background-image:
+      radial-gradient(#D8D2C4 1px, transparent 1px),
+      linear-gradient(var(--bg),var(--bg));
+    background-size:22px 22px, 100% 100%;
+  }
+  body[data-theme="comic"]{
+    background-image:
+      radial-gradient(rgba(20,20,20,.10) 1.3px, transparent 1.3px),
+      linear-gradient(var(--bg),var(--bg));
+    background-size:15px 15px, 100% 100%;
+  }
+  body[data-theme="comic"] h1{transform:rotate(-1.5deg); letter-spacing:-1px;}
+  body[data-theme="comic"] .card{transform:rotate(-.6deg);}
+  .wrap{max-width:960px;margin:0 auto;}
+  svg text{font-family:var(--font);}
+
+  .switcher{
+    position:fixed; top:14px; right:14px; z-index:999;
+    display:flex; align-items:center; gap:6px;
+    background:var(--card); border:1.5px solid var(--line); border-radius:999px;
+    padding:6px 12px; box-shadow:var(--shadow); font-size:12px; font-weight:700;
+  }
+  .switcher .lbl{color:var(--sub); margin-right:2px; user-select:none;}
+  .switcher button{
+    width:20px; height:20px; border-radius:50%; border:2px solid transparent;
+    cursor:pointer; padding:0; transition:transform .12s;
+  }
+  .switcher button:hover{transform:scale(1.18);}
+  .switcher button.on{border-color:var(--ink);}
+  .switcher .name{margin-left:4px; color:var(--ink); user-select:none; min-width:54px; text-align:left;}
+
+  header{text-align:center;margin-bottom:52px;}
+  h1{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.28;}
+  h1 .emoji{font-size:48px;}
+  .subtitle{margin-top:14px;font-size:17px;color:var(--sub);}
+  .subtitle b{color:var(--ink);}
+  .paper{margin-top:10px;font-size:13px;color:var(--sub);}
+
+  .card{
+    background:var(--card); border:var(--bw) solid var(--line); border-radius:var(--radius);
+    padding:var(--cardpad); margin-bottom:26px;
+    box-shadow:var(--shadow);
+  }
+  .step{
+    display:inline-block;font-size:14px;font-weight:800;color:#fff;
+    background:var(--ink);border-radius:999px;padding:4px 14px;margin-bottom:16px;
+  }
+  .card svg{width:100%;height:auto;display:block;margin:0 0 18px;}
+  .say{font-size:27px;font-weight:800;line-height:1.45;}
+  .real{margin-top:10px;font-size:14px;color:var(--sub);}
+  .real b{color:var(--ink);}
+
+  .flow{
+    background:var(--card); border:var(--bw) dashed var(--line); border-radius:var(--radius);
+    padding:28px 22px; margin:38px 0; box-shadow:var(--shadow);
+  }
+  .flow h2{font-size:21px;text-align:center;margin-bottom:20px;}
+  .flow ol{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;list-style:none;}
+  .flow li{
+    font-size:14px;font-weight:700;background:var(--bg);
+    border:var(--bw) solid var(--line);border-radius:999px;padding:7px 14px;
+  }
+  .flow li:not(:last-child)::after{content:" ➜";color:var(--sub);margin-left:8px;}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px;}
+  th,td{border-bottom:var(--bw) solid var(--line);padding:13px 10px;text-align:left;}
+  th{font-size:15px;color:var(--sub);font-weight:700;}
+  td:first-child{width:48%;font-weight:600;}
+
+  footer{margin-top:44px;text-align:center;}
+  .punch{font-size:24px;font-weight:800;line-height:1.4;}
+  .next{margin-top:12px;font-size:15px;color:var(--sub);}
+  .src{margin-top:18px;font-size:12px;color:var(--sub);}
+
+  @media (max-width:760px){
+    .switcher .name{display:none;}
+    body{padding-top:70px;}
+    h1{font-size:30px;}
+    .say{font-size:22px;}
+    table{font-size:14px;}
+  }
+  @media print{
+    .switcher{display:none;}
+    body{padding-top:20px;}
+    .card{break-inside:avoid;}
+  }
+</style>
+</head>
+<body data-theme="dopamine">
+
+  <div class="switcher">
+    <span class="lbl">🎨</span>
+    <button style="background:#FF8A5B" onclick="setTheme('dopamine')" data-th="dopamine" title="多巴胺手绘"></button>
+    <button style="background:#1D4ED8" onclick="setTheme('paper')" data-th="paper" title="学术期刊"></button>
+    <button style="background:#38BDF8" onclick="setTheme('tech')" data-th="tech" title="深空科技"></button>
+    <button style="background:#5C7CFA" onclick="setTheme('fresh')" data-th="fresh" title="清新扁平"></button>
+    <button style="background:#E63946" onclick="setTheme('swiss')" data-th="swiss" title="瑞士国际"></button>
+    <button style="background:#141414" onclick="setTheme('comic')" data-th="comic" title="漫画风"></button>
+    <span class="name" id="thName">多巴胺手绘</span>
+  </div>
+
+<div class="wrap">
+
+  <header>
+    <h1><span class="emoji">⭐</span> 释光测年，就像夜光星星贴纸</h1>
+    <p class="subtitle">用 <b>夜光贴纸</b> 讲明白：一堆土怎么被读出「它埋了多久」</p>
+    <p class="paper">对应论文：《广东五华崩岗释光测年及其发育历史研究》热带地理 2026, 46(8): 1618-1630</p>
+  </header>
+
+  <!-- 1 -->
+  <section class="card">
+    <span class="step">第 1 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="30" width="200" height="150" rx="18" fill="var(--soft5)" stroke="var(--c5)" stroke-width="2.5"/>
+      <text x="88" y="100" font-size="40" text-anchor="middle">☀️</text>
+      <text x="172" y="108" font-size="50" text-anchor="middle">⭐</text>
+      <text x="130" y="215" font-size="15" text-anchor="middle" fill="var(--sub)">白天晒一天 · 光清零</text>
+
+      <path d="M240 105 H286" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M300 105 l-14 -9 v18 z" fill="var(--ink)"/>
+
+      <rect x="310" y="30" width="200" height="150" rx="18" fill="var(--soft1)" stroke="var(--c1)" stroke-width="2.5"/>
+      <path d="M320 92 q34 -16 68 0 t68 0 t36 0" fill="none" stroke="var(--c1)" stroke-width="2.5"/>
+      <path d="M320 110 q34 -16 68 0 t68 0 t36 0" fill="none" stroke="var(--c1)" stroke-width="2" opacity="0.55"/>
+      <text x="410" y="160" font-size="46" text-anchor="middle" opacity="0.9">⭐</text>
+      <text x="410" y="215" font-size="15" text-anchor="middle" fill="var(--sub)">一埋进土 · 时钟启动</text>
+
+      <path d="M520 105 H566" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M580 105 l-14 -9 v18 z" fill="var(--ink)"/>
+
+      <rect x="590" y="30" width="200" height="150" rx="18" fill="var(--soft3)" stroke="var(--c3)" stroke-width="2.5" stroke-dasharray="8 5"/>
+      <circle cx="690" cy="140" r="34" fill="var(--soft3)" stroke="none" opacity="0.9"/>
+      <text x="690" y="156" font-size="48" text-anchor="middle">⭐</text>
+      <text x="690" y="215" font-size="15" text-anchor="middle" fill="var(--sub)">不见天日 · 光越攒越多</text>
+    </svg>
+    <p class="say">夜光贴纸一埋进土，就开始计时。</p>
+    <p class="real">其实它是：石英颗粒的<b>释光信号</b>——见光归零（晒退），埋藏后重新累积。</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="card">
+    <span class="step">第 2 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="120" cy="50" r="13" fill="var(--soft1)" stroke="var(--c1)" stroke-width="2"/>
+      <text x="120" y="55" font-size="11" text-anchor="middle" fill="var(--ink)">U</text>
+      <circle cx="410" cy="50" r="13" fill="var(--soft1)" stroke="var(--c1)" stroke-width="2"/>
+      <text x="410" y="55" font-size="11" text-anchor="middle" fill="var(--ink)">Th</text>
+      <circle cx="700" cy="50" r="13" fill="var(--soft1)" stroke="var(--c1)" stroke-width="2"/>
+      <text x="700" y="55" font-size="11" text-anchor="middle" fill="var(--ink)">K</text>
+
+      <path d="M120 66 v10" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="4 4"/>
+      <path d="M410 66 v10" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="4 4"/>
+      <path d="M700 66 v10" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="4 4"/>
+
+      <rect x="57" y="80" width="126" height="58" rx="9" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="183" y="96" width="10" height="26" rx="2.5" fill="var(--ink)"/>
+      <rect x="63" y="86" width="22" height="46" rx="4" fill="var(--c5)"/>
+
+      <rect x="347" y="80" width="126" height="58" rx="9" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="473" y="96" width="10" height="26" rx="2.5" fill="var(--ink)"/>
+      <rect x="353" y="86" width="69" height="46" rx="4" fill="var(--c5)"/>
+
+      <rect x="637" y="80" width="126" height="58" rx="9" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="763" y="96" width="10" height="26" rx="2.5" fill="var(--ink)"/>
+      <rect x="643" y="86" width="112" height="46" rx="4" fill="var(--c5)"/>
+
+      <text x="120" y="172" font-size="15" text-anchor="middle" fill="var(--ink)">刚埋下</text>
+      <text x="410" y="172" font-size="15" text-anchor="middle" fill="var(--ink)">几百年前</text>
+      <text x="700" y="172" font-size="15" text-anchor="middle" fill="var(--ink)">上千年前</text>
+
+      <path d="M55 206 H745" stroke="var(--line)" stroke-width="2"/>
+      <path d="M762 206 l-16 -8 v16 z" fill="var(--line)"/>
+      <text x="400" y="232" font-size="13" text-anchor="middle" fill="var(--sub)">时间往前走，电池一格一格满</text>
+    </svg>
+    <p class="say">土壤一直在偷偷充电，越久越满。</p>
+    <p class="real">其实它是：<b>环境剂量率</b>（铀、钍、钾 + 宇宙射线）持续辐照，累积量即<b>等效剂量 De</b>。</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="card">
+    <span class="step">第 3 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <rect x="40" y="28" width="330" height="192" rx="16" fill="var(--soft4)" stroke="var(--c4)" stroke-width="2.5"/>
+      <text x="58" y="52" font-size="13" fill="var(--sub)">暗室里，只剩仪器</text>
+
+      <text x="205" y="106" font-size="32" text-anchor="middle">💡</text>
+      <path d="M190 116 L220 116 L248 168 L162 168 Z" fill="var(--soft5)" stroke="var(--c5)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <ellipse cx="205" cy="176" rx="58" ry="11" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+      <circle cx="205" cy="170" r="7" fill="var(--c1)"/>
+
+      <circle cx="150" cy="150" r="3.5" fill="var(--c5)"/>
+      <circle cx="262" cy="150" r="3.5" fill="var(--c5)"/>
+      <circle cx="176" cy="132" r="3" fill="var(--c5)"/>
+      <circle cx="236" cy="132" r="3" fill="var(--c5)"/>
+      <circle cx="205" cy="126" r="3" fill="var(--c5)"/>
+      <circle cx="205" cy="150" r="3.5" fill="var(--c5)"/>
+
+      <path d="M390 150 H428" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M442 150 l-14 -9 v18 z" fill="var(--ink)"/>
+
+      <rect x="462" y="24" width="318" height="212" rx="16" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="621" y="48" font-size="13" text-anchor="middle" fill="var(--sub)">仪器数：一共放出多少光</text>
+
+      <rect x="500" y="162" width="46" height="38" rx="5" fill="var(--soft2)" stroke="var(--c2)" stroke-width="2"/>
+      <rect x="596" y="126" width="46" height="74" rx="5" fill="var(--soft2)" stroke="var(--c2)" stroke-width="2"/>
+      <rect x="692" y="78" width="46" height="122" rx="5" fill="var(--soft2)" stroke="var(--c2)" stroke-width="2"/>
+
+      <path d="M480 204 H758" stroke="var(--line)" stroke-width="2"/>
+      <text x="523" y="228" font-size="13" text-anchor="middle" fill="var(--sub)">少</text>
+      <text x="619" y="228" font-size="13" text-anchor="middle" fill="var(--sub)">中</text>
+      <text x="715" y="228" font-size="13" text-anchor="middle" fill="var(--sub)">多</text>
+    </svg>
+    <p class="say">拿灯一照，它把攒的光全放出来。</p>
+    <p class="real">其实它是：<b>光释光激发</b>——加热或照光放走陷阱电子，放出的光子数就是信号强度。</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="card">
+    <span class="step">第 4 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <rect x="40" y="26" width="740" height="92" rx="16" fill="var(--soft2)" stroke="var(--c2)" stroke-width="2.5"/>
+      <text x="86" y="80" font-size="34" text-anchor="middle">🏖️</text>
+      <text x="122" y="62" font-size="15" fill="var(--ink)" font-weight="700">河滩沙：晒了整整一天</text>
+      <text x="122" y="92" font-size="14" fill="var(--sub)">电量清零 → 读出来就是真实年龄</text>
+      <rect x="620" y="52" width="88" height="38" rx="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/>
+      <rect x="708" y="63" width="8" height="16" rx="2" fill="var(--ink)"/>
+      <text x="664" y="79" font-size="13" text-anchor="middle" fill="var(--sub)">空</text>
+
+      <rect x="40" y="136" width="740" height="92" rx="16" fill="var(--soft1)" stroke="var(--c1)" stroke-width="2.5"/>
+      <text x="86" y="190" font-size="34" text-anchor="middle">⛰️</text>
+      <text x="122" y="172" font-size="15" fill="var(--ink)" font-weight="700">崩岗崩积：崩下来就埋，只晒几小时</text>
+      <text x="122" y="202" font-size="14" fill="var(--sub)">电量还剩一半 → 读出来偏老 5–30 倍</text>
+      <rect x="620" y="162" width="88" height="38" rx="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/>
+      <rect x="708" y="173" width="8" height="16" rx="2" fill="var(--ink)"/>
+      <rect x="625" y="167" width="42" height="28" rx="3" fill="var(--c1)"/>
+    </svg>
+    <p class="say">可崩岗的土没晒干净，读出来偏老。</p>
+    <p class="real">其实它是：<b>晒退不完全</b>留下<b>残余剂量</b>——崩→搬→埋只走 40 m，光没晒够。</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="card">
+    <span class="step">第 5 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="196" cy="124" r="92" fill="var(--card)" stroke="var(--line)" stroke-width="2.5"/>
+      <circle cx="196" cy="124" r="78" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
+
+      <circle cx="150" cy="66" r="8" fill="var(--c4)"/>
+      <circle cx="196" cy="66" r="8" fill="var(--c4)"/>
+      <circle cx="242" cy="66" r="8" fill="var(--c4)"/>
+      <circle cx="126" cy="98" r="8" fill="var(--c4)"/>
+      <circle cx="172" cy="98" r="8" fill="var(--c2)"/>
+      <circle cx="218" cy="98" r="8" fill="var(--c4)"/>
+      <circle cx="264" cy="98" r="8" fill="var(--c4)"/>
+      <circle cx="150" cy="130" r="8" fill="var(--c4)"/>
+      <circle cx="196" cy="130" r="8" fill="var(--c4)"/>
+      <circle cx="242" cy="130" r="8" fill="var(--c2)"/>
+      <circle cx="126" cy="162" r="8" fill="var(--c4)"/>
+      <circle cx="172" cy="162" r="8" fill="var(--c4)"/>
+      <circle cx="218" cy="162" r="8" fill="var(--c4)"/>
+      <circle cx="264" cy="162" r="8" fill="var(--c4)"/>
+      <circle cx="196" cy="194" r="8" fill="var(--c4)"/>
+
+      <text x="316" y="72" font-size="32" text-anchor="middle">🔍</text>
+      <path d="M300 128 H346" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M360 128 l-14 -9 v18 z" fill="var(--ink)"/>
+
+      <rect x="380" y="40" width="150" height="150" rx="16" fill="var(--soft2)" stroke="var(--c2)" stroke-width="2.5"/>
+      <circle cx="424" cy="88" r="9" fill="var(--c2)"/>
+      <circle cx="466" cy="102" r="9" fill="var(--c2)"/>
+      <circle cx="416" cy="142" r="9" fill="var(--c2)"/>
+      <circle cx="462" cy="152" r="9" fill="var(--c2)"/>
+      <text x="455" y="216" font-size="13" text-anchor="middle" fill="var(--sub)">只留晒净的少数</text>
+
+      <text x="558" y="98" font-size="15" fill="var(--ink)" font-weight="700">一颗一颗测</text>
+      <text x="558" y="130" font-size="15" fill="var(--ink)" font-weight="700">取最年轻那组</text>
+      <text x="558" y="166" font-size="13" fill="var(--sub)">别用平均值</text>
+      <text x="558" y="190" font-size="13" fill="var(--sub)">平均值会被拖老</text>
+    </svg>
+    <p class="say">那就一颗一颗挑，只认最干净那几颗。</p>
+    <p class="real">其实它是：<b>单颗粒钾长石 pIR₅₀IR₁₅₀</b> + <b>最小年龄模型 MAM</b>，取 De 低端。</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="card">
+    <span class="step">第 6 步</span>
+    <svg viewBox="0 0 820 250" xmlns="http://www.w3.org/2000/svg">
+      <rect x="40" y="28" width="360" height="182" rx="16" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="220" y="54" font-size="13" text-anchor="middle" fill="var(--sub)">检验一：越烧信号越乱吗？</text>
+      <rect x="200" y="88" width="162" height="52" fill="var(--soft2)" stroke="none"/>
+      <path d="M90 174 L120 128 L160 104 L200 98 L240 96 L280 96 L320 95 L360 97" fill="none" stroke="var(--c2)" stroke-width="3"/>
+      <path d="M84 178 H376" stroke="var(--line)" stroke-width="2"/>
+      <path d="M84 178 V88" stroke="var(--line)" stroke-width="2"/>
+      <text x="150" y="194" font-size="12" fill="var(--sub)">温度升高 →</text>
+      <text x="281" y="120" font-size="12" text-anchor="middle" fill="var(--c2)">平的，就对了</text>
+
+      <rect x="430" y="28" width="350" height="182" rx="16" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="605" y="54" font-size="13" text-anchor="middle" fill="var(--sub)">检验二：已知的能测回来吗？</text>
+      <path d="M474 178 H746" stroke="var(--line)" stroke-width="2"/>
+      <path d="M474 178 V88" stroke="var(--line)" stroke-width="2"/>
+      <path d="M486 172 L736 84" stroke="var(--c3)" stroke-width="2" stroke-dasharray="6 4"/>
+      <circle cx="510" cy="164" r="5" fill="var(--c1)"/>
+      <circle cx="560" cy="146" r="5" fill="var(--c1)"/>
+      <circle cx="610" cy="128" r="5" fill="var(--c1)"/>
+      <circle cx="660" cy="111" r="5" fill="var(--c1)"/>
+      <circle cx="706" cy="95" r="5" fill="var(--c1)"/>
+      <text x="600" y="200" font-size="12" text-anchor="middle" fill="var(--sub)">点都落在线上，才算准</text>
+    </svg>
+    <p class="say">先用已知答案考它一遍，及格才算数。</p>
+    <p class="real">其实它是：<b>预热坪试验</b> 与 <b>剂量恢复试验</b>——信号要稳，剂量要能测准。</p>
+  </section>
+
+  <!-- ③ 连起来看 -->
+  <section class="flow">
+    <h2>🔗 连起来看一遍</h2>
+    <ol>
+      <li>晒光归零</li>
+      <li>埋下计时</li>
+      <li>暗室读光</li>
+      <li>发现没晒净</li>
+      <li>单颗挑净</li>
+      <li>验秤过关</li>
+      <li>算出年龄</li>
+    </ol>
+  </section>
+
+  <!-- ④ 对照表 -->
+  <section class="card">
+    <span class="step">长大了再听一遍</span>
+    <table>
+      <thead><tr><th>⭐ 贴纸版说法</th><th>🎓 论文里的说法</th></tr></thead>
+      <tbody>
+        <tr><td>白天晒一整天，光全跑掉</td><td>晒退（信号归零，是计时的前提）</td></tr>
+        <tr><td>埋进土里，暗中慢慢攒光</td><td>辐射累积剂量</td></tr>
+        <tr><td>电池越满，说明埋得越久</td><td>等效剂量 De 越大，年龄越老</td></tr>
+        <tr><td>拿灯一照，光全放出来</td><td>OSL / pIR 激发与信号测量</td></tr>
+        <tr><td>没晒干净，读出来偏老</td><td>晒退不完全 → 残余剂量</td></tr>
+        <tr><td>只挑最干净那几颗</td><td>单颗粒 + 最小年龄模型（MAM）</td></tr>
+        <tr><td>先拿砝码验一下秤</td><td>预热坪试验 + 剂量恢复试验</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ⑤ 结尾 -->
+  <footer>
+    <p class="punch">记住这一个画面就够了：<br>贴纸埋进土里攒下的那点光，就是它埋了多久。</p>
+    <p class="next">想进阶？翻原文 §3 的 De 表，看同一份土被三条路线读出三个年龄 👋</p>
+    <p class="src">配图为本页手绘示意，非论文原图；论文原图见同目录《崩岗释光测年_论文导读_20261031.html》</p>
+  </footer>
+
+</div>
+
+<script>
+  var THEMES = { dopamine:'多巴胺手绘', paper:'学术期刊', tech:'深空科技', fresh:'清新扁平', swiss:'瑞士国际', comic:'漫画风' };
+  function applyTheme(t){
+    document.body.setAttribute('data-theme', t);
+    document.getElementById('thName').textContent = THEMES[t] || t;
+    document.querySelectorAll('.switcher button').forEach(function(b){
+      b.className = (b.getAttribute('data-th')===t) ? 'on' : '';
+    });
+    try{ localStorage.setItem('eli5-theme', t); }catch(e){}
+  }
+  function setTheme(t){ applyTheme(t); }
+  (function(){
+    var saved = 'dopamine';
+    try{ saved = localStorage.getItem('eli5-theme') || 'dopamine'; }catch(e){}
+    applyTheme(saved in THEMES ? saved : 'dopamine');
+  })();
+</script>
+</body>
+</html>

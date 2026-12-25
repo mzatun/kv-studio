@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="地理学第一定律：同一知识点的 3 种表达形态并排（ANI / LEC / DIA），嘉应学院知识可视化专题库。">
+<title>地理学第一定律 · 知识可视化专题库</title>
+<style>
+:root{
+  --bg:#f5f6fa; --card:#ffffff; --ink:#111827; --ink2:#3f4d5f; --ink3:#7b8a9d;
+  --line:#e4e8f0; --violet:#5b46b8; --violet-soft:#f3f1ff; --violet-line:#c7bdf7;
+  --shadow:0 1px 2px rgba(17,24,39,.05),0 10px 26px rgba(17,24,39,.07);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.8;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit}
+.hero{background:linear-gradient(135deg,#141033 0%,#33265f 44%,#5b46b8 100%);color:#fff;
+  padding:58px 0 46px;margin-bottom:26px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-80px;top:-70px;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,0) 66%)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 26px;position:relative}
+.kicker{display:inline-block;font-size:12px;letter-spacing:1.2px;font-weight:600;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.3);padding:4px 12px;border-radius:99px;margin-bottom:16px}
+.hero h1{font-size:32px;line-height:1.3;margin:0 0 12px;font-weight:800;letter-spacing:-.3px}
+.hero p{margin:0;color:rgba(255,255,255,.93);font-size:14.6px;max-width:840px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero-meta span{font-size:12.5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);
+  padding:5px 12px;border-radius:8px}
+section{margin-top:46px;scroll-margin-top:20px}
+.sec-h{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.sec-num{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-size:19px;background:#141033;color:#fff;font-weight:800}
+.s2 .sec-num{background:var(--violet)} .s3 .sec-num{background:#0e7d99}
+.s4 .sec-num{background:#c2760a} .s5 .sec-num{background:#15803d}
+.sec-h h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.2px;line-height:1.34}
+.sec-h .sub{margin:2px 0 0;font-size:13.5px;color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 24px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.form-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.form-card .row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:700;
+  color:#fff;padding:2px 7px;border-radius:6px;letter-spacing:.4px}
+.form-card b{font-size:15px}
+.form-card p{margin:0;font-size:13.4px;color:var(--ink2);line-height:1.72}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.topic h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.1px}
+.topic h3 a{text-decoration:none}
+.topic h3 a:hover{color:var(--violet)}
+.topic .judge{margin:0;font-size:13.6px;color:var(--ink2);line-height:1.75}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--violet-soft);
+  border:1px solid var(--violet-line);color:#43318f;font-weight:600}
+.topic .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.6px;color:var(--ink3)}
+.open{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;font-size:13px;
+  color:#fff;background:var(--violet);padding:7px 14px;border-radius:8px}
+.open:hover{background:#4a37a0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.filters .lbl{font-size:12.5px;color:var(--ink3);margin-right:2px}
+.chip{font-size:12.6px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);
+  background:#fff;color:var(--ink2);cursor:pointer;user-select:none}
+.chip.on{background:#141033;border-color:#141033;color:#fff;font-weight:600}
+.why{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.why div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.why b{display:block;font-size:14.5px;margin-bottom:6px}
+.why p{margin:0;font-size:13.4px;color:var(--ink2);line-height:1.75}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding-left:34px;margin-bottom:12px;font-size:14px;color:var(--ink2)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:3px;width:22px;height:22px;border-radius:7px;
+  background:var(--violet-soft);border:1px solid var(--violet-line);color:#43318f;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center}
+code.k{background:#f1f3f9;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+  font-family:ui-monospace,Menlo,monospace;font-size:12.8px}
+footer{margin:52px 0 40px;font-size:13px;color:var(--ink3)}
+footer .sister{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+footer .sister a{font-size:12.8px;text-decoration:none;background:#fff;border:1px solid var(--line);
+  padding:6px 12px;border-radius:99px;color:var(--ink2)}
+.crumb{font-size:13px;color:var(--ink3);margin:26px 0 10px}
+.crumb a{text-decoration:none;color:var(--violet)}
+.topic-head{background:linear-gradient(135deg,#191340 0%,#33265f 52%,#5b46b8 100%);color:#fff;
+  border-radius:16px;padding:30px 32px;box-shadow:var(--shadow)}
+.topic-head h1{margin:0 0 10px;font-size:27px;font-weight:800;letter-spacing:-.2px}
+.topic-head .judge{margin:0;font-size:14.2px;color:rgba(255,255,255,.93);max-width:900px}
+.topic-head .meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.topic-head .meta span{font-size:12.3px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.26);padding:4px 11px;border-radius:7px}
+.group{margin-top:26px}
+.group-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.group-h b{font-size:16px}
+.group-h span{font-size:12.8px;color:var(--ink3)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+  display:flex;gap:16px;align-items:flex-start;margin-bottom:12px;box-shadow:var(--shadow)}
+.item .body{flex:1 1 auto;min-width:0}
+.item h4{margin:0 0 4px;font-size:15.4px;font-weight:700}
+.item h4 a{text-decoration:none}
+.item h4 a:hover{color:var(--violet)}
+.item p{margin:0 0 6px;font-size:13.4px;color:var(--ink2);line-height:1.74}
+.item .fname{font-family:ui-monospace,Menlo,monospace;font-size:11.8px;color:var(--ink3);
+  word-break:break-all}
+.item .side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.item .size{font-size:11.8px;color:var(--ink3)}
+.also{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.also a{font-size:13px;text-decoration:none;background:#fff;border:1px solid var(--line);
+  padding:7px 14px;border-radius:8px;color:var(--ink2)}
+.also a:hover{border-color:var(--violet-line);color:var(--violet)}
+@media(max-width:820px){
+  .grid2,.grid3,.why{grid-template-columns:1fr}
+  .item{flex-direction:column}
+  .item .side{align-items:flex-start;flex-direction:row}
+  .hero h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><a href="../../index.html">知识可视化专题库</a> / 地理学 / 地理学第一定律</div>
+  <div class="topic-head">
+    <h1>地理学第一定律</h1>
+    <p class="judge">第一定律不是一句漂亮话，是一条可标定的假设：距离越近越相似，相似衰减多快由幂指数 β 决定。β 取多少不该凭手感，得用数据验出来。</p>
+    <div class="meta">
+      <span>地理学</span>
+      <span>3 篇 · 3 种表达形态</span>
+      <span>合计 2.9 MB</span>
+      <span>单文件离线可开 · 无需联网</span>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-h">
+      <span class="code" style="background:#0e7d99">ANI</span>
+      <b>科普动画</b>
+      <span>课前预习、微课片头，先建立直觉，不背公式</span>
+    </div>
+      <div class="item">
+        <div class="body">
+          <h4><a href="ANI_地理学第一定律-科普动画.html" target="_blank" rel="noopener">地理学第一定律 · 科普动画</a></h4>
+          <p>旁白动画单文件成片，1.8MB 内嵌序列帧，开场先放一遍。</p>
+          <div class="fname">ANI_地理学第一定律-科普动画.html</div>
+        </div>
+        <div class="side">
+          <span class="size">1.8 MB</span>
+          <a class="open" href="ANI_地理学第一定律-科普动画.html" target="_blank" rel="noopener">打开 →</a>
+        </div>
+      </div>
+  </div>
+  <div class="group">
+    <div class="group-h">
+      <span class="code" style="background:#b3243f">LEC</span>
+      <b>手账双视图讲义</b>
+      <span>课上跟读：左实体右公式同步联动，讲到哪看到哪</span>
+    </div>
+      <div class="item">
+        <div class="body">
+          <h4><a href="LEC_地理学第一定律-双视图手账.html" target="_blank" rel="noopener">双视图手账交互讲义 · Tobler's First Law</a></h4>
+          <p>带动手达标：用留一交叉验证（LOOCV）找 IDW 的黄金幂指数 β*，配翻盖自测，末附 GIS 四大核心应用与工程选型清单。</p>
+          <div class="fname">LEC_地理学第一定律-双视图手账.html</div>
+        </div>
+        <div class="side">
+          <span class="size">1.1 MB</span>
+          <a class="open" href="LEC_地理学第一定律-双视图手账.html" target="_blank" rel="noopener">打开 →</a>
+        </div>
+      </div>
+  </div>
+  <div class="group">
+    <div class="group-h">
+      <span class="code" style="background:#c2760a">DIA</span>
+      <b>原理图解</b>
+      <span>一屏讲完一条因果链，可直接打印进讲义</span>
+    </div>
+      <div class="item">
+        <div class="body">
+          <h4><a href="DIA_地理学第一定律-一图读懂.html" target="_blank" rel="noopener">一图读懂 · 定律与缘起、数学表达、四大应用、局限</a></h4>
+          <p>六节一张图：定律与缘起、通俗理解、数学表达、GIS 中的四大应用、局限与修正、第一定律的价值。</p>
+          <div class="fname">DIA_地理学第一定律-一图读懂.html</div>
+        </div>
+        <div class="side">
+          <span class="size">50 KB</span>
+          <a class="open" href="DIA_地理学第一定律-一图读懂.html" target="_blank" rel="noopener">打开 →</a>
+        </div>
+      </div>
+  </div>
+  <div class="also">
+    <a href="../../index.html">↑ 返回专题库</a><a href="../3dgs-gaussian/">← 3D 高斯泼溅</a><a href="../aerial-triangulation/">← 空三解算</a><a href="../least-squares/">← 最小二乘法</a><a href="../map-projection/">← 地图投影</a><a href="../quantitative-retrieval/">← 定量遥感反演</a><a href="../topology-9im/">← 拓扑关系与九交模型</a><a href="../uav-flight-control/">← 无人机飞行控制原理</a><a href="../remote-sensing-three-traits/">← 遥感影像三大特征</a><a href="../benggang-osl-dating/">← 崩岗释光测年</a>
+  </div>
+  <footer>
+    <div>嘉应学院 · 知识可视化生产线 · 按知识点归档，形态只作筛选维度。图表数值与文件体积均由构建脚本实测，不含估算。</div>
+  </footer>
+</div>
+</body>
+</html>

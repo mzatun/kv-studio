@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<!--
+  knowledge-illustrator v3 · 地理学第一定律 图解
+  面向：GIS专业大学新生
+  主题：tech（科技学术风），支持4主题切换
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地理学第一定律 · Tobler's First Law | GIS知识图解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Ma+Shan+Zheng&family=Long+Cang&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+/* ============ 默认主题 = 科技学术风 tech ============ */
+:root{
+  --bg:#F4F8FF; --surface:#FFFFFF;
+  --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E1;
+  --blue:#3B82F6; --blue-deep:#2563EB; --blue-navy:#1E3A5F; --blue-text:#1E40AF;
+  --blue-50:#EFF6FF; --blue-100:#DBEAFE; --blue-200:#BFDBFE;
+  --green:#10B981; --green-50:#D1FAE5; --green-100:#A7F3D0;
+  --orange:#F59E0B; --orange-50:#FEF3C7; --orange-100:#FDE68A;
+  --red:#EF4444; --red-50:#FEE2E2; --red-100:#FECACA;
+  --purple:#8B5CF6; --purple-50:#EDE9FE; --purple-100:#DDD6FE;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#FEF9C3; --formula-border:#FDE68A; --formula-cap:#92660A;
+  --gold-1:#1E3A5F; --gold-2:#2563EB; --gold-text:#FFFFFF;
+  --card-border:1px solid var(--line); --card-radius:14px; --card-shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --demo-bg:#0B1220; --demo-text:#94A3B8;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+/* ============ 扁平插画风 flat ============ */
+body[data-theme="flat"]{
+  --bg:#FFF7F0; --surface:#FFFFFF;
+  --ink:#2D3436; --muted:#6B7280;
+  --line:#FFE3D3; --line-2:#FFD0B8;
+  --blue:#FF7A45; --blue-deep:#F2562E; --blue-navy:#2D3436; --blue-text:#C2410C;
+  --blue-50:#FFF1EA; --blue-100:#FFD9C7; --blue-200:#FFC4A8;
+  --green:#11B68B; --green-50:#D7F7EE; --green-100:#9DEBD6;
+  --orange:#FFB142; --orange-50:#FFF3DA; --orange-100:#FFE0A8;
+  --red:#FF6B6B; --red-50:#FFE3E3; --red-100:#FFC4C4;
+  --purple:#7C5CFC; --purple-50:#ECE7FF; --purple-100:#D6CCFF;
+  --font-title:"ZCOOL KuaiLe",cursive; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#E6FFFA; --formula-border:#B2F0E4; --formula-cap:#0F766E;
+  --gold-1:#FF7A45; --gold-2:#11B68B; --gold-text:#FFFFFF;
+  --card-border:2px solid #FFE0CC; --card-radius:18px; --card-shadow:0 6px 0 #FFE0CC,0 10px 18px rgba(255,122,69,.12);
+  --demo-bg:#FFF1EA; --demo-text:#C2410C;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.1rem;
+}
+/* ============ 多巴胺手绘风 dopamine ============ */
+body[data-theme="dopamine"]{
+  --bg:#FFF0F6; --surface:#FFFFFF;
+  --ink:#3A0A4D; --muted:#8E44AD;
+  --line:#FFC2E2; --line-2:#FFA6D5;
+  --blue:#FF2E93; --blue-deep:#C41E7F; --blue-navy:#3A0A4D; --blue-text:#C41E7F;
+  --blue-50:#FFE6F4; --blue-100:#FFC2E2; --blue-200:#FFA6D5;
+  --green:#00C2A8; --green-50:#D4FBF4; --green-100:#9FEFE2;
+  --orange:#FF9F1C; --orange-50:#FFEFD6; --orange-100:#FFD99A;
+  --red:#FF5A5F; --red-50:#FFE0E1; --red-100:#FFB3B5;
+  --purple:#9B51E0; --purple-50:#F1E3FF; --purple-100:#DCC4FF;
+  --font-title:"Ma Shan Zheng",cursive; --font-body:"Long Cang",cursive;
+  --formula-bg:#FFF3A0; --formula-border:#FFD93D; --formula-cap:#9A6B00;
+  --gold-1:#FF2E93; --gold-2:#9B51E0; --gold-text:#FFFFFF;
+  --card-border:3px dashed #FF7AC0; --card-radius:22px 14px 22px 14px; --card-shadow:4px 4px 0 #FFD0EC,0 8px 16px rgba(255,46,147,.15);
+  --demo-bg:#2D0A4E; --demo-text:#FFC2E2;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.4rem;
+}
+/* ============ 暗色科技风 dark ============ */
+body[data-theme="dark"]{
+  --bg:#0B1220; --surface:#111A2E;
+  --ink:#E2E8F0; --muted:#94A3B8;
+  --line:#1E293B; --line-2:#334155;
+  --blue:#38BDF8; --blue-deep:#0EA5E9; --blue-navy:#020617; --blue-text:#7DD3FC;
+  --blue-50:#0C1B2E; --blue-100:#0E2A45; --blue-200:#16456B;
+  --green:#34D399; --green-50:#06281F; --green-100:#0C3B2D;
+  --orange:#FBBF24; --orange-50:#2A210A; --orange-100:#3D2F0C;
+  --red:#F87171; --red-50:#2A1414; --red-100:#3D1B1B;
+  --purple:#A78BFA; --purple-50:#1B1430; --purple-100:#281F45;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#0E2233; --formula-border:#155E75; --formula-cap:#67E8F9;
+  --gold-1:#0F172A; --gold-2:#155E75; --gold-text:#E0F2FE;
+  --card-border:1px solid #1E293B; --card-radius:14px; --card-shadow:0 4px 14px rgba(0,0,0,.4);
+  --demo-bg:#060B16; --demo-text:#67E8F9;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.7;min-height:100dvh;transition:background .3s,color .3s;}
+button{font-family:inherit;}
+.katex{font-size:1.04em;}
+
+/* header */
+.app-header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blue-navy) 0%,var(--blue-deep) 55%,var(--blue) 100%);color:#fff;transition:background .3s;}
+.header-inner{position:relative;max-width:1200px;margin:0 auto;padding:30px 24px 26px;}
+.app-header h1{font-family:var(--font-title);font-size:var(--h1-size);font-weight:900;letter-spacing:1px;}
+.app-header .en{font-size:.95rem;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.app-header .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:999px;font-size:.8rem;font-weight:700;backdrop-filter:blur(4px);}
+.header-inner .deco{position:absolute;right:-40px;top:-30px;width:220px;height:220px;opacity:.18;pointer-events:none;}
+
+/* nav */
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05);position:sticky;top:0;z-index:50;transition:background .3s,border-color .3s;}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 18px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-items:center;}
+.nav-inner::-webkit-scrollbar{display:none;}
+.nav-btn{border:none;background:transparent;color:var(--muted);cursor:pointer;font-weight:700;font-size:.85rem;padding:14px 13px;white-space:nowrap;border-bottom:3px solid transparent;transition:color .16s,border-color .16s;}
+.nav-btn:hover{color:var(--blue-text);}
+.nav-btn.active{color:var(--blue-deep);border-bottom-color:var(--blue-deep);}
+.theme-pick{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);font-weight:700;white-space:nowrap;}
+.theme-pick select{font-family:inherit;font-size:.8rem;font-weight:700;padding:5px 8px;border-radius:8px;border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer;}
+
+/* layout */
+.app{display:flex;gap:20px;max-width:1200px;margin:20px auto;padding:0 24px;align-items:flex-start;}
+.side-nav{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;position:sticky;top:58px;max-height:calc(100dvh - 76px);overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;font-size:.83rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:all .16s;}
+.nav-item:active{transform:scale(.97);}
+.nav-item.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.nav-num{display:inline-flex;width:22px;height:22px;border-radius:50%;flex-shrink:0;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--blue-100);color:var(--blue-text);}
+.nav-item.active .nav-num{background:rgba(255,255,255,.24);color:#fff;}
+.content{flex:1;min-width:0;}
+.module{display:none;}
+.module.active{display:block;animation:modIn .26s cubic-bezier(.23,1,.32,1);}
+@keyframes modIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module h2{font-family:var(--font-title);font-size:1.4rem;font-weight:900;margin:0 0 6px;display:flex;align-items:center;gap:10px;color:var(--blue-navy);}
+.sec-num{display:inline-flex;width:32px;height:32px;border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-size:1rem;font-weight:800;background:var(--blue-deep);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px;}
+.hook{font-weight:700;font-size:.92rem;color:var(--blue-text);margin:0 0 16px;padding:10px 16px;background:var(--blue-50);border-radius:10px;border-left:4px solid var(--blue);}
+.card{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);padding:18px 20px;box-shadow:var(--card-shadow);margin-bottom:16px;transition:background .3s,border-color .3s,box-shadow .3s;}
+.card-title{font-weight:800;margin-bottom:12px;font-size:.98rem;color:var(--blue-navy);display:flex;align-items:center;gap:8px;}
+.golden{background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:var(--gold-text);border-radius:var(--card-radius);padding:18px 22px;margin-bottom:16px;box-shadow:var(--card-shadow);}
+.golden .gt{font-family:"LXGW WenKai",serif;font-size:1.15rem;line-height:1.7;}
+
+.formula{background:var(--formula-bg);border:1px solid var(--formula-border);border-radius:10px;padding:14px 18px;margin:12px 0;text-align:center;overflow-x:auto;transition:background .3s,border-color .3s;}
+.formula .cap{display:block;font-size:.8rem;color:var(--formula-cap);font-weight:700;margin-top:8px;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media(max-width:880px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.hero-img{width:100%;border-radius:var(--card-radius);border:var(--card-border);box-shadow:var(--card-shadow);display:block;margin:6px 0 4px;}
+.hero-cap{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px;}
+
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:var(--card-border);border-radius:var(--card-radius);background:var(--surface);margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .3s,border-color .3s;}
+.step-no{flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--step-no-bg);color:var(--step-no-text);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.step-h{font-weight:800;font-size:.95rem;color:var(--blue-navy);}
+.step-p{font-size:.87rem;color:var(--muted);margin-top:3px;}
+.step-p code{background:var(--blue-50);color:var(--blue-text);padding:1px 6px;border-radius:5px;font-size:.82rem;}
+
+.tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px;overflow:hidden;border-radius:10px;}
+.tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+.tbl thead th{background:var(--blue-navy);color:#fff;font-weight:700;font-size:.82rem;}
+.tbl tbody th{background:var(--blue-50);font-weight:700;color:var(--blue-text);white-space:nowrap;}
+.tbl tbody tr:nth-child(even) td{background:var(--blue-50);}
+.tag-y{color:#047857;font-weight:700;background:var(--green-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-r{color:#B91C1C;font-weight:700;background:var(--red-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-o{color:#B45309;font-weight:700;background:var(--orange-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-b{color:#1E40AF;font-weight:700;background:var(--blue-100);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-p{color:#6D28D9;font-weight:700;background:var(--purple-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:880px){.pc{grid-template-columns:1fr;}}
+.pc-pro{background:var(--green-50);border:1px solid var(--green-100);border-radius:var(--card-radius);padding:16px 18px;}
+.pc-con{background:var(--orange-50);border:1px solid var(--orange-100);border-radius:var(--card-radius);padding:16px 18px;}
+.pc h3{font-weight:800;margin-bottom:10px;font-size:.95rem;}
+.pc ul{list-style:none;}
+.pc li{font-size:.86rem;padding:5px 0 5px 22px;position:relative;}
+.pc-pro li::before{content:"✅";position:absolute;left:0;}
+.pc-con li::before{content:"⚠️";position:absolute;left:0;}
+
+.app-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:880px){.app-grid{grid-template-columns:1fr;}}
+.app-card{border:var(--card-border);border-radius:var(--card-radius);padding:14px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.app-card .ac-t{font-weight:800;color:var(--blue-navy);font-size:.92rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+.app-card .ac-d{font-size:.84rem;color:var(--muted);margin-top:6px;}
+.app-card .ac-f{font-size:.8rem;color:var(--blue-text);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-weight:600;}
+
+.quote-box{background:var(--blue-50);border-left:4px solid var(--blue-deep);border-radius:0 12px 12px 0;padding:16px 20px;margin:12px 0;}
+.quote-box .q-en{font-family:"Noto Serif SC",serif;font-size:1.05rem;font-style:italic;color:var(--blue-navy);font-weight:600;line-height:1.6;}
+.quote-box .q-zh{font-size:.92rem;color:var(--muted);margin-top:8px;}
+.quote-box .q-src{font-size:.78rem;color:var(--blue-text);margin-top:10px;font-weight:700;}
+
+svg text{font-family:var(--font-body);}
+footer{max-width:1200px;margin:10px auto 40px;padding:18px 24px;color:var(--muted);font-size:.8rem;text-align:center;}
+
+@media print{
+  .nav-bar,.side-nav,.theme-pick{display:none;}
+  .app{display:block;}
+  .module{display:block!important;page-break-after:always;}
+}
+</style>
+</head>
+<body data-theme="tech">
+<header class="app-header">
+  <div class="header-inner">
+    <svg class="deco" viewBox="0 0 100 100"><g fill="#fff"><circle cx="20" cy="25" r="6"/><circle cx="55" cy="18" r="4"/><circle cx="78" cy="40" r="7"/><circle cx="35" cy="60" r="5"/><circle cx="70" cy="70" r="4"/></g></svg>
+    <h1>地理学第一定律</h1>
+    <div class="en">Tobler's First Law of Geography · GIS空间分析的理论基石</div>
+    <div class="tag">📚 GIS专业入门 · 空间分析 · Waldo Tobler 1970</div>
+  </div>
+</header>
+
+<nav class="nav-bar"><div class="nav-inner" id="topnav">
+  <span class="theme-pick">🎨 主题
+    <select id="themePick" onchange="document.body.dataset.theme=this.value">
+      <option value="tech">科技学术风</option>
+      <option value="flat">扁平插画风</option>
+      <option value="dopamine">多巴胺手绘风</option>
+      <option value="dark">暗色科技风</option>
+    </select>
+  </span>
+</div></nav>
+
+<div class="app">
+  <aside class="side-nav" id="sidenav"></aside>
+  <main class="content">
+
+    <!-- ===== 模块1：一图读懂 ===== -->
+    <section class="module active" data-id="cover">
+      <h2><span class="sec-num">★</span>一图读懂</h2>
+      <div class="sub">空间相关性的基石——近处的事物比远处的事物更相关。</div>
+      <img class="hero-img" src="地理学第一定律_概念底图.png" alt="地理学第一定律概念图">
+      <div class="hero-cap">地理学第一定律概念可视化：同心圆涟漪表示空间相关性随距离衰减</div>
+
+      <div class="card">
+        <div class="card-title">🔁 核心逻辑闭环</div>
+        <svg viewBox="0 0 700 200" style="width:100%;height:auto;display:block;">
+          <!-- 中心节点 -->
+          <circle cx="350" cy="100" r="42" fill="var(--blue-deep)" opacity="0.95"/>
+          <text x="350" y="96" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">第一定律</text>
+          <text x="350" y="114" text-anchor="middle" fill="#fff" font-size="11">近相关 · 远衰减</text>
+          <!-- 四个应用节点 -->
+          <g>
+            <rect x="40" y="30" width="130" height="50" rx="10" fill="var(--blue-50)" stroke="var(--blue-deep)" stroke-width="1.5"/>
+            <text x="105" y="52" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">空间自相关</text>
+            <text x="105" y="70" text-anchor="middle" fill="var(--muted)" font-size="10">Moran's I / Geary's C</text>
+          </g>
+          <g>
+            <rect x="530" y="30" width="130" height="50" rx="10" fill="var(--green-50)" stroke="var(--green)" stroke-width="1.5"/>
+            <text x="595" y="52" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">距离衰减</text>
+            <text x="595" y="70" text-anchor="middle" fill="var(--muted)" font-size="10">引力模型 / 重力模型</text>
+          </g>
+          <g>
+            <rect x="40" y="120" width="130" height="50" rx="10" fill="var(--orange-50)" stroke="var(--orange)" stroke-width="1.5"/>
+            <text x="105" y="142" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">空间插值</text>
+            <text x="105" y="160" text-anchor="middle" fill="var(--muted)" font-size="10">IDW / Kriging / 样条</text>
+          </g>
+          <g>
+            <rect x="530" y="120" width="130" height="50" rx="10" fill="var(--purple-50)" stroke="var(--purple)" stroke-width="1.5"/>
+            <text x="595" y="142" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">地统计学</text>
+            <text x="595" y="160" text-anchor="middle" fill="var(--muted)" font-size="10">变异函数 / 区域化变量</text>
+          </g>
+          <!-- 连接线 -->
+          <line x1="170" y1="55" x2="310" y2="90" stroke="var(--blue-deep)" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="530" y1="55" x2="390" y2="90" stroke="var(--green)" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="170" y1="145" x2="310" y2="110" stroke="var(--orange)" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="530" y1="145" x2="390" y2="110" stroke="var(--purple)" stroke-width="2" marker-end="url(#arrow)"/>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="currentColor"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="golden"><span class="gt">💡 一句话理解：就像往平静的湖面扔一颗石子，涟漪越往外越弱——地理世界中，距离越近的事物联系越紧密，距离越远联系越稀疏。</span></div>
+    </section>
+
+    <!-- ===== 模块2：定律与缘起 ===== -->
+    <section class="module" data-id="s1">
+      <h2><span class="sec-num">1</span>定律与缘起</h2>
+      <div class="sub">谁提出的？原文是什么？在什么背景下诞生？</div>
+
+      <div class="hook">📌 这不是一条"物理定律"，而是地理学家对空间规律的深刻洞察——被称为"地理学中最广为人知的法则"。</div>
+
+      <div class="card">
+        <div class="card-title">📜 定律原文</div>
+        <div class="quote-box">
+          <div class="q-en">"Everything is related to everything else, but near things are more related than distant things."</div>
+          <div class="q-zh">任何事物都与其他事物相关，但近处的事物比远处的事物更相关。</div>
+          <div class="q-src">—— Waldo R. Tobler, 1970, 《A Computer Movie Simulating Urban Growth in the Detroit Region》</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">👤 提出者：Waldo Tobler</div>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.8;">
+            <strong>沃尔多·托布勒</strong>（1930–2018），美籍瑞士地理学家，加州大学圣塔芭芭拉分校（UCSB）地理学荣誉退休教授。
+          </p>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.8;margin-top:8px;">
+            他是<strong>计算机制图学</strong>和<strong>地理信息科学</strong>的先驱之一，在地图投影、流场制图（flow mapping）、人口迁移模拟等领域贡献卓著。
+          </p>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.8;margin-top:8px;">
+            2007年获美国地理学家协会（AAG）最高荣誉——<strong>终生成就奖</strong>。
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">📖 诞生背景</div>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.8;">
+            1970年，Tobler在论文中用计算机动画模拟<strong>底特律地区的城市增长</strong>过程。在讨论人口迁移的空间相互作用时，他以"旁白"的方式写下了这句话。
+          </p>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.8;margin-top:8px;">
+            最初并非作为正式"定律"提出，而是一句<strong>经验性观察</strong>。但因其精准捕捉了地理数据的本质特征，被后续学者广泛引用，逐渐成为地理学的"第一定律"。
+          </p>
+          <div class="hook" style="margin-top:12px;font-size:.84rem;">💡 有趣的是：Tobler本人后来表示，他认为这句话"被过度引用了"。</div>
+        </div>
+      </div>
+
+      <div class="golden"><span class="gt">🎯 核心地位：第一定律是GIS空间分析的"公理级"前提——几乎所有空间统计、空间插值、空间建模方法都建立在"空间数据存在自相关性"这一认知之上。</span></div>
+    </section>
+
+    <!-- ===== 模块3：通俗理解 ===== -->
+    <section class="module" data-id="s2">
+      <h2><span class="sec-num">2</span>通俗理解</h2>
+      <div class="sub">用生活中的例子，把抽象定律讲明白。</div>
+
+      <div class="hook">🌍 第一定律不是地理学的"专利"——它藏在你每天的生活里。</div>
+
+      <div class="step"><div class="step-no">🏠</div><div>
+        <div class="step-h">例子一：房价</div>
+        <div class="step-p">同一城市中，相邻小区的房价往往很接近；而市中心与远郊的房价可能相差数倍。<strong>距离越近，价格越相似</strong>——这就是空间自相关的直观体现。房地产评估中的"比较法"，本质上就是在运用第一定律。</div>
+      </div></div>
+
+      <div class="step"><div class="step-no">🌡️</div><div>
+        <div class="step-h">例子二：气温</div>
+        <div class="step-p">相邻两个气象站的气温读数通常差异不大；如果一个站测得30°C，50公里外的站不太可能是-10°C。气象学家用<strong>空间插值</strong>（如反距离权重IDW）从有限站点推算全域温度分布，背后的假设正是第一定律。</div>
+      </div></div>
+
+      <div class="step"><div class="step-no">🗣️</div><div>
+        <div class="step-h">例子三：方言与文化</div>
+        <div class="step-p">相邻村镇的方言、饮食习惯、民俗传统往往相似；距离越远，文化差异越大。"五里不同音，十里不同俗"——中国古人早已观察到这一空间规律。语言学中的<strong>方言等语线（isogloss）</strong>就是文化空间自相关的边界。</div>
+      </div></div>
+
+      <div class="step"><div class="step-no">🛒</div><div>
+        <div class="step-h">例子四：消费行为</div>
+        <div class="step-p">你更可能去家附近的超市购物，而不是10公里外的同品牌门店。<strong>距离衰减</strong>效应在商业地理中无处不在——零售商的选址模型、商圈划分都以第一定律为基础。</div>
+      </div></div>
+
+      <div class="card">
+        <div class="card-title">🤔 关键辨析："相关"≠"相同"</div>
+        <p style="font-size:.88rem;color:var(--muted);line-height:1.8;">
+          第一定律说的是"近的事物更<strong>相关</strong>"，而不是"近的事物一定<strong>相同</strong>"。
+        </p>
+        <p style="font-size:.88rem;color:var(--muted);line-height:1.8;margin-top:6px;">
+          例如：相邻两块地，一块是住宅、一块是公园，用途完全不同——但它们的<strong>地价、周边配套、交通条件</strong>仍然高度相关。第一定律描述的是统计意义上的趋势，而非绝对的一一对应。
+        </p>
+      </div>
+
+      <div class="golden"><span class="gt">💡 记忆口诀：近朱者赤，近墨者黑——地理世界中，"近"就是最大的相关性来源。</span></div>
+    </section>
+
+    <!-- ===== 模块4：数学表达 ===== -->
+    <section class="module" data-id="s3">
+      <h2><span class="sec-num">3</span>数学表达</h2>
+      <div class="sub">第一定律如何用公式精确描述？三个核心数学工具。</div>
+
+      <div class="hook">📐 第一定律本身是定性描述，但它催生了一系列精确的数学工具——这正是GIS从"经验"走向"科学"的关键。</div>
+
+      <div class="card">
+        <div class="card-title">① 距离衰减函数（Distance Decay）</div>
+        <p style="font-size:.88rem;color:var(--muted);margin-bottom:10px;">
+          空间相互作用的强度 $I$ 随距离 $d$ 增加而衰减。最常见的是<strong>幂律衰减</strong>和<strong>指数衰减</strong>两种形式：
+        </p>
+        <div class="formula">$$I(d) = k \cdot d^{-\beta} \quad \text{（幂律衰减）} \qquad \text{或} \qquad I(d) = k \cdot e^{-\alpha d} \quad \text{（指数衰减）}$$<span class="cap">$k$ 为比例常数，$\beta$/$\alpha$ 为衰减系数（距离敏感度），$d$ 为两点间距离</span></div>
+        <p style="font-size:.86rem;color:var(--muted);margin-top:10px;">
+          <span class="tag-b">幂律</span> 适用于人口迁移、贸易流量等"长尾"场景；<span class="tag-o">指数</span> 适用于短距离交互（如步行购物）。GIS中的<strong>引力模型</strong> $I_{ij} = k \frac{P_i P_j}{d_{ij}^{\beta}}$ 就是距离衰减的直接应用。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">② 空间权重矩阵（Spatial Weights Matrix）</div>
+        <p style="font-size:.88rem;color:var(--muted);margin-bottom:10px;">
+          为了在计算中表达"谁和谁是邻居"，GIS中用 $n \times n$ 的空间权重矩阵 $W$ 来量化空间关系。元素 $w_{ij}$ 表示区域 $i$ 与区域 $j$ 的空间关联强度：
+        </p>
+        <div class="formula">$$W = \begin{bmatrix} w_{11} & w_{12} & \cdots & w_{1n} \\ w_{21} & w_{22} & \cdots & w_{2n} \\ \vdots & \vdots & \ddots & \vdots \\ w_{n1} & w_{n2} & \cdots & w_{nn} \end{bmatrix}, \quad w_{ii}=0$$<span class="cap">对角线为0（区域不与自己相邻）；常用类型：邻接权重（Rook/Queen）、距离权重、K近邻权重</span></div>
+        <div class="grid-3" style="margin-top:12px;">
+          <div style="background:var(--blue-50);padding:10px 12px;border-radius:8px;font-size:.8rem;">
+            <strong style="color:var(--blue-text);">邻接权重</strong><br>
+            $w_{ij}=1$ 若共享边界/顶点<br>
+            <span style="color:var(--muted);">适用于行政区划</span>
+          </div>
+          <div style="background:var(--green-50);padding:10px 12px;border-radius:8px;font-size:.8rem;">
+            <strong style="color:var(--green);">距离权重</strong><br>
+            $w_{ij}=1/d_{ij}$ 或阈值内为1<br>
+            <span style="color:var(--muted);">适用于点数据</span>
+          </div>
+          <div style="background:var(--purple-50);padding:10px 12px;border-radius:8px;font-size:.8rem;">
+            <strong style="color:var(--purple);">K近邻权重</strong><br>
+            每个点取最近K个为邻居<br>
+            <span style="color:var(--muted);">保证每个对象都有邻居</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">③ 全局Moran's I（空间自相关度量）</div>
+        <p style="font-size:.88rem;color:var(--muted);margin-bottom:10px;">
+          第一定律说"近的事物更相关"——<strong>有多相关？</strong>Moran's I 给出了量化答案。它是最常用的全局空间自相关统计量：
+        </p>
+        <div class="formula">$$I = \frac{n}{S_0} \cdot \frac{\sum_{i=1}^{n}\sum_{j=1}^{n} w_{ij}(x_i - \bar{x})(x_j - \bar{x})}{\sum_{i=1}^{n}(x_i - \bar{x})^2}$$<span class="cap">$n$=样本数，$S_0=\sum\sum w_{ij}$=权重和，$x_i$=属性值，$\bar{x}$=均值，$w_{ij}$=空间权重</span></div>
+        <table class="tbl" style="margin-top:14px;">
+          <thead><tr><th>Moran's I 取值</th><th>空间模式</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><th>$I > 0$</th><td><span class="tag-y">正空间自相关</span></td><td>高值与高值聚集、低值与低值聚集（聚类）</td></tr>
+            <tr><th>$I = 0$</th><td><span class="tag-b">随机分布</span></td><td>无空间自相关，属性值随机排列</td></tr>
+            <tr><th>$I < 0$</th><td><span class="tag-r">负空间自相关</span></td><td>高值与低值相邻（分散/竞争）</td></tr>
+          </tbody>
+        </table>
+        <div class="hook" style="margin-top:12px;font-size:.84rem;">📌 第一定律预测：大多数地理现象的 Moran's I > 0（正自相关）。如果 Moran's I = 0，说明数据在空间上完全随机——这在地理世界中反而罕见。</div>
+      </div>
+
+      <div class="golden"><span class="gt">🎯 从定性到定量：第一定律 → 距离衰减函数 → 空间权重矩阵 → Moran's I，构成了GIS空间统计的核心方法论链条。</span></div>
+    </section>
+
+    <!-- ===== 模块5：GIS四大应用 ===== -->
+    <section class="module" data-id="s4">
+      <h2><span class="sec-num">4</span>GIS中的四大应用</h2>
+      <div class="sub">第一定律不是空谈——它支撑了GIS最核心的四大分析能力。</div>
+
+      <div class="hook">🛠️ 学GIS，绕不开这四个方向；而它们的底层逻辑，都是第一定律。</div>
+
+      <div class="app-grid">
+        <div class="app-card">
+          <div class="ac-t"><span style="background:var(--blue-deep);color:#fff;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;">①</span>空间自相关分析</div>
+          <div class="ac-d">
+            <strong>做什么：</strong>检测属性值在空间上是否存在聚集模式。<br>
+            <strong>核心方法：</strong>全局Moran's I、局部LISA（Anselin, 1995）、Geary's C、Getis-Ord G*。<br>
+            <strong>典型应用：</strong>犯罪热点识别、疾病聚集检测、房价空间分布分析、区域经济差异研究。
+          </div>
+          <div class="ac-f">🔑 本质：检验"近的事物是否真的更相似"——验证第一定律在具体数据中的表现。</div>
+        </div>
+
+        <div class="app-card">
+          <div class="ac-t"><span style="background:var(--green);color:#fff;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;">②</span>距离衰减与空间相互作用</div>
+          <div class="ac-d">
+            <strong>做什么：</strong>建模两地之间的交互强度（人流、物流、信息流）随距离的变化规律。<br>
+            <strong>核心方法：</strong>引力模型（Gravity Model）、潜能模型（Potential Model）、Huff模型（商圈竞争）。<br>
+            <strong>典型应用：</strong>城市间人口迁移预测、商圈划分与门店选址、交通流量预测、公共服务设施可达性分析。
+          </div>
+          <div class="ac-f">🔑 本质：量化"距离越远、交互越弱"——第一定律最直接的数学表达。</div>
+        </div>
+
+        <div class="app-card">
+          <div class="ac-t"><span style="background:var(--orange);color:#fff;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;">③</span>空间插值</div>
+          <div class="ac-d">
+            <strong>做什么：</strong>从有限的采样点推算整个区域的连续表面（"以点代面"）。<br>
+            <strong>核心方法：</strong>反距离权重（IDW）、克里金（Kriging）、样条函数（Spline）、趋势面分析。<br>
+            <strong>典型应用：</strong>气温/降水空间分布图绘制、土壤属性空间预测、环境污染扩散模拟、数字高程模型（DEM）构建。
+          </div>
+          <div class="ac-f">🔑 本质：利用"近点更相似"来估算未知点——如果没有第一定律，插值就没有理论依据。</div>
+        </div>
+
+        <div class="app-card">
+          <div class="ac-t"><span style="background:var(--purple);color:#fff;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;">④</span>地统计学</div>
+          <div class="ac-d">
+            <strong>做什么：</strong>研究区域化变量（Regionalized Variable）的空间结构与随机性，提供最优无偏估计。<br>
+            <strong>核心方法：</strong>变异函数/半方差图（Variogram）、普通克里金/协同克里金/指示克里金、随机模拟。<br>
+            <strong>典型应用：</strong>矿产资源储量估算、土壤重金属污染评价、地下水污染物分布、精准农业变量施肥。
+          </div>
+          <div class="ac-f">🔑 本质：用变异函数精确描述"相关性如何随距离变化"——第一定律的高级量化形式。</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">🗺️ 应用全景：第一定律在GIS课程体系中的位置</div>
+        <svg viewBox="0 0 700 260" style="width:100%;height:auto;display:block;">
+          <!-- 顶层 -->
+          <rect x="250" y="10" width="200" height="44" rx="10" fill="var(--blue-navy)"/>
+          <text x="350" y="32" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">地理学第一定律</text>
+          <text x="350" y="48" text-anchor="middle" fill="rgba(255,255,255,.8)" font-size="10">空间自相关 · 距离衰减</text>
+          <!-- 连接线 -->
+          <line x1="350" y1="54" x2="350" y2="74" stroke="var(--blue-deep)" stroke-width="2"/>
+          <line x1="100" y1="74" x2="600" y2="74" stroke="var(--blue-deep)" stroke-width="2"/>
+          <line x1="100" y1="74" x2="100" y2="94" stroke="var(--blue-deep)" stroke-width="2"/>
+          <line x1="267" y1="74" x2="267" y2="94" stroke="var(--blue-deep)" stroke-width="2"/>
+          <line x1="433" y1="74" x2="433" y2="94" stroke="var(--blue-deep)" stroke-width="2"/>
+          <line x1="600" y1="74" x2="600" y2="94" stroke="var(--blue-deep)" stroke-width="2"/>
+          <!-- 四大方向 -->
+          <g>
+            <rect x="30" y="94" width="140" height="40" rx="8" fill="var(--blue-50)" stroke="var(--blue-deep)" stroke-width="1.5"/>
+            <text x="100" y="118" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">空间统计</text>
+          </g>
+          <g>
+            <rect x="197" y="94" width="140" height="40" rx="8" fill="var(--green-50)" stroke="var(--green)" stroke-width="1.5"/>
+            <text x="267" y="118" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">空间相互作用</text>
+          </g>
+          <g>
+            <rect x="363" y="94" width="140" height="40" rx="8" fill="var(--orange-50)" stroke="var(--orange)" stroke-width="1.5"/>
+            <text x="433" y="118" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">空间插值</text>
+          </g>
+          <g>
+            <rect x="530" y="94" width="140" height="40" rx="8" fill="var(--purple-50)" stroke="var(--purple)" stroke-width="1.5"/>
+            <text x="600" y="118" text-anchor="middle" fill="var(--blue-navy)" font-size="12" font-weight="800">地统计学</text>
+          </g>
+          <!-- 具体课程 -->
+          <g font-size="10" fill="var(--muted)">
+            <text x="100" y="158" text-anchor="middle">Moran's I / LISA</text>
+            <text x="100" y="174" text-anchor="middle">空间回归 / 贝叶斯</text>
+            <text x="100" y="190" text-anchor="middle">地理探测器</text>
+
+            <text x="267" y="158" text-anchor="middle">引力模型 / Huff模型</text>
+            <text x="267" y="174" text-anchor="middle">可达性分析</text>
+            <text x="267" y="190" text-anchor="middle">OD矩阵 / 网络分析</text>
+
+            <text x="433" y="158" text-anchor="middle">IDW / Kriging</text>
+            <text x="433" y="174" text-anchor="middle">样条 / 趋势面</text>
+            <text x="433" y="190" text-anchor="middle">DEM构建</text>
+
+            <text x="600" y="158" text-anchor="middle">变异函数分析</text>
+            <text x="600" y="174" text-anchor="middle">协同/指示克里金</text>
+            <text x="600" y="190" text-anchor="middle">随机模拟</text>
+          </g>
+          <!-- 底部应用领域 -->
+          <rect x="30" y="210" width="640" height="36" rx="8" fill="var(--blue-navy)" opacity="0.08"/>
+          <text x="350" y="233" text-anchor="middle" fill="var(--blue-navy)" font-size="11" font-weight="700">应用领域：城市规划 · 公共卫生 · 环境科学 · 交通运输 · 农业 · 犯罪学 · 经济学 · 生态学</text>
+        </svg>
+      </div>
+
+      <div class="golden"><span class="gt">🎯 一句话总结：第一定律是GIS的"万有引力"——它不直接解决问题，但几乎所有GIS空间分析方法都建立在它之上。</span></div>
+    </section>
+
+    <!-- ===== 模块6：局限与修正 ===== -->
+    <section class="module" data-id="s5">
+      <h2><span class="sec-num">5</span>局限与修正</h2>
+      <div class="sub">第一定律是真理吗？有什么例外？后来的学者如何补充？</div>
+
+      <div class="hook">⚖️ 任何定律都有适用边界——理解第一定律的局限，才能正确运用它。</div>
+
+      <div class="pc">
+        <div class="pc-pro">
+          <h3>✅ 第一定律的价值</h3>
+          <ul>
+            <li>为GIS空间分析提供了统一的理论前提</li>
+            <li>解释了为什么"空间数据不是独立同分布（i.i.d.）"——这是空间统计区别于经典统计的根本原因</li>
+            <li>指导了从空间插值到空间建模的几乎所有方法设计</li>
+            <li>简洁、直观、易于传播，成为地理学的"名片"</li>
+            <li>可量化验证（Moran's I等统计量），具备可证伪性</li>
+          </ul>
+        </div>
+        <div class="pc-con">
+          <h3>⚠️ 第一定律的局限</h3>
+          <ul>
+            <li><strong>空间异质性</strong>（Spatial Heterogeneity）：不同区域的关系强度可能不同，"远近"不是唯一决定因素</li>
+            <li><strong>尺度效应</strong>（Scale Effect）：同一现象在不同空间尺度下，自相关程度可能完全不同（可变面元问题MAUP）</li>
+            <li><strong>非空间因素</strong>：制度、文化、技术连接（如互联网）可能削弱甚至逆转距离衰减</li>
+            <li><strong>定性表述</strong>："更相关"缺乏精确阈值，需要结合具体数据和方法判断</li>
+            <li><strong>边界效应</strong>：研究区域边界附近的对象，其"邻居"可能被人为截断</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">📚 重要补充：Tobler第二定律与其他学者的贡献</div>
+
+        <div class="step"><div class="step-no">📜</div><div>
+          <div class="step-h">Tobler第二定律（地理学第二定律）</div>
+          <div class="step-p">
+            "The phenomenon external to a geographic area of interest affects what goes on inside."<br>
+            <em>（研究区域外部的现象会影响区域内部发生的事情。）</em><br>
+            第一定律关注区域<strong>内部</strong>的空间相关性，第二定律强调<strong>外部边界</strong>的开放性——任何地理区域都不是孤立的系统。两者结合，构成了对地理空间更完整的认知。
+          </div>
+        </div></div>
+
+        <div class="step"><div class="step-no">🔬</div><div>
+          <div class="step-h">Anselin的局部空间自相关（LISA, 1995）</div>
+          <div class="step-p">
+            Luc Anselin提出<strong>局部Moran's I</strong>（LISA），将全局自相关分解到每个空间单元，能够识别"高-高聚集""低-低聚集""高-低异常""低-高异常"四种局部模式。<br>
+            这弥补了第一定律"只看全局趋势、忽略局部异质性"的不足——<strong>全局正相关不代表每个局部都正相关</strong>。
+          </div>
+        </div></div>
+
+        <div class="step"><div class="step-no">🌐</div><div>
+          <div class="step-h">"死亡的距离"与互联网时代的反思</div>
+          <div class="step-p">
+            Cairncross（1997）提出"距离的死亡"（The Death of Distance）——互联网和通信技术是否让第一定律失效？<br>
+            后续研究表明：<strong>距离没有死亡，只是形式变了</strong>。信息流动的距离衰减确实减弱了，但物理物流、面对面交流、文化传播仍然遵循第一定律。甚至在网络空间中，"同温层""信息茧房"也形成了新的"距离"。
+          </div>
+        </div></div>
+      </div>
+
+      <div class="golden"><span class="gt">💡 成熟的认知：第一定律不是"绝对真理"，而是"有用的近似"——它是GIS分析的起点，而非终点。好的GIS研究者，既懂得运用它，也懂得何时质疑它。</span></div>
+    </section>
+
+    <!-- ===== 模块7：学习要点与思考题 ===== -->
+    <section class="module" data-id="s6">
+      <h2><span class="sec-num">6</span>学习要点与思考题</h2>
+      <div class="sub">面向GIS新生的核心概念速查 + 课后思考。</div>
+
+      <div class="hook">🎓 学完本页，你应该能回答以下问题。</div>
+
+      <div class="card">
+        <div class="card-title">📋 核心概念速查表</div>
+        <table class="tbl">
+          <thead><tr><th>概念</th><th>英文</th><th>一句话定义</th><th>与第一定律的关系</th></tr></thead>
+          <tbody>
+            <tr><th>空间自相关</th><td>Spatial Autocorrelation</td><td>属性值在空间上的非随机分布模式</td><td><span class="tag-b">核心体现</span></td></tr>
+            <tr><th>距离衰减</th><td>Distance Decay</td><td>交互强度随距离增加而降低的规律</td><td><span class="tag-b">数学表达</span></td></tr>
+            <tr><th>空间权重矩阵</th><td>Spatial Weights Matrix</td><td>量化空间邻接关系的n×n矩阵</td><td><span class="tag-o">计算工具</span></td></tr>
+            <tr><th>Moran's I</th><td>Moran's I</td><td>最常用的全局空间自相关统计量</td><td><span class="tag-o">量化验证</span></td></tr>
+            <tr><th>空间插值</th><td>Spatial Interpolation</td><td>由采样点推算连续表面的方法</td><td><span class="tag-y">应用领域</span></td></tr>
+            <tr><th>地统计学</th><td>Geostatistics</td><td>研究区域化变量空间结构的统计学分支</td><td><span class="tag-y">应用领域</span></td></tr>
+            <tr><th>空间异质性</th><td>Spatial Heterogeneity</td><td>空间关系随位置变化而不同的特性</td><td><span class="tag-r">局限补充</span></td></tr>
+            <tr><th>MAUP</th><td>Modifiable Areal Unit Problem</td><td>可变面元问题：分析结果受区划尺度影响</td><td><span class="tag-r">局限补充</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🤔 课后思考题（3题）</div>
+
+        <div class="step"><div class="step-no">1</div><div>
+          <div class="step-h">基础题：举一个你身边的例子</div>
+          <div class="step-p">请从你的日常生活中（如校园布局、外卖配送、同学籍贯分布等）找出一个符合地理学第一定律的现象，并说明"近"如何导致"更相关"。<br><span style="color:var(--blue-text);font-weight:600;">提示：可以尝试用"如果距离变远，会发生什么变化"来反证。</span></div>
+        </div></div>
+
+        <div class="step"><div class="step-no">2</div><div>
+          <div class="step-h">进阶题：Moran's I 的解读</div>
+          <div class="step-p">某研究对全国300个城市的人均GDP计算全局Moran's I，得到 $I = 0.42$，且通过了 $p < 0.01$ 的显著性检验。<br>
+          请回答：(1) 这说明人均GDP在空间上呈现什么模式？(2) 如果改用县级数据重新计算，Moran's I 可能变大还是变小？为什么？<br>
+          <span style="color:var(--blue-text);font-weight:600;">提示：思考尺度效应（MAUP）的影响。</span></div>
+        </div></div>
+
+        <div class="step"><div class="step-no">3</div><div>
+          <div class="step-h">挑战题：第一定律会被互联网"杀死"吗？</div>
+          <div class="step-p">有人认为，在互联网和即时通信时代，"距离"不再重要，地理学第一定律已经失效。请结合你对空间相互作用的理解，写一段200字左右的论述，表明你的观点并给出至少2个论据。<br>
+          <span style="color:var(--blue-text);font-weight:600;">提示：区分"信息流动"与"物理流动"；思考"数字鸿沟""同温层"等新概念。</span></div>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📖 推荐阅读与工具</div>
+        <div class="grid-2">
+          <div>
+            <p style="font-size:.86rem;font-weight:700;color:var(--blue-navy);margin-bottom:8px;">经典文献</p>
+            <ul style="font-size:.82rem;color:var(--muted);line-height:1.9;padding-left:18px;">
+              <li>Tobler, W. R. (1970). A Computer Movie Simulating Urban Growth in the Detroit Region. <em>Economic Geography</em>, 46(2), 234-240.</li>
+              <li>Anselin, L. (1995). Local Indicators of Spatial Association—LISA. <em>Geographical Analysis</em>, 27(2), 93-115.</li>
+              <li>Goodchild, M. F. (2004). The Validity and Usefulness of Laws in Geographic Information Science. <em>Annals of AAG</em>, 94(2), 300-303.</li>
+            </ul>
+          </div>
+          <div>
+            <p style="font-size:.86rem;font-weight:700;color:var(--blue-navy);margin-bottom:8px;">实践工具</p>
+            <ul style="font-size:.82rem;color:var(--muted);line-height:1.9;padding-left:18px;">
+              <li><strong>ArcGIS</strong>：Spatial Statistics Tools 工具箱（聚类分布、空间自相关）</li>
+              <li><strong>GeoDa</strong>：免费空间分析软件，Anselin团队开发，适合学习LISA</li>
+              <li><strong>Python</strong>：<code>pysal</code>（空间分析）、<code>esda</code>（探索性空间数据分析）</li>
+              <li><strong>R</strong>：<code>spdep</code>（空间依赖）、<code>gstat</code>（地统计）</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="golden"><span class="gt">🎓 学习寄语：第一定律是GIS的"第一课"——理解了它，你就拿到了打开空间分析大门的钥匙。但请记住：地理学的魅力，恰恰在于规律之中总有例外。</span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  🦞 地理学第一定律 · Tobler's First Law | GIS知识图解系列 | 技能 knowledge-illustrator v3 · 4主题可切换 | 公式 KaTeX · 图解 SVG
+</footer>
+
+<script>
+/* ===== 自动构建导航 ===== */
+const topnav=document.getElementById('topnav');
+const sidenav=document.getElementById('sidenav');
+const mods=[...document.querySelectorAll('.module')];
+const labels=mods.map(m=>{
+  const h=m.querySelector('h2');
+  const t=h?h.textContent.replace(/^[★\d ]+/,'').trim():m.dataset.id;
+  return {id:m.dataset.id,t};
+});
+labels.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='nav-btn'+(i===0?' active':'');b.textContent=s.t;
+  b.onclick=()=>show(s.id);topnav.insertBefore(b,topnav.querySelector('.theme-pick'));
+  const it=document.createElement('button');it.className='nav-item'+(i===0?' active':'');
+  it.innerHTML=`<span class="nav-num">${i===0?'★':i}</span>${s.t}`;
+  it.onclick=()=>show(s.id);sidenav.appendChild(it);
+});
+function show(id){
+  mods.forEach(m=>m.classList.toggle('active',m.dataset.id===id));
+  [...topnav.querySelectorAll('.nav-btn')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  const id=e.target.dataset.id;
+  [...topnav.querySelectorAll('.nav-btn')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+  [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+}});},{rootMargin:'-40% 0px -55% 0px'});
+mods.forEach(m=>obs.observe(m));
+</script>
+</body>
+</html>

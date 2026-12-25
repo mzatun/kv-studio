@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<!--
+  knowledge-illustrator · 遥感图像三大特征（空间 / 光谱 / 时间）专题图解
+  风格：tech 科技学术风（可一键切换 flat / dopamine / dark）
+  交付物：① AI 概念底图 + ② 交互式 HTML（KaTeX + SVG + 交互演示）
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>遥感图像三大特征 · 图解与专题讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Ma+Shan+Zheng&family=Long+Cang&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+:root{
+  --bg:#F4F8FF; --surface:#FFFFFF;
+  --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E1;
+  --blue:#3B82F6; --blue-deep:#2563EB; --blue-navy:#1E3A5F; --blue-text:#1E40AF;
+  --blue-50:#EFF6FF; --blue-100:#DBEAFE; --blue-200:#BFDBFE;
+  --green:#10B981; --green-50:#D1FAE5; --green-100:#A7F3D0;
+  --orange:#F59E0B; --orange-50:#FEF3C7; --orange-100:#FDE68A;
+  --red:#EF4444; --red-50:#FEE2E2; --red-100:#FECACA;
+  --purple:#8B5CF6; --purple-50:#EDE9FE; --purple-100:#DDD6FE;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#FEF9C3; --formula-border:#FDE68A; --formula-cap:#92660A;
+  --gold-1:#1E3A5F; --gold-2:#2563EB; --gold-text:#FFFFFF;
+  --card-border:1px solid var(--line); --card-radius:14px; --card-shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --demo-bg:#0B1220; --demo-text:#94A3B8;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+body[data-theme="flat"]{
+  --bg:#FFF7F0; --surface:#FFFFFF;
+  --ink:#2D3436; --muted:#6B7280;
+  --line:#FFE3D3; --line-2:#FFD0B8;
+  --blue:#FF7A45; --blue-deep:#F2562E; --blue-navy:#2D3436; --blue-text:#C2410C;
+  --blue-50:#FFF1EA; --blue-100:#FFD9C7; --blue-200:#FFC4A8;
+  --green:#11B68B; --green-50:#D7F7EE; --green-100:#9DEBD6;
+  --orange:#FFB142; --orange-50:#FFF3DA; --orange-100:#FFE0A8;
+  --red:#FF6B6B; --red-50:#FFE3E3; --red-100:#FFC4C4;
+  --purple:#7C5CFC; --purple-50:#ECE7FF; --purple-100:#D6CCFF;
+  --font-title:"ZCOOL KuaiLe",cursive; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#E6FFFA; --formula-border:#B2F0E4; --formula-cap:#0F766E;
+  --gold-1:#FF7A45; --gold-2:#11B68B; --gold-text:#FFFFFF;
+  --card-border:2px solid #FFE0CC; --card-radius:18px; --card-shadow:0 6px 0 #FFE0CC,0 10px 18px rgba(255,122,69,.12);
+  --demo-bg:#FFF1EA; --demo-text:#C2410C;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.1rem;
+}
+body[data-theme="dopamine"]{
+  --bg:#FFF0F6; --surface:#FFFFFF;
+  --ink:#3A0A4D; --muted:#8E44AD;
+  --line:#FFC2E2; --line-2:#FFA6D5;
+  --blue:#FF2E93; --blue-deep:#C41E7F; --blue-navy:#3A0A4D; --blue-text:#C41E7F;
+  --blue-50:#FFE6F4; --blue-100:#FFC2E2; --blue-200:#FFA6D5;
+  --green:#00C2A8; --green-50:#D4FBF4; --green-100:#9FEFE2;
+  --orange:#FF9F1C; --orange-50:#FFEFD6; --orange-100:#FFD99A;
+  --red:#FF5A5F; --red-50:#FFE0E1; --red-100:#FFB3B5;
+  --purple:#9B51E0; --purple-50:#F1E3FF; --purple-100:#DCC4FF;
+  --font-title:"Ma Shan Zheng",cursive; --font-body:"Long Cang",cursive;
+  --formula-bg:#FFF3A0; --formula-border:#FFD93D; --formula-cap:#9A6B00;
+  --gold-1:#FF2E93; --gold-2:#9B51E0; --gold-text:#FFFFFF;
+  --card-border:3px dashed #FF7AC0; --card-radius:22px 14px 22px 14px; --card-shadow:4px 4px 0 #FFD0EC,0 8px 16px rgba(255,46,147,.15);
+  --demo-bg:#2D0A4E; --demo-text:#FFC2E2;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.4rem;
+}
+body[data-theme="dark"]{
+  --bg:#0B1220; --surface:#111A2E;
+  --ink:#E2E8F0; --muted:#94A3B8;
+  --line:#1E293B; --line-2:#334155;
+  --blue:#38BDF8; --blue-deep:#0EA5E9; --blue-navy:#020617; --blue-text:#7DD3FC;
+  --blue-50:#0C1B2E; --blue-100:#0E2A45; --blue-200:#16456B;
+  --green:#34D399; --green-50:#06281F; --green-100:#0C3B2D;
+  --orange:#FBBF24; --orange-50:#2A210A; --orange-100:#3D2F0C;
+  --red:#F87171; --red-50:#2A1414; --red-100:#3D1B1B;
+  --purple:#A78BFA; --purple-50:#1B1430; --purple-100:#281F45;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#0E2233; --formula-border:#155E75; --formula-cap:#67E8F9;
+  --gold-1:#0F172A; --gold-2:#155E75; --gold-text:#E0F2FE;
+  --card-border:1px solid #1E293B; --card-radius:14px; --card-shadow:0 4px 14px rgba(0,0,0,.4);
+  --demo-bg:#060B16; --demo-text:#67E8F9;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.7;min-height:100dvh;transition:background .3s,color .3s;}
+button{font-family:inherit;}
+.katex{font-size:1.04em;}
+
+.app-header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blue-navy) 0%,var(--blue-deep) 55%,var(--blue) 100%);color:#fff;transition:background .3s;}
+.header-inner{position:relative;max-width:1200px;margin:0 auto;padding:30px 24px 26px;}
+.app-header h1{font-family:var(--font-title);font-size:var(--h1-size);font-weight:900;letter-spacing:1px;}
+.app-header .en{font-size:.95rem;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.app-header .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:999px;font-size:.8rem;font-weight:700;backdrop-filter:blur(4px);}
+.header-inner .deco{position:absolute;right:-40px;top:-30px;width:220px;height:220px;opacity:.18;pointer-events:none;}
+
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05);position:sticky;top:0;z-index:50;transition:background .3s,border-color .3s;}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.top-title{font-weight:800;font-size:.95rem;color:var(--ink);white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.theme-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.theme-pill{border:1.5px solid var(--line-2);background:var(--surface);color:var(--muted);cursor:pointer;font-weight:700;font-size:.75rem;padding:6px 10px;border-radius:999px;transition:all .16s;white-space:nowrap;}
+.theme-pill:hover{border-color:var(--blue);color:var(--blue-text);}
+.theme-pill.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25);}
+
+.app{display:flex;gap:20px;max-width:1200px;margin:20px auto;padding:0 24px;align-items:flex-start;}
+.side-nav{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;position:sticky;top:58px;max-height:calc(100dvh - 76px);overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;font-size:.83rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:all .16s;}
+.nav-item:active{transform:scale(.97);}
+.nav-item.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.nav-num{display:inline-flex;width:22px;height:22px;border-radius:50%;flex-shrink:0;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--blue-100);color:var(--blue-text);}
+.nav-item.active .nav-num{background:rgba(255,255,255,.24);color:#fff;}
+.content{flex:1;min-width:0;}
+.module{display:none;}
+.module.active{display:block;animation:modIn .26s cubic-bezier(.23,1,.32,1);}
+@keyframes modIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module h2{font-family:var(--font-title);font-size:1.4rem;font-weight:900;margin:0 0 6px;display:flex;align-items:center;gap:10px;color:var(--blue-navy);}
+.sec-num{display:inline-flex;width:32px;height:32px;border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-size:1rem;font-weight:800;background:var(--blue-deep);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px;}
+.hook{font-weight:700;font-size:.92rem;color:var(--blue-text);margin:0 0 16px;padding:10px 16px;background:var(--blue-50);border-radius:10px;border-left:4px solid var(--blue);}
+.card{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);padding:18px 20px;box-shadow:var(--card-shadow);margin-bottom:16px;transition:background .3s,border-color .3s,box-shadow .3s;}
+.card-title{font-weight:800;margin-bottom:12px;font-size:.98rem;color:var(--blue-navy);display:flex;align-items:center;gap:8px;}
+.golden{background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:var(--gold-text);border-radius:var(--card-radius);padding:18px 22px;margin-bottom:16px;box-shadow:var(--card-shadow);}
+.golden .gt{font-family:"LXGW WenKai",serif;font-size:1.12rem;line-height:1.7;}
+.formula{background:var(--formula-bg);border:1px solid var(--formula-border);border-radius:10px;padding:14px 18px;margin:12px 0;text-align:center;overflow-x:auto;transition:background .3s,border-color .3s;}
+.formula .cap{display:block;font-size:.8rem;color:var(--formula-cap);font-weight:700;margin-top:8px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:880px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+.hero-img{width:100%;border-radius:var(--card-radius);border:var(--card-border);box-shadow:var(--card-shadow);display:block;margin:6px 0 4px;}
+.hero-cap{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px;}
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:var(--card-border);border-radius:var(--card-radius);background:var(--surface);margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .3s,border-color .3s;}
+.step-no{flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--step-no-bg);color:var(--step-no-text);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.step-h{font-weight:800;font-size:.95rem;color:var(--blue-navy);}
+.step-p{font-size:.87rem;color:var(--muted);margin-top:3px;}
+.step-p code{background:var(--blue-50);color:var(--blue-text);padding:1px 6px;border-radius:5px;font-size:.82rem;}
+.tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px;overflow:hidden;border-radius:10px;}
+.tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+.tbl thead th{background:var(--blue-navy);color:#fff;font-weight:700;font-size:.82rem;}
+.tbl tbody th{background:var(--blue-50);font-weight:700;color:var(--blue-text);white-space:nowrap;}
+.tbl tbody tr:nth-child(even) td{background:var(--blue-50);}
+.tag-y{color:#047857;font-weight:700;background:var(--green-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-r{color:#B91C1C;font-weight:700;background:var(--red-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-o{color:#B45309;font-weight:700;background:var(--orange-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+
+/* feature cards */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:880px){.feat-grid{grid-template-columns:1fr;}}
+.feat{border:var(--card-border);border-radius:var(--card-radius);padding:16px 18px;background:var(--surface);box-shadow:var(--card-shadow);cursor:pointer;transition:all .16s;}
+.feat:hover{border-color:var(--blue);}
+.feat.active{border-color:var(--blue-deep);box-shadow:0 6px 18px rgba(37,99,235,.2);}
+.feat .ft{font-weight:800;color:var(--blue-navy);font-size:1rem;display:flex;align-items:center;gap:8px;}
+.feat .fe{font-size:.72rem;color:var(--muted);font-weight:500;}
+.feat p{font-size:.84rem;color:var(--muted);margin-top:8px;}
+
+.scene-svg{width:100%;background:var(--blue-50);border-radius:10px;border:1px solid var(--line);display:block;}
+.axis-lab{font-size:11px;fill:var(--muted);}
+.tri-btn{border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 14px;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .16s;}
+.tri-btn:hover{border-color:var(--blue);}
+.tri-btn.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;}
+.pill{display:inline-block;background:var(--blue-50);color:var(--blue-text);border:1px solid var(--blue-100);border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin:2px 3px;}
+.app-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:880px){.app-grid{grid-template-columns:1fr;}}
+.app-card{border:var(--card-border);border-radius:var(--card-radius);padding:14px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.app-card .ac-t{font-weight:800;color:var(--blue-navy);font-size:.92rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+svg text{font-family:var(--font-body);}
+.legend3{display:flex;gap:18px;flex-wrap:wrap;font-size:.82rem;margin-top:8px;}
+.legend3 span{display:inline-flex;align-items:center;gap:6px;}
+footer{max-width:1200px;margin:10px auto 40px;padding:18px 24px;color:var(--muted);font-size:.8rem;text-align:center;}
+</style>
+</head>
+<body data-theme="tech">
+<header class="app-header">
+  <div class="header-inner">
+    <svg class="deco" viewBox="0 0 100 100"><g fill="#fff"><circle cx="20" cy="25" r="6"/><circle cx="55" cy="18" r="4"/><circle cx="78" cy="40" r="7"/><circle cx="35" cy="60" r="5"/><circle cx="70" cy="70" r="4"/></g></svg>
+    <h1>遥感图像的三大特征</h1>
+    <div class="en">Three Characteristics of Remote Sensing Imagery — Spatial · Spectral · Temporal</div>
+    <div class="tag">🏷️ 空间分辨率 · 光谱分辨率 · 时间分辨率 · 遥感数据立方体</div>
+  </div>
+</header>
+
+<nav class="nav-bar"><div class="nav-inner" id="topnav">
+  <div class="top-title">📡 遥感图像的三大特征</div>
+  <div class="theme-pills" id="themePills">
+    <button type="button" class="theme-pill" data-theme="tech">科技学术</button>
+    <button type="button" class="theme-pill" data-theme="flat">扁平插画</button>
+    <button type="button" class="theme-pill" data-theme="dopamine">多巴胺</button>
+    <button type="button" class="theme-pill" data-theme="dark">暗色科技</button>
+  </div>
+</div></nav>
+
+<div class="app">
+  <aside class="side-nav" id="sidenav"></aside>
+  <main class="content">
+
+    <!-- ===== 封面 ===== -->
+    <section class="module active" data-id="cover">
+      <h2><span class="sec-num">★</span>一图读懂三大特征</h2>
+      <div class="sub">从一张「照片」到一座「数据立方体」——遥感不仅是图片，更是按空间、光谱、时间三个维度组织的观测。</div>
+      <img class="hero-img" src="Clean_academic_3D_scientific_d_2026-07-27T07-28-36.png" alt="遥感数据立方体概念底图">
+      <div class="hero-cap">概念可视化：遥感数据立方体——顶面为空间网格，侧面为光谱波段堆叠，正面为时间序列</div>
+      <div class="card">
+        <div class="card-title">🔁 一句话总览</div>
+        <p style="font-size:.92rem;color:var(--muted)">一幅遥感影像可看作一个四维观测函数：在<strong>平面位置 (x, y)</strong> 上，对<strong>不同波长 (λ)</strong> 于<strong>不同时间 (t)</strong> 记录地物的电磁波响应。按这一框架，遥感图像的特征归纳为三大类：</p>
+        <div class="formula">$$DN = f(x,\;y,\;\lambda,\;t)$$<span class="cap">DN = 数字量化值（像元灰度）；四大自变量即空间、光谱、时间 + 波段响应</span></div>
+        <div class="golden" style="margin-top:14px"><span class="gt">💡 一句话理解：普通照片只记「某处在某刻是什么颜色」；遥感影像还能告诉你「同一地点在多个波段、多个时间点分别长什么样」——这正是空间、光谱、时间三大特征的由来。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 总览 ===== -->
+    <section class="module" data-id="overview">
+      <h2><span class="sec-num">1</span>三大特征总览</h2>
+      <div class="sub">空间回答「在哪、长啥样」，光谱回答「是什么地物」，时间回答「怎么变」</div>
+      <div class="hook">学习框架：任何一景遥感数据都可沿三个正交维度刻画——<b>空间维</b>（几何/位置）、<b>光谱维</b>（波长/波段）、<b>时间维</b>（重访/序列）。三者共同决定一幅影像「能看多细、能辨什么、能追多快」。</div>
+      <div class="feat-grid">
+        <div class="feat" data-go="spatial"><div class="ft">🗺️ 空间特征 <span class="fe">Spatial</span></div><p><b>空间分辨率</b>与几何信息：像元大小、位置、形状、大小、纹理、空间格局。决定「看得清不清、地物轮廓准不准」。</p></div>
+        <div class="feat" data-go="spectral"><div class="ft">🌈 光谱特征 <span class="fe">Spectral</span></div><p><b>光谱分辨率</b>与波谱响应：波段数、波段宽度、地物波谱曲线。决定「能否区分植被/水体/土壤等」。</p></div>
+        <div class="feat" data-go="temporal"><div class="ft">⏱️ 时间特征 <span class="fe">Temporal</span></div><p><b>时间分辨率</b>与重访周期：观测频次、时间序列、变化检测。决定「能多快发现变化、追踪动态」。</p></div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">📦 遥感数据立方体（Data Cube）视角</div>
+        <svg class="scene-svg" viewBox="0 0 520 230" id="cubeSvg"></svg>
+        <p style="font-size:.85rem;color:var(--muted);margin-top:8px;">立方体：X–Y 为<strong>空间</strong>（两维平面），Z 叠加<strong>光谱波段</strong>；再以时间为轴堆叠多景，构成 4 维数据立方体（x, y, λ, t）。点开上方卡片可进入对应章节。</p>
+      </div>
+    </section>
+
+    <!-- ===== 空间特征 ===== -->
+    <section class="module" data-id="spatial">
+      <h2><span class="sec-num">2</span>空间特征（Spatial）</h2>
+      <div class="sub">空间分辨率 = 一个像元对应地面多大；像元越小越清晰</div>
+      <div class="hook">关键：空间分辨率并非「照片清晰度」的直觉，而是<strong>地面采样距离（GSD）</strong>——每个像元所代表的实地边长。分辨率越高（数值越小），能分辨的地物越细小。</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🖼️ 分辨率对比演示</div>
+          <svg class="scene-svg" viewBox="0 0 260 175" id="resLow"></svg>
+          <div style="text-align:center;font-weight:700;color:var(--blue-text);font-size:.85rem;margin-top:4px;" id="resLowCap">粗分辨率（大像元）</div>
+        </div>
+        <div class="card">
+          <div class="card-title">🖼️ 同一区域 · 更精细</div>
+          <svg class="scene-svg" viewBox="0 0 260 175" id="resHigh"></svg>
+          <div style="text-align:center;font-weight:700;color:var(--blue-text);font-size:.85rem;margin-top:4px;" id="resHighCap">细分辨率（小像元）</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📐 空间分辨率定义</div>
+        <div class="formula">$$R = \text{GSD} = \text{像元地面边长};\qquad \text{IFOV} = \frac{h\cdot d}{f}$$<span class="cap">R：空间分辨率；IFOV：瞬时视场角对应的地面覆盖；h 航高，f 焦距，d 探测器尺寸</span></div>
+        <div class="legend3">
+          <span><span class="swatch" style="background:#34D399;width:14px;height:14px;border-radius:4px;display:inline-block;"></span>植被/陆地</span>
+          <span><span class="swatch" style="background:#3B82F6;width:14px;height:14px;border-radius:4px;display:inline-block;"></span>水体/湖泊</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 空间维度的五类信息（不只是分辨率）</div>
+        <div class="grid-3">
+          <div><b>① 形状 Shape</b><br><span style="font-size:.82rem;color:var(--muted)">地物轮廓、几何形态（道路线状、湖泊面状）</span></div>
+          <div><b>② 大小 Size</b><br><span style="font-size:.82rem;color:var(--muted)">面积、长度、宽度等可量测属性</span></div>
+          <div><b>③ 纹理 Texture</b><br><span style="font-size:.82rem;color:var(--muted)">像元灰度在空间上的重复模式（如农田垄作）</span></div>
+          <div><b>④ 方向 Orientation</b><br><span style="font-size:.82rem;color:var(--muted)">地物走向、排列方位</span></div>
+          <div><b>⑤ 空间格局 Pattern</b><br><span style="font-size:.82rem;color:var(--muted)">地物间的邻接、分布、拓扑关系</span></div>
+          <div><b>⑥ 位置 Location</b><br><span style="font-size:.82rem;color:var(--muted)">经纬度坐标，一切空间分析的基础</span></div>
+        </div>
+        <div class="golden" style="margin-top:12px"><span class="gt">🎯 金句：空间特征 = 遥感里的「地理坐标 + 形状语言」。没有它，影像只是一堆颜色。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 光谱特征 ===== -->
+    <section class="module" data-id="spectral">
+      <h2><span class="sec-num">3</span>光谱特征（Spectral）</h2>
+      <div class="sub">不同地物在不同波段的反射/辐射不同——这就是「波谱指纹」</div>
+      <div class="hook">关键：<strong>光谱分辨率</strong> = 传感器能区分的最小波长间隔（波段宽度 Δλ）与波段数量。波段越窄、越多，越能捕捉地物的精细波谱差异。</div>
+
+      <div class="card">
+        <div class="card-title">📈 典型地物波谱曲线（反射率 vs 波长）</div>
+        <svg class="scene-svg" viewBox="0 0 380 240" id="spectralSvg"></svg>
+        <div class="legend3">
+          <span><span class="swatch" style="background:#10B981;"></span>植被（红边+近红外高反射）</span>
+          <span><span class="swatch" style="background:#3B82F6;"></span>水体（近红外几乎全吸收）</span>
+          <span><span class="swatch" style="background:#F59E0B;"></span>土壤（随波长缓升）</span>
+        </div>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:6px;">横轴 0.4–2.5 μm（可见光→短波红外）；植被在 ~0.67 μm 因叶绿素吸收出现「红谷」，在近红外骤升形成「红边」，是识别植被的核心标志。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🛰️ 三类传感器的光谱能力</div>
+        <table class="tbl">
+          <thead><tr><th>传感器类型</th><th>波段数</th><th>波段宽度</th><th>典型代表</th><th>能做什么</th></tr></thead>
+          <tbody>
+            <tr><th>全色 Pan</th><td>1（宽波段）</td><td>很宽</td><td>高分全色</td><td>高空间细节，但无颜色区分</td></tr>
+            <tr><th>多光谱 Multi</th><td>数–十余</td><td>较宽（~10–100nm）</td><td>Landsat / Sentinel-2</td><td>地物分类、植被指数（NDVI）</td></tr>
+            <tr><th>高光谱 Hyper</th><td>数十–数百</td><td>极窄（~1–10nm）</td><td>Hyperion / AVIRIS</td><td>物质识别、波谱匹配、矿物填图</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌈 彩色合成：波段 ≠ 肉眼颜色</div>
+        <div class="formula">$$\text{NDVI}=\frac{\rho_{NIR}-\rho_{Red}}{\rho_{NIR}+\rho_{Red}}$$<span class="cap">植被指数用近红外与红波段之差比和，凸显植被活力（与光谱特征直接关联）</span></div>
+        <ul style="font-size:.86rem;line-height:1.9;">
+          <li><b>真彩色</b>：R→红、G→绿、B→蓝（接近人眼）</li>
+          <li><b>标准假彩色</b>：NIR→红、Red→绿、Green→蓝（植被显红，最常用）</li>
+          <li><b>多波段组合</b>：根据任务自由指定波段到 RGB（如 短波红外 用于旱情/火烧）</li>
+        </ul>
+        <div class="golden" style="margin-top:12px"><span class="gt">🎯 金句：光谱特征 = 遥感里的「指纹识别」。同一个红屋顶，在可见光和雷达波段「手感」完全不同。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 时间特征 ===== -->
+    <section class="module" data-id="temporal">
+      <h2><span class="sec-num">4</span>时间特征（Temporal）</h2>
+      <div class="sub">时间分辨率 = 同一地区多久能被重访一次；序列越长越能追变化</div>
+      <div class="hook">关键：<strong>时间分辨率</strong> 以「重访周期（天）」衡量。高频（如 MODIS 每日）适合动态监测，低频（如高分卫星数周）适合精细快照。</div>
+
+      <div class="card">
+        <div class="card-title">🕒 时间序列观测示意</div>
+        <svg class="scene-svg" viewBox="0 0 520 200" id="temporalSvg"></svg>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:6px;">横轴为时间，每隔一个重访周期获得一景影像。频次越高，越能捕捉物候、洪水、作物生长等过程。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📐 时间分辨率与重访</div>
+        <div class="formula">$$T_r = \frac{\text{轨道周期}}{\text{覆盖带宽相关的成像机会}}\quad(\text{单位：天})$$<span class="cap">Tr：重访周期；窄幅高精度卫星重访长，宽幅卫星（如 MODIS）可每日覆盖</span></div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div><b>典型应用</b><br><span style="font-size:.84rem;color:var(--muted)">植被物候、农作物估产、洪水演进、城市扩张、灾害应急、地表形变（InSAR 时序）</span></div>
+          <div><b>核心方法</b><br><span style="font-size:.84rem;color:var(--muted)">变化检测（差值/分类后比较）、时间序列分解、趋势分析</span></div>
+        </div>
+        <div class="golden" style="margin-top:12px"><span class="gt">🎯 金句：时间特征 = 遥感里的「录像带」。单景是照片，多期序列才是能回放的过程。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 权衡三角 ===== -->
+    <section class="module" data-id="triangle">
+      <h2><span class="sec-num">5</span>三大分辨率的「不可能三角」</h2>
+      <div class="sub">空间、光谱、时间分辨率往往此消彼长——选传感器就是做权衡</div>
+      <div class="hook">核心矛盾：同一平台/预算下，把某一分辨率做高，常要牺牲另一种。窄幅高清 → 重访慢；宽幅高频 → 像元粗；高光谱窄波段 → 数据量巨大、幅宽受限。</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🔺 分辨率权衡三角</div>
+          <svg class="scene-svg" viewBox="0 0 300 270" id="triangleSvg"></svg>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="tri-btn" data-v="spatial">空间优先</button>
+            <button class="tri-btn" data-v="spectral">光谱优先</button>
+            <button class="tri-btn" data-v="temporal">时间优先</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔍 <span id="triTitle">点击左侧按钮查看权衡</span></div>
+          <div id="triBody" style="font-size:.9rem;color:var(--muted)">三角的三个顶点分别代表一种被「拉满」的分辨率。点击查看哪类传感器会这样选、又牺牲了什么。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 应用 ===== -->
+    <section class="module" data-id="apps">
+      <h2><span class="sec-num">6</span>三大特征如何决定应用选型</h2>
+      <div class="sub">选对「特征组合」，才能既看得清、又辨得准、还追得快</div>
+      <div class="app-grid">
+        <div class="app-card"><div class="ac-t">🏙️ 城市精细制图</div>需要<strong>高空间分辨率</strong>（亚米级）识别建筑、道路——空间特征主导，可接受较低时间频率。</div>
+        <div class="app-card"><div class="ac-t">🌾 作物分类与估产</div>依赖<strong>多/高光谱</strong>区分作物类型（NDVI/红边）+ <strong>时间序列</strong>追踪物候——光谱+时间双主导。</div>
+        <div class="app-card"><div class="ac-t">🌊 洪涝/灾害应急</div>强调<strong>高时间分辨率</strong>（每日/数小时）快速获取——时间特征主导，空间可放宽。</div>
+        <div class="app-card"><div class="ac-t">⛏️ 矿物/土质填图</div>需要<strong>高光谱</strong>精细波谱匹配识别物质成分——光谱特征主导。</div>
+        <div class="app-card"><div class="ac-t">🌍 全球变化监测</div>兼顾宽幅高频（时间）+ 适中光谱（如 MODIS/VIIRS）——时间+光谱均衡。</div>
+        <div class="app-card"><div class="ac-t">🛰️ 变化检测</div>同一区域多期影像叠加——<strong>时间特征</strong>是前提，空间保证配准精度。</div>
+      </div>
+      <div class="golden" style="margin-top:16px"><span class="gt">💡 一句话收尾：空间让你「看清」，光谱让你「认准」，时间让你「追住」。三大特征，是遥感从「看图」走向「认知」的三块基石。</span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  🦞 遥感图像三大特征图解 · knowledge-illustrator（tech/flat/dopamine/dark 四主题）｜ 公式 KaTeX + SVG 交互 ｜ 地理信息科学 · 教学相长
+</footer>
+
+<script>
+/* ===== 导航优先构建（前置 + try/catch：任何 demo 报错都不会导致左侧菜单丢失） ===== */
+(function(){
+  try{
+    const sidenav=document.getElementById('sidenav');
+    const mods=[...document.querySelectorAll('.module')];
+    const labels=mods.map(m=>{const h=m.querySelector('h2');const t=h?h.textContent.replace(/^[★\d ]+/,'').trim():m.dataset.id;return {id:m.dataset.id,t};});
+    window.__show=function(id){
+      mods.forEach(m=>m.classList.toggle('active',m.dataset.id===id));
+      [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    labels.forEach((s,i)=>{
+      if(sidenav){const it=document.createElement('button');it.className='nav-item'+(i===0?' active':'');it.innerHTML=`<span class="nav-num">${i===0?'★':i}</span>${s.t}`;it.onclick=()=>window.__show(s.id);sidenav.appendChild(it);}
+    });
+    const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id=e.target.dataset.id;[...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));}});},{rootMargin:'-40% 0px -55% 0px'});
+    mods.forEach(m=>obs.observe(m));
+  }catch(e){console.error('[nav] build failed:',e);}
+})();
+
+/* ===== 主题切换 pills ===== */
+(function(){
+  const pills=[...document.querySelectorAll('#themePills .theme-pill')];
+  function setTheme(t){document.body.dataset.theme=t;pills.forEach(p=>p.classList.toggle('active',p.dataset.theme===t));}
+  pills.forEach(p=>p.onclick=()=>setTheme(p.dataset.theme));
+  setTheme(document.body.dataset.theme||'tech');
+})();
+
+/* ============ 空间分辨率网格演示 ============ */
+function drawRes(svgId, cell, capId, capText){
+  const svg=document.getElementById(svgId);
+  const W=260,H=175, cx=130, cy=88, rx=78, ry=52;
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#DCFCE7"/>`;
+  // lake ellipse
+  for(let y=0;y<H;y+=cell){
+    for(let x=0;x<W;x+=cell){
+      const mx=x+cell/2, my=y+cell/2;
+      const inside=((mx-cx)*(mx-cx))/(rx*rx)+((my-cy)*(my-cy))/(ry*ry)<=1;
+      const fill=inside?'#3B82F6':'#86EFAC';
+      s+=`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fill}" stroke="#fff" stroke-width="0.6"/>`;
+    }
+  }
+  s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#1E40AF" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  svg.innerHTML=s;
+  if(capId) document.getElementById(capId).textContent=capText;
+}
+drawRes('resLow',34,'resLowCap','粗分辨率 ≈ 30 m/像元（湖泊轮廓被方块化）');
+drawRes('resHigh',11,'resHighCap','细分辨率 ≈ 10 m/像元（轮廓清晰可辨）');
+
+/* ============ 数据立方体示意 ============ */
+(function(){
+  const svg=document.getElementById('cubeSvg');
+  const ox=170, oy=120, sx=120, sy=70, sz=70; // cube size
+  // back-top face (spatial grid)
+  let s='';
+  // bottom face
+  const p=(dx,dy,dz)=>`${ox+dx},${oy+dy-dz}`;
+  // faces
+  const A=p(0,0,0),B=p(sx,0,0),C=p(sx,sy,0),D=p(0,sy,0);
+  const A2=p(0,0,sz),B2=p(sx,0,sz),C2=p(sx,sy,sz),D2=p(0,sy,sz);
+  s+=`<polygon points="${A} ${B} ${C} ${D}" fill="rgba(59,130,246,.10)" stroke="#93C5FD" stroke-width="1"/>`;
+  // grid on bottom (spatial)
+  for(let i=1;i<6;i++){const gx=sx*i/6;
+    s+=`<line x1="${ox+gx}" y1="${oy}" x2="${ox+gx}" y2="${oy+sy}" stroke="#BFDBFE" stroke-width="0.6"/>`;}
+  for(let j=1;j<4;j++){const gy=sy*j/4;
+    s+=`<line x1="${ox}" y1="${oy+gy}" x2="${ox+sx}" y2="${oy+gy}" stroke="#BFDBFE" stroke-width="0.6"/>`;}
+  // vertical edges
+  s+=`<line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy-sz}" stroke="#60A5FA" stroke-width="1.4"/>`;
+  s+=`<line x1="${ox+sx}" y1="${oy}" x2="${ox+sx}" y2="${oy-sz}" stroke="#60A5FA" stroke-width="1.4"/>`;
+  s+=`<line x1="${ox}" y1="${oy+sy}" x2="${ox}" y2="${oy+sy-sz}" stroke="#60A5FA" stroke-width="1.4"/>`;
+  s+=`<line x1="${ox+sx}" y1="${oy+sy}" x2="${ox+sx}" y2="${oy+sy-sz}" stroke="#60A5FA" stroke-width="1.4"/>`;
+  // top face (spectral stack) - horizontal layers
+  for(let k=0;k<=4;k++){
+    const z=sz*k/4;
+    const t=p(0,0,z), tt=p(sx,0,z), tc=p(sx,sy,z), td=p(0,sy,z);
+    s+=`<polygon points="${t} ${tt} ${tc} ${td}" fill="rgba(16,185,129,${0.06+0.05*k})" stroke="#6EE7B7" stroke-width="0.8"/>`;
+  }
+  // top face outline
+  s+=`<polygon points="${A2} ${B2} ${C2} ${D2}" fill="none" stroke="#34D399" stroke-width="1.4"/>`;
+  // temporal arrow (front, going right) - simulate by a second cube offset
+  const ox2=ox+sx+70;
+  const p2=(dx,dy,dz)=>`${ox2+dx},${oy+dy-dz}`;
+  const E=p2(0,0,0),F=p2(sx,0,0),G=p2(sx,sy,0),Hh=p2(0,sy,0);
+  s+=`<polygon points="${E} ${F} ${G} ${Hh}" fill="rgba(245,158,11,.12)" stroke="#FCD34D" stroke-width="1"/>`;
+  s+=`<line x1="${ox2}" y1="${oy}" x2="${ox2}" y2="${oy-sz}" stroke="#FBBF24" stroke-width="1.4"/>`;
+  s+=`<line x1="${ox2+sx}" y1="${oy}" x2="${ox2+sx}" y2="${oy-sz}" stroke="#FBBF24" stroke-width="1.4"/>`;
+  s+=`<polygon points="${p2(0,0,sz)} ${p2(sx,0,sz)} ${p2(sx,sy,sz)} ${p2(0,sy,sz)}" fill="none" stroke="#FBBF24" stroke-width="1.4"/>`;
+  // arrow between cubes (temporal)
+  s+=`<line x1="${ox+sx}" y1="${oy-sz/2}" x2="${ox2}" y2="${oy-sz/2}" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#ah)"/>`;
+  s+=`<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#F59E0B"/></marker></defs>`;
+  // labels
+  s+=`<text x="${ox+sx/2}" y="${oy+sy+16}" text-anchor="middle" class="axis-lab" font-weight="700" fill="#1E40AF">空间 X–Y</text>`;
+  s+=`<text x="${ox+sx/2}" y="${oy-sz-8}" text-anchor="middle" class="axis-lab" font-weight="700" fill="#047857">光谱波段 λ ↑</text>`;
+  s+=`<text x="${(ox+sx+ox2)/2}" y="${oy-sz-8}" text-anchor="middle" class="axis-lab" font-weight="700" fill="#B45309">时间 t →</text>`;
+  svg.innerHTML=s;
+})();
+
+/* ============ 波谱曲线 ============ */
+(function(){
+  const svg=document.getElementById('spectralSvg');
+  const W=380,H=240, pl=42, pr=12, pt=14, pb=30;
+  const x0=pl, x1=W-pr, y0=pt, y1=H-pb;
+  const wlMin=0.4, wlMax=2.5, refMax=0.6;
+  const X=wl=>x0+(wl-wlMin)/(wlMax-wlMin)*(x1-x0);
+  const Y=r=>y1-(r/refMax)*(y1-y0);
+  let s='';
+  // axes
+  s+=`<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="#94A3B8" stroke-width="1.2"/>`;
+  s+=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#94A3B8" stroke-width="1.2"/>`;
+  // ticks
+  const ticks=[0.4,0.7,1.0,1.5,2.0,2.5];
+  ticks.forEach(t=>{s+=`<text x="${X(t)}" y="${y1+14}" text-anchor="middle" class="axis-lab">${t}</text>`;});
+  s+=`<text x="${(x0+x1)/2}" y="${H-2}" text-anchor="middle" class="axis-lab" font-weight="700">波长 λ / μm</text>`;
+  s+=`<text x="12" y="${(y0+y1)/2}" text-anchor="middle" class="axis-lab" font-weight="700" transform="rotate(-90,12,${(y0+y1)/2})">反射率</text>`;
+  // band shading hints (visible/SWIR)
+  s+=`<rect x="${X(0.4)}" y="${y0}" width="${X(0.7)-X(0.4)}" height="${y1-y0}" fill="rgba(59,130,246,.05)"/>`;
+  s+=`<rect x="${X(0.7)}" y="${y0}" width="${X(1.3)-X(0.7)}" height="${y1-y0}" fill="rgba(16,185,129,.05)"/>`;
+  s+=`<text x="${X(0.55)}" y="${y0+12}" text-anchor="middle" class="axis-lab">可见光</text>`;
+  s+=`<text x="${X(1.0)}" y="${y0+12}" text-anchor="middle" class="axis-lab">近红外</text>`;
+  const veg=[[0.45,0.05],[0.55,0.10],[0.65,0.06],[0.68,0.03],[0.70,0.10],[0.75,0.40],[0.85,0.45],[1.0,0.48],[1.3,0.50],[1.6,0.45],[2.0,0.35],[2.4,0.25]];
+  const water=[[0.45,0.05],[0.55,0.05],[0.65,0.04],[0.7,0.03],[0.8,0.02],[1.0,0.02],[1.5,0.01],[2.0,0.008],[2.4,0.01]];
+  const soil=[[0.45,0.10],[0.55,0.13],[0.65,0.18],[0.7,0.22],[0.8,0.28],[1.0,0.32],[1.3,0.38],[1.6,0.42],[2.0,0.45],[2.4,0.48]];
+  const poly=(arr,c)=>{let p=arr.map(d=>`${X(d[0])},${Y(d[1])}`).join(' ');return `<polyline points="${p}" fill="none" stroke="${c}" stroke-width="2.4"/>`;};
+  s+=poly(soil,'#F59E0B'); s+=poly(water,'#3B82F6'); s+=poly(veg,'#10B981');
+  svg.innerHTML=s;
+})();
+
+/* ============ 时间序列 ============ */
+(function(){
+  const svg=document.getElementById('temporalSvg');
+  const W=520,H=200, n=6, x0=40, x1=W-30, y=120;
+  let s='';
+  s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#94A3B8" stroke-width="1.4"/>`;
+  const gap=(x1-x0)/(n-1);
+  for(let i=0;i<n;i++){
+    const cx=x0+gap*i;
+    s+=`<circle cx="${cx}" cy="${y}" r="6" fill="#2563EB" stroke="#fff" stroke-width="1.5"/>`;
+    s+=`<text x="${cx}" y="${y+22}" text-anchor="middle" class="axis-lab">T${i+1}</text>`;
+    // small thumbnail: a growing feature (green patch grows)
+    const r=10+i*3;
+    s+=`<rect x="${cx-22}" y="${y-70}" width="44" height="44" rx="4" fill="#DCFCE7" stroke="#BBF7D0"/>`;
+    s+=`<circle cx="${cx}" cy="${y-48}" r="${r}" fill="rgba(16,185,129,${0.4+0.08*i})" stroke="#047857" stroke-width="1"/>`;
+    if(i>0){s+=`<line x1="${x0+gap*(i-1)}" y1="${y-48}" x2="${cx}" y2="${y-48}" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3"/>`;}
+  }
+  s+=`<text x="${x0}" y="${y-78}" class="axis-lab" font-weight="700" fill="#1E40AF">同一区域随时间的地物变化（绿色区域逐渐扩张）</text>`;
+  svg.innerHTML=s;
+})();
+
+/* ============ 权衡三角交互 ============ */
+const TRI={
+  spatial:{title:'空间优先（高空间分辨率）',
+    body:'<b>代表传感器</b>：高分一号/二号、WorldView、GeoEye 等亚米–米级光学卫星。<br><br><b>做法</b>：窄幅、大口径，把像元做到极小。<br><b>牺牲</b>：幅宽变窄 → <span class="tag-r">重访周期变长</span>（数天至数周）；同时波段数受限 → 光谱较粗。<br><br><b>适用</b>：城市精细制图、目标识别、规划监管。'},
+  spectral:{title:'光谱优先（高光谱分辨率）',
+    body:'<b>代表传感器</b>：Hyperion、AVIRIS、PRISMA 等高光谱成像仪。<br><br><b>做法</b>：把光谱切成数十–数百个极窄波段。<br><b>牺牲</b>：数据量巨大、幅宽窄 → <span class="tag-r">空间分辨率下降</span>（常 tens of meters）且 <span class="tag-r">重访慢</span>。<br><br><b>适用</b>：矿物/土质识别、植被生化参数、水质反演。'},
+  temporal:{title:'时间优先（高时间分辨率）',
+    body:'<b>代表传感器</b>：MODIS、VIIRS、风云系列、哨兵（短重访）。<br><br><b>做法</b>：宽幅、高频扫描，做到每日/数小时覆盖。<br><b>牺牲</b>：像元粗（MODIS 250 m–1 km）→ <span class="tag-r">空间分辨率低</span>；波段适中但非高光谱。<br><br><b>适用</b>：全球变化、灾害应急、物候与火情监测。'}
+};
+function drawTriangle(active){
+  const svg=document.getElementById('triangleSvg');
+  const cx=150, top={x:150,y:24}, left={x:34,y:236}, right={x:266,y:236};
+  let s='';
+  const vcol=v=> active===v ? '#2563EB' : '#93C5FD';
+  const ecol=v=> active===v ? '#2563EB' : '#CBD5E1';
+  s+=`<polygon points="${top.x},${top.y} ${left.x},${left.y} ${right.x},${right.y}" fill="rgba(59,130,246,.06)" stroke="${ecol('__')}" stroke-width="2"/>`;
+  // edges highlighted if active vertex
+  s+=`<line x1="${top.x}" y1="${top.y}" x2="${left.x}" y2="${left.y}" stroke="${ecol('spatial')}" stroke-width="${active==='spatial'?4:1.5}"/>`;
+  s+=`<line x1="${top.x}" y1="${top.y}" x2="${right.x}" y2="${right.y}" stroke="${ecol('spectral')}" stroke-width="${active==='spectral'?4:1.5}"/>`;
+  s+=`<line x1="${left.x}" y1="${left.y}" x2="${right.x}" y2="${right.y}" stroke="${ecol('temporal')}" stroke-width="${active==='temporal'?4:1.5}"/>`;
+  const dot=(p,c,lab)=>{s+=`<circle cx="${p.x}" cy="${p.y}" r="${active&&active!==c?'6':'9'}" fill="${vcol(c)}" stroke="#fff" stroke-width="2"/>`;s+=`<text x="${p.x}" y="${p.y-12}" text-anchor="middle" font-weight="800" font-size="12" fill="#1E40AF">${lab}</text>`;};
+  dot(top,'spatial','空间');
+  dot(left,'temporal','时间');
+  dot(right,'spectral','光谱');
+  svg.innerHTML=s;
+}
+drawTriangle(null);
+document.querySelectorAll('.tri-btn').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.tri-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const v=b.dataset.v;
+    drawTriangle(v);
+    document.getElementById('triTitle').textContent=TRI[v].title;
+    document.getElementById('triBody').innerHTML=TRI[v].body;
+  };
+});
+
+/* 总览卡片跳转 */
+document.querySelectorAll('.feat').forEach(f=>{
+  f.onclick=()=>window.__show(f.dataset.go);
+});
+
+/* 导航已在脚本顶部前置构建（带 try/catch 隔离），此处不再重复 */
+</script>
+</body>
+</html>

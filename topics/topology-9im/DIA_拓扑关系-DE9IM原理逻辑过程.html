@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIS/PostGIS 空间拓扑关系 · DE-9IM 原理-逻辑-过程讲解</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'base',themeVariables:{primaryColor:'#EFF6FF',lineColor:'#2563EB',fontSize:'14px'}});</script>
+<style>
+:root{
+  --bg:#F4F8FF; --surface:#FFFFFF; --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E1;
+  --blue:#3B82F6; --blue-deep:#2563EB; --blue-navy:#1E3A5F; --blue-text:#1E40AF;
+  --blue-50:#EFF6FF; --blue-100:#DBEAFE; --blue-200:#BFDBFE;
+  --green:#10B981; --green-50:#D1FAE5; --green-100:#A7F3D0;
+  --orange:#F59E0B; --orange-50:#FEF3C7; --orange-100:#FDE68A;
+  --red:#EF4444; --red-50:#FEE2E2; --red-100:#FECACA;
+  --purple:#8B5CF6; --purple-50:#EDE9FE; --purple-100:#DDD6FE;
+  --formula-bg:#FEF9C3; --formula-border:#FDE68A; --formula-cap:#92660A;
+  --gold-1:#1E3A5F; --gold-2:#2563EB; --gold-text:#FFFFFF;
+  --card-border:1px solid var(--line); --card-radius:14px;
+  --card-shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --demo-bg:#0B1220; --demo-text:#94A3B8;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Noto Sans SC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;font-size:15px;}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blue-navy) 0%,var(--blue-deep) 55%,var(--blue) 100%);color:#fff;padding:46px 20px 40px;}
+header .wrap{position:relative;z-index:2;}
+header h1{font-family:"Noto Serif SC",serif;font-size:var(--h1-size);font-weight:900;letter-spacing:.5px;margin-bottom:8px;}
+header .en{opacity:.92;font-size:.95rem;font-weight:500;}
+header .meta{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+header .tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:6px 13px;border-radius:999px;font-size:.82rem;font-weight:600;backdrop-filter:blur(4px);}
+header .src-btn{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--blue-deep);font-weight:800;text-decoration:none;padding:7px 15px;border-radius:10px;font-size:.85rem;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:transform .15s;}
+header .src-btn:hover{transform:translateY(-2px);}
+section{padding:42px 0 8px;}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:2px solid var(--blue-200);}
+.sec-num{display:inline-flex;width:42px;height:42px;flex-shrink:0;border-radius:12px;background:var(--blue-deep);color:#fff;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;font-family:"Noto Serif SC",serif;box-shadow:0 4px 12px rgba(37,99,235,.3);}
+.sec-head h2{font-family:"Noto Serif SC",serif;font-size:1.55rem;font-weight:900;color:var(--blue-navy);}
+.sec-head .sub{color:var(--muted);font-size:.9rem;font-weight:600;margin-left:auto;}
+.lead{background:var(--blue-50);border:1px solid var(--blue-200);border-left:5px solid var(--blue);border-radius:10px;padding:16px 20px;margin-bottom:24px;font-size:.95rem;color:var(--blue-text);}
+.lead b{color:var(--blue-deep);}
+.card{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow);padding:22px 24px;margin-bottom:18px;}
+.card-title{font-weight:800;font-size:1.05rem;color:var(--blue-deep);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.quote{background:var(--green-50);border:1px solid var(--green-100);border-radius:10px;padding:13px 16px;margin:12px 0;font-size:.88rem;color:#065f46;position:relative;}
+.quote::before{content:"📖 教程原文";position:absolute;top:-10px;left:14px;background:var(--green);color:#fff;font-size:.7rem;font-weight:800;padding:2px 9px;border-radius:6px;}
+.expand{background:#FFF7ED;border:1px solid var(--orange-100);border-radius:10px;padding:13px 16px;margin:12px 0;font-size:.88rem;color:#7c2d12;position:relative;}
+.expand::before{content:"🔍 联网扩展";position:absolute;top:-10px;left:14px;background:var(--orange);color:#fff;font-size:.7rem;font-weight:800;padding:2px 9px;border-radius:6px;}
+.expand ul{margin:6px 0 0 20px;}
+.expand li{margin:3px 0;}
+.matrix-tbl{width:100%;border-collapse:collapse;margin:14px 0;font-family:"LXGW WenKai",serif;font-size:1.05rem;}
+.matrix-tbl th,.matrix-tbl td{border:2px solid var(--blue-200);text-align:center;padding:10px 6px;}
+.matrix-tbl th{background:var(--blue-100);color:var(--blue-navy);font-weight:800;}
+.matrix-tbl td{background:var(--surface);font-weight:700;color:var(--blue-deep);}
+.matrix-tbl .corner{background:var(--blue-navy);color:#fff;font-size:.85rem;}
+.matrix-tbl .rowlab{background:var(--blue-50);color:var(--blue-deep);}
+.formula{background:var(--formula-bg);border:1px solid var(--formula-border);border-radius:10px;padding:14px 18px;margin:14px 0;text-align:center;font-size:1.05rem;font-weight:700;color:#7a5b00;overflow-x:auto;}
+.formula .cap{display:block;font-size:.78rem;font-weight:600;color:var(--formula-cap);margin-top:6px;font-family:"Noto Sans SC",sans-serif;}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:800;margin:2px;}
+.pill.t{background:var(--blue);color:#fff;}
+.pill.f{background:var(--red);color:#fff;}
+.pill.star{background:var(--purple);color:#fff;}
+.pill.d0{background:#0EA5E9;color:#fff;}
+.pill.d1{background:#14B8A6;color:#fff;}
+.pill.d2{background:#22C55E;color:#fff;}
+.pill-str{font-family:"LXGW WenKai",monospace;letter-spacing:1px;}
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:.86rem;}
+.tbl th,.tbl td{border:1px solid var(--line-2);padding:9px 11px;text-align:left;}
+.tbl th{background:var(--blue-100);color:var(--blue-navy);font-weight:800;}
+.tbl tr:nth-child(even){background:var(--blue-50);}
+.tag-y{background:var(--green-50);color:#065f46;border:1px solid var(--green-100);padding:1px 8px;border-radius:6px;font-weight:700;font-size:.8rem;}
+.tag-r{background:var(--red-50);color:#991b1b;border:1px solid var(--red-100);padding:1px 8px;border-radius:6px;font-weight:700;font-size:.8rem;}
+.golden{background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:var(--gold-text);border-radius:12px;padding:14px 20px;margin:18px 0;font-weight:700;box-shadow:0 4px 14px rgba(30,58,95,.25);}
+.golden .gt{display:block;}
+.note{background:var(--red-50);border:1px solid var(--red-100);border-left:4px solid var(--red);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:.86rem;color:#991b1b;}
+pre{background:#0B1220;color:#E2E8F0;border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:.82rem;line-height:1.6;font-family:"Cascadia Code",Consolas,monospace;margin:12px 0;}
+pre .k{color:#7DD3FC;font-weight:700;}
+pre .s{color:#FCD34D;}
+pre .c{color:#64748B;font-style:italic;}
+.mermaid{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow);padding:18px;margin:16px 0;overflow-x:auto;}
+.mermaid-title{font-weight:800;color:var(--blue-deep);margin:4px 0 0 4px;font-size:.92rem;}
+.step{display:flex;gap:14px;align-items:flex-start;margin:14px 0;}
+.step-no{display:inline-flex;width:34px;height:34px;flex-shrink:0;border-radius:10px;background:var(--step-no-bg);color:var(--step-no-text);align-items:center;justify-content:center;font-weight:900;font-size:1rem;}
+.step-h{font-weight:800;color:var(--blue-deep);}
+.step-p{color:var(--muted);font-size:.9rem;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:720px){.grid2{grid-template-columns:1fr;}.sec-head .sub{display:none;}}
+footer{margin-top:30px;background:var(--blue-navy);color:#cbd5e1;padding:24px 20px;text-align:center;font-size:.82rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>GIS/PostGIS 空间拓扑关系</h1>
+    <div class="en">DE-9IM 九交模型 · 原理 — 逻辑 — 过程 结构化讲解</div>
+    <div class="meta">
+      <span class="tag">🏷️ 知识点：空间关系 / 拓扑 / DE-9IM</span>
+      <span class="tag">📚 源：younggis《GIS/PostGIS 空间/拓扑关系》</span>
+      <span class="tag">🛠️ tutorial-to-logic 技能生成</span>
+      <a class="src-btn" href="https://mp.weixin.qq.com/s/Uyx1Q19BkVXmgEzvgC7ZhQ" target="_blank">🔗 打开原教程对比</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ 原理板块 ============ -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">①</span>
+    <h2>原理板块：核心数据对象拆解</h2>
+    <span class="sub">7 个对象 · 教程原文 + 联网扩展</span>
+  </div>
+
+  <div class="lead">
+    💡 本文的<strong>数据对象</strong>不是"软件按钮"，而是<strong>拓扑学中的几何构件</strong>：任何两个几何 A、B 的空间关系，都可以拆成「<b>内部 / 边界 / 外部</b>」各三部分的两两相交，共 9 格。下面逐个拆解这 9 格背后的 7 个核心对象。
+  </div>
+
+  <!-- 卡片1 -->
+  <div class="card">
+    <div class="card-title">🧊 对象 1：几何对象（Geometry A / B）</div>
+    <div class="quote">两个几何对象 A 与 B 完全重合 / 完全包含 / 仅在边界接触……所有关系都建立在"两个几何 A、B"的比较之上。</div>
+    <div class="expand">
+      <b>联网扩展（OGC Simple Features / ISO 19125）</b>
+      <ul>
+        <li>几何分三类，维度不同：<b>点 Point（dim=0）</b>、<b>线 LineString（dim=1）</b>、<b>面 Polygon（dim=2）</b>。</li>
+        <li>几何还有 <b>Multi*</b>（多点/多线/多面）与 <b>GeometryCollection</b> 集合类型。</li>
+        <li>PostGIS 中一切几何由 <code>geometry</code> 类型承载，拓扑运算交给 <b>GEOS</b> 引擎完成。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 卡片2 -->
+  <div class="card">
+    <div class="card-title">📦 对象 2：内部 I / 边界 B / 外部 E（每几何各 3 部分）</div>
+    <div class="quote">DE-9IM 是通过比较两个几何对象 A 和 B 的<b>内部（I）、边界（∂）和外部（E）</b>这三个部分的交集来判定它们之间的拓扑关系。</div>
+    <div class="expand">
+      <b>联网扩展（ArcGIS / IBM Informix Spatial 官方定义）</b>
+      <ul>
+        <li><b>内部 I(g)</b>：几何实际占用的空间。点=点本身；线=去掉端点的开曲线；面=填实区域。</li>
+        <li><b>边界 B(g)</b>：内部与外部的分界。点=<b>空集</b>；线=两个端点；面=闭合的环（ring）。</li>
+        <li><b>外部 E(g)</b>：所有<b>未被</b>几何占用的空间（无限大）。注意：两个几何的"外部"都包含彼此之外乃至无穷远的全部区域。</li>
+        <li>⚠️ 关键点：点的边界为空集（dim=-1），这是"点在面边界上（Touches）"判定中 BI=0 而非 F 的本质来源。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 卡片3 -->
+  <div class="card">
+    <div class="card-title">🔢 对象 3：DE-9IM 3×3 交集矩阵</div>
+    <div class="quote">通过 A 的内部、边界、外部与 B 的内部、边界、外部这 9 对交集，判定拓扑关系。</div>
+    <div class="expand">
+      <b>联网扩展（Clementini et al. 1993，扩展自 Egenhofer & Herring 九交模型）</b>
+      <ul>
+        <li>把 9 个交集结果填入 3×3 矩阵，行=A 的 I/B/E，列=B 的 I/B/E。</li>
+        <li>相比早期 <b>Boolean 域（Egenhofer 矩阵，T/F）</b>，DE-9IM 引入了<b>维度</b>，故称"维扩展九交模型"。</li>
+        <li>序列化字符串：<b>从左上到右下、逐行</b>读作 9 字符，例如两个重叠面为 <code>212101212</code>。</li>
+      </ul>
+    </div>
+    <table class="matrix-tbl">
+      <tr><th class="corner"></th><th>I(B)</th><th>B(B)</th><th>E(B)</th></tr>
+      <tr><th class="rowlab">I(A)</th><td>II</td><td>IB</td><td>IE</td></tr>
+      <tr><th class="rowlab">B(A)</th><td>BI</td><td>BB</td><td>BE</td></tr>
+      <tr><th class="rowlab">E(A)</th><td>EI</td><td>EB</td><td>EE</td></tr>
+    </table>
+  </div>
+
+  <!-- 卡片4 -->
+  <div class="card">
+    <div class="card-title">📏 对象 4：维度函数 dim(·)</div>
+    <div class="quote">A 的内部与 B 的内部交集维度为 2（面），内部与边界交集为 1（线），内部与外部交集为 F（空）。</div>
+    <div class="expand">
+      <b>联网扩展（IBM / PostGIS 官方）</b>
+      <ul>
+        <li><code>dim()</code> 返回值域 <b>{-1, 0, 1, 2}</b>：-1=空集（记作 F）；0=点；1=线；2=面。</li>
+        <li>一个交集可能由多种维度几何组成（如两个面边界相交 = 点 + 线），<b>取最大维度</b>。例：两多边形边界交集含点，dim 取 1。</li>
+        <li>这正是 DE-9IM 比纯布尔 T/F 更强的原因——它能区分"点接触"还是"线接触"。</li>
+      </ul>
+    </div>
+    <div class="formula">
+      dim : 几何集合 → {-1, 0, 1, 2}　；　-1 记为 F
+      <span class="cap">dim 把每个交集格映射成一个维度值，9 格拼成矩阵串</span>
+    </div>
+  </div>
+
+  <!-- 卡片5 -->
+  <div class="card">
+    <div class="card-title">🎭 对象 5：模式掩码 Pattern（T / F / * / 0 / 1 / 2）</div>
+    <div class="quote">用 2（面）、1（线）、0（点）、F（空）、T（有任意交集）来标记每个格，从而"读出"关系。</div>
+    <div class="expand">
+      <b>联网扩展（PostGIS ST_Relate 模式字符集）</b>
+      <ul>
+        <li><span class="pill t">T</span> 交集必须存在（dim ∈ {0,1,2}）</li>
+        <li><span class="pill f">F</span> 交集必须为空（dim = -1）</li>
+        <li><span class="pill star">*</span> 任意，存在与否无所谓（dim ∈ {-1,0,1,2}）</li>
+        <li><span class="pill d0">0</span> 必须存在且最大维度为点　<span class="pill d1">1</span> 为线　<span class="pill d2">2</span> 为面</li>
+        <li>命名谓词（ST_Contains 等）本质是<b>预先写好的 pattern 快捷方式</b>。</li>
+      </ul>
+    </div>
+    <div class="formula">
+      <span class="pill-str">T * F * * F F F *</span>　← 一个 9 字符 pattern 掩码
+      <span class="cap">把待验证矩阵与该掩码逐格比对，全命中则该关系成立</span>
+    </div>
+  </div>
+
+  <!-- 卡片6 -->
+  <div class="card">
+    <div class="card-title">🏷️ 对象 6：空间关系谓词（命名谓词 / 17 种关系）</div>
+    <div class="quote">面-面：相等 / 包含 / 被包含 / 相交 / 接触 / 外离 / 边界接触 / 点接触 / 跨越 / 重叠（10 种）；点-面 3 种；线-面 3 种；线-线跨越 1 种。</div>
+    <div class="expand">
+      <b>联网扩展（OGC 8 基谓词 + PostGIS 扩展）</b>
+      <ul>
+        <li>OGC 标准 8 个：<b>Equals, Disjoint, Intersects, Touches, Crosses, Within, Contains, Overlaps</b>。</li>
+        <li>PostGIS 额外：<b>Covers / CoveredBy / ContainsProperly</b>（边界处理更精细）。</li>
+        <li>每个谓词背后是一段固定 pattern（见文末速查表）。例：Contains 掩码 <code>T*****FF*</code>，Within <code>T*F**F***</code>。</li>
+        <li>教程按"几何维度组合"枚举了 17 种，与 OGC 命名谓词一一对应；下方逻辑板块用流程图串起它们。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 卡片7 -->
+  <div class="card">
+    <div class="card-title">⚙️ 对象 7：ST_Relate / ST_RelateMatch（PostGIS 函数）</div>
+    <div class="quote">（教程偏理论，未直接给出函数；以下为联网扩展补充的"过程对象"。）</div>
+    <div class="expand">
+      <b>联网扩展（PostGIS 官方 ST_Relate 文档）</b>
+      <ul>
+        <li><code>ST_Relate(A, B)</code> → 返回 9 字符 DE-9IM 矩阵串，如 <code>'212101212'</code>。</li>
+        <li><code>ST_Relate(A, B, pattern)</code> → 直接判定 A、B 是否满足某 pattern，返回布尔。</li>
+        <li><code>ST_RelateMatch(matrix, pattern)</code> → 对已有矩阵串做模式匹配。</li>
+        <li>⚠️ <b>ST_Relate 不会自动调用空间索引</b>（因为 Disjoint 等关系对不相交的几何也成立）。需相交的关系要手动加 <code>&&</code> 启用 GiST 索引（呼应上一篇《空间索引》）。</li>
+        <li>命名谓词（ST_Contains 等）会自动用索引，优先用它们。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin:26px 0 8px;color:var(--blue-navy);font-family:'Noto Serif SC',serif">📊 对象关系图（Mermaid）</h3>
+
+  <div class="mermaid-title">类关系图：几何构件 → 矩阵 → 谓词</div>
+  <div class="mermaid">
+classDiagram
+class Geometry {
+  +I() 内部
+  +B() 边界
+  +E() 外部
+  +dim 维度: 0/1/2
+}
+class DE9IM {
+  +matrix: 3x3
+  +serialize(): string
+}
+class DimensionFn {
+  +eval(set): -1/0/1/2
+}
+class Pattern {
+  +symbols: T/F/*/0/1/2
+  +match(matrix): bool
+}
+class Predicate {
+  +name: Equals/Contains/...
+  +pattern: string
+}
+class STPostGIS {
+  +ST_Relate(A,B)
+  +ST_RelateMatch(m,p)
+}
+Geometry "1" *-- "3" DE9IM : 每几何拆I/B/E
+DimensionFn ..> DE9IM : 给每格赋值
+DE9IM "1" *-- "9" Pattern : 9字符
+Predicate "1" o-- "1" Pattern : 预定义掩码
+STPostGIS ..> DE9IM : 计算/匹配
+  </div>
+
+  <div class="mermaid-title">3×3 矩阵结构图（行=A，列=B）</div>
+  <div class="mermaid">
+flowchart LR
+  subgraph A[几何 A]
+    AI[I 内部] --- AB[B 边界] --- AE[E 外部]
+  end
+  subgraph B[几何 B]
+    BI[I] --- BB[B] --- BE[E]
+  end
+  M[["3×3<br/>交集矩阵<br/>II IB IE<br/>BI BB BE<br/>EI EB EE"]]
+  A -->|两两求交| M
+  B -->|两两求交| M
+  M -->|dim 取值 -1/0/1/2| S[序列化 9 字符]
+  </div>
+
+</section>
+
+<!-- ============ 逻辑板块 ============ -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">②</span>
+    <h2>逻辑板块：业务本质推导</h2>
+    <span class="sub">"关系"在数据层面到底是什么</span>
+  </div>
+
+  <div class="golden">
+    <span class="gt">🎯 一句大白话：两个几何的"拓扑关系" = 把它们的 内部/边界/外部 两两求交，记下每次交集的<b>维度</b>，拼成一个 9 字符矩阵串，再用一段 <b>pattern 掩码</b> 去比对——命中的谓词就是两者关系。命名谓词（ST_Contains 等）只是"写好的 pattern 快捷键"。</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧠 逻辑推导：从"看图说话"到"字符串匹配"</div>
+    <div class="step"><div class="step-no">1</div><div><div class="step-h">准备构件</div><div class="step-p">对任意几何 A、B，各取内部 I、边界 B、外部 E（点的 B 是空集）。</div></div></div>
+    <div class="step"><div class="step-no">2</div><div><div class="step-h">两两求交</div><div class="step-p">A 的 I/B/E 分别与 B 的 I/B/E 求 9 个交集，得到 9 个几何集合。</div></div></div>
+    <div class="step"><div class="step-no">3</div><div><div class="step-h">维度赋值</div><div class="step-p">用 dim() 把每个交集映射成 -1/0/1/2（空集=-1 记作 F），得到 9 字符矩阵串，如 <code>212101212</code>。</div></div></div>
+    <div class="step"><div class="step-no">4</div><div><div class="step-h">掩码比对</div><div class="step-p">把矩阵串与某关系的 pattern（如 Equals 的 <code>T*F**FFF*</code>）逐格比对：T/数字要求满足、F 要求空、* 任意。全命中即成立。</div></div></div>
+    <div class="step"><div class="step-no">5</div><div><div class="step-h">输出谓词</div><div class="step-p">命中的命名谓词即为关系（相等/包含/接触……）；无对应命名的复杂关系可用 ST_Relate 自定义 pattern 表达。</div></div></div>
+  </div>
+
+  <div class="mermaid-title">关系判定流程图</div>
+  <div class="mermaid">
+flowchart TD
+  A[输入几何 A, B] --> B[取 I/B/E 各 3 部分]
+  B --> C{两两求交 9 格}
+  C --> D[dim 赋值 -1/0/1/2]
+  D --> E[拼接 9 字符矩阵串]
+  E --> F{与 pattern 掩码比对}
+  F -->|Equals T F*F FF*| G1[相等]
+  F -->|Contains T*****FF*| G2[包含]
+  F -->|Within T*F**F***| G3[被包含]
+  F -->|Touches FT*******| G4[接触]
+  F -->|Crosses T*T***T**| G5[跨越]
+  F -->|Overlaps T*T***T**| G6[重叠]
+  F -->|Disjoint FF*FF****| G7[外离]
+  F -->|Intersects T********| G8[相交]
+  F -->|无命名谓词匹配| G9[ST_Relate 自定义 pattern]
+  </div>
+
+  <div class="note">
+    ⚠️ <b>教程原文的细微出入（已在扩展中纠正）</b>：推文把 Crosses、Overlaps 描述为"所有单元格均为 T"。标准 DE-9IM 中，Crosses 与 Overlaps 的掩码并非全 T，而是 <code>T*T***T**</code> 这类（且对点/线/面不同维度组合略有差异）。教程为"教学直观"做了简化，实战请以文末速查表的权威 pattern 为准。
+  </div>
+</section>
+
+<!-- ============ 过程板块 ============ -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">③</span>
+    <h2>过程板块：PostGIS 实战操作</h2>
+    <span class="sub">建表 → 索引 → 命名谓词 → ST_Relate 自定义</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗄️ 步骤 1：建表与空间索引</div>
+    <div class="expand">
+      几何是"数据对象"的落库形态；GiST 索引让命名谓词自动走"先粗筛（MBR）后精算"两遍查询（见上一篇《空间数据库索引》）。
+    </div>
+    <pre><span class="k">CREATE TABLE</span> geom_demo (
+  id serial <span class="k">PRIMARY KEY</span>,
+  name text,
+  geom geometry
+);
+<span class="k">CREATE INDEX</span> idx_geom <span class="k">ON</span> geom_demo <span class="k">USING</span> GIST (geom);  <span class="c">-- GiST 空间索引</span></pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔎 步骤 2：用命名谓词查询关系（自动用索引）</div>
+    <pre><span class="c">-- 省(A) 包含 市(B)：ST_Contains 背后是 pattern T*****FF*</span>
+<span class="k">SELECT</span> a.name, b.name
+<span class="k">FROM</span> geom_demo a, geom_demo b
+<span class="k">WHERE</span> a.name = <span class="s">'广东省'</span> <span class="k">AND</span> ST_Contains(a.geom, b.geom);
+
+<span class="c">-- 监测点 在 缓冲区内（点-面 Within）</span>
+<span class="k">SELECT</span> p.name
+<span class="k">FROM</span> points p, buffer buf
+<span class="k">WHERE</span> ST_Within(p.geom, buf.geom);
+
+<span class="c">-- 湖泊 与 保护区边界 接触（面-面 Touches）</span>
+<span class="k">SELECT</span> *
+<span class="k">FROM</span> lake l, reserve r
+<span class="k">WHERE</span> ST_Touches(l.geom, r.geom);</pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧩 步骤 3：用 ST_Relate 表达"没有命名谓词"的复杂关系</div>
+    <div class="expand">
+      当命名谓词不够用时（如"两条道路在线段上相交而非点相交"），直接写 pattern。注意手动加 <code>&&</code> 启用索引。
+    </div>
+    <pre><span class="c">-- 找"线交线（在一条线段上相交）"的道路对：pattern '1*1***1**'</span>
+<span class="k">SELECT</span> a.id, b.id
+<span class="k">FROM</span> roads a, roads b
+<span class="k">WHERE</span> a.id &lt;&gt; b.id
+  <span class="k">AND</span> a.geom &amp;&amp; b.geom              <span class="c">-- 启用 GiST 粗筛</span>
+  <span class="k">AND</span> ST_Relate(a.geom, b.geom, <span class="s">'1*1***1**'</span>);
+
+<span class="c">-- 码头一半在湖里、一半在岸上、且沿湖岸线（pattern '102101FF2'）</span>
+<span class="k">SELECT</span> lk.id, wh.id
+<span class="k">FROM</span> lakes lk, wharfs wh
+<span class="k">WHERE</span> lk.geom &amp;&amp; wh.geom
+  <span class="k">AND</span> ST_Relate(lk.geom, wh.geom, <span class="s">'102101FF2'</span>);
+
+<span class="c">-- 只看矩阵串：返回 '212101212' 之类的 9 字符</span>
+<span class="k">SELECT</span> ST_Relate(
+  <span class="s">'LINESTRING (1 1, 5 5)'</span>,
+  <span class="s">'POLYGON ((3 3, 3 7, 7 7, 7 3, 3 3))'</span>
+);</pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 对象操作对应表</div>
+    <table class="tbl">
+      <thead><tr><th>教程中的"关系"</th><th>对应数据对象 / 谓词</th><th>DE-9IM pattern（标准）</th><th>过程对象（PostGIS）</th></tr></thead>
+      <tbody>
+        <tr><td>相等 Equals</td><td>II 维=2，IE/EI 空</td><td><span class="pill-str">T*F**FFF*</span></td><td>ST_Equals</td></tr>
+        <tr><td>包含 Contains</td><td>B 完全在 A 内</td><td><span class="pill-str">T*****FF*</span></td><td>ST_Contains</td></tr>
+        <tr><td>被包含 Within</td><td>A 在 B 内部</td><td><span class="pill-str">T*F**F***</span></td><td>ST_Within</td></tr>
+        <tr><td>相交 Intersects</td><td>任意交集存在</td><td><span class="pill-str">T********</span></td><td>ST_Intersects</td></tr>
+        <tr><td>接触 Touches</td><td>仅边界接触，内部不交</td><td><span class="pill-str">FT*******</span></td><td>ST_Touches</td></tr>
+        <tr><td>跨越 Crosses</td><td>彼此穿叉（线-线/线-面）</td><td><span class="pill-str">T*T***T**</span></td><td>ST_Crosses</td></tr>
+        <tr><td>重叠 Overlaps</td><td>部分重叠、同维</td><td><span class="pill-str">T*T***T**</span></td><td>ST_Overlaps</td></tr>
+        <tr><td>外离 Disjoint</td><td>完全无交集</td><td><span class="pill-str">FF*FF****</span></td><td>ST_Disjoint</td></tr>
+        <tr><td>任意复杂关系</td><td>9 格自定义</td><td>自写掩码</td><td>ST_Relate(A,B,pattern)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 附录 ============ -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">📎</span>
+    <h2>附录：DE-9IM 模式速查表</h2>
+    <span class="sub">教程 17 种关系 → 权威 pattern</span>
+  </div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>组合</th><th>关系</th><th>标准 DE-9IM pattern</th><th>教程关键标记</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="10">面-面</td><td>Equals 相等</td><td><span class="pill-str">T*F**FFF*</span></td><td>II=2, IE=F, EI=F</td></tr>
+        <tr><td>Contains 包含</td><td><span class="pill-str">T*****FF*</span></td><td>II=2, IB=1, BI=F</td></tr>
+        <tr><td>Within 被包含</td><td><span class="pill-str">T*F**F***</span></td><td>EI=2, EB=1, IE=F</td></tr>
+        <tr><td>Intersects 相交</td><td><span class="pill-str">T********</span></td><td>任意格=T</td></tr>
+        <tr><td>Touches 接触</td><td><span class="pill-str">FT*******</span></td><td>II=F, IB=T</td></tr>
+        <tr><td>Disjoint 外离</td><td><span class="pill-str">FF*FF****</span></td><td>II=BI=BB=F</td></tr>
+        <tr><td>Touches@Edge 边界接触</td><td><span class="pill-str">FT*******</span>（IB=1）</td><td>II=F, IB=1（线）</td></tr>
+        <tr><td>Touches@Point 点接触</td><td><span class="pill-str">FT*******</span>（IB=0）</td><td>II=F, IB=0（点）</td></tr>
+        <tr><td>Crosses 跨越</td><td><span class="pill-str">T*T***T**</span></td><td>教程简作全 T</td></tr>
+        <tr><td>Overlaps 重叠</td><td><span class="pill-str">T*T***T**</span></td><td>II=2, BB=1, EI=2</td></tr>
+        <tr><td rowspan="3">点-面</td><td>点 Within 内</td><td><span class="pill-str">T*F**F***</span>（点维）</td><td>PI=0, PB=PE=F</td></tr>
+        <tr><td>点 Touches 边界</td><td><span class="pill-str">FT*******</span>（PB=0）</td><td>PI=F, PB=0</td></tr>
+        <tr><td>点 Disjoint 外</td><td><span class="pill-str">FF*FF****</span></td><td>PI=PB=F</td></tr>
+        <tr><td rowspan="3">线-面</td><td>线 Within 内</td><td><span class="pill-str">T*F**F***</span>（线维）</td><td>LI=1, LB=LE=F</td></tr>
+        <tr><td>线 Intersects 相交</td><td><span class="pill-str">T********</span>（LI=LB=1）</td><td>LI=1, LB=1</td></tr>
+        <tr><td>线 Disjoint 外</td><td><span class="pill-str">FF*FF****</span></td><td>LI=LB=F</td></tr>
+        <tr><td>线-线</td><td>Crosses 跨越</td><td><span class="pill-str">T*T***T**</span></td><td>教程：道路相交</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:14px">
+      ℹ️ 同一命名谓词（如 Touches）在不同维度组合下共享相似掩码但维度标记不同（点接触 IB=0、线接触 IB=1）。PostGIS 的 ST_Touches 内部已按维度自动处理。
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  🦞 知识点图解 · tutorial-to-logic 技能生成 ｜ 原理（九交矩阵/维度函数）→ 逻辑（关系=矩阵串比对）→ 过程（PostGIS ST_Relate 实战）｜ Mermaid 交互图
+</footer>
+
+</body>
+</html>

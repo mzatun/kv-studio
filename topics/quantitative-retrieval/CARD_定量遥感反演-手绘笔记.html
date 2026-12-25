@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定量遥感反演 · 手绘复习笔记</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+MathJax={
+  tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},
+  svg:{fontCache:'global'}
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{
+  --paper:#fdf4e3; --paper2:#f7ecd6;
+  --ink:#2b2b2b;
+  --orange:#FF6B35; --cyan:#00E5FF; --purple:#FF00FF;
+  --yellow:#FFE135; --mint:#98FF98; --coral:#FF6F61; --sky:#87CEEB;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans SC',sans-serif;background-color:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  color:var(--ink);line-height:1.7;padding:30px 18px 80px;max-width:980px;margin:0 auto;}
+h1,h2,h3{font-family:'Ma Shan Zheng',cursive;}
+h2{font-size:1.9rem;margin:30px 0 14px;color:var(--orange);text-shadow:2px 2px 0 var(--yellow);display:flex;align-items:center;gap:10px;}
+h3{font-size:1.3rem;margin:18px 0 8px;color:var(--coral);}
+h4{font-family:'ZCOOL KuaiLe',cursive;font-size:1.05rem;margin:12px 0 6px;color:var(--ink);}
+p{font-size:.96rem;margin:8px 0;}
+ul,ol{margin:8px 0 8px 24px;}
+li{margin:4px 0;}
+code{background:var(--yellow);padding:1px 6px;border-radius:6px;font-family:monospace;font-size:.9em;}
+
+/* 封面 */
+.cover{background:var(--paper2);border:3px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  padding:40px 30px 30px;text-align:center;box-shadow:6px 6px 0 rgba(43,43,43,.15);position:relative;overflow:hidden;}
+.cover h1{font-size:3.4rem;color:var(--coral);text-shadow:3px 3px 0 var(--orange);letter-spacing:4px;}
+.cover .sub{font-family:'ZCOOL KuaiLe',cursive;font-size:1.1rem;color:var(--ink);margin-top:10px;}
+.cover .tags{margin-top:14px;}
+.cover .tag{display:inline-block;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:3px 14px;margin:3px;font-family:'ZCOOL KuaiLe',cursive;font-size:.85rem;}
+.cover .deco{position:absolute;font-size:2rem;opacity:.5;}
+
+/* 目录 */
+.toc{background:var(--paper2);border:3px dashed var(--ink);border-radius:18px;padding:18px 24px;margin:24px 0;box-shadow:4px 4px 0 rgba(43,43,43,.12);}
+.toc h3{color:var(--orange);margin-top:0;}
+.toc ol{margin:6px 0 0;}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:2px dotted var(--coral);font-weight:700;}
+.toc a:hover{color:var(--coral);}
+
+/* 卡片 */
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;
+  box-shadow:5px 5px 0 rgba(43,43,43,.15);padding:22px 26px;margin:16px 0;position:relative;}
+.card-title{position:absolute;top:-14px;left:18px;background:var(--paper);padding:0 8px;font-family:'ZCOOL KuaiLe',cursive;font-weight:700;font-size:1rem;color:var(--ink);border:2px solid var(--ink);border-radius:8px;}
+.card.plain{background:#fff8e7;border-color:var(--cyan);}
+.card.plain .card-title{color:var(--orange);background:#fff8e7;}
+.card.ex{background:#f3e8ff;border-color:var(--purple);}
+.card.ex .card-title{color:var(--purple);background:#f3e8ff;}
+.card.summary{background:#e8f5e8;border-color:#2d6a2d;}
+.card.summary .card-title{color:#2d6a2d;background:#e8f5e8;}
+
+/* 公式框 */
+.formula{background:#fffbe6;border:2.5px dashed var(--orange);border-radius:14px;padding:14px 18px;margin:14px 0;text-align:center;font-size:1.05rem;}
+
+/* 提示条 */
+.note{border-left:6px solid var(--cyan);background:var(--sky);padding:10px 14px;border-radius:8px;margin:12px 0;font-size:.92rem;}
+.warn{border-left:6px solid var(--coral);background:#ffe8e3;padding:10px 14px;border-radius:8px;margin:12px 0;font-size:.92rem;}
+
+/* 动画框 */
+.animbox{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px;margin:16px 0;box-shadow:4px 4px 0 rgba(43,43,43,.12);}
+.animbox .cap{display:inline-block;background:var(--cyan);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-family:'ZCOOL KuaiLe',cursive;font-size:.88rem;margin-bottom:8px;}
+.animbox svg{width:100%;height:auto;display:block;background:#fffdf6;border-radius:10px;}
+
+/* 标签胶囊 */
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;margin:0 4px;}
+.chip-k{background:var(--orange);color:#fff;}
+.chip-c{background:var(--cyan);color:var(--ink);}
+.chip-p{background:var(--purple);color:#fff;}
+.chip-y{background:var(--yellow);color:var(--ink);}
+.chip-m{background:var(--mint);color:var(--ink);}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9rem;}
+th,td{border:2px solid var(--ink);padding:8px 10px;text-align:left;}
+th{background:var(--paper2);font-family:'ZCOOL KuaiLe',cursive;}
+
+/* 暂停按钮 */
+#toggle{position:fixed;right:18px;bottom:18px;background:var(--orange);color:#fff;border:2.5px solid var(--ink);
+  border-radius:999px;padding:10px 18px;font-family:'ZCOOL KuaiLe',cursive;font-weight:700;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);z-index:99;}
+body.paused *{animation-play-state:paused !important;}
+
+/* 锚点偏移 */
+[id]{scroll-margin-top:24px;}
+
+/* MathJax 内嵌样式微调 */
+mjx-container{overflow-x:auto;}
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<section class="cover">
+  <span class="deco" style="top:14px;left:18px">🌍</span>
+  <span class="deco" style="top:30px;right:24px">🛰️</span>
+  <span class="deco" style="bottom:18px;left:30px">🔍</span>
+  <span class="deco" style="bottom:14px;right:20px">📡</span>
+  <h1>定量遥感反演</h1>
+  <div class="sub">— 让卫星学会"算地球" · 手绘复习笔记 —</div>
+  <div class="tags">
+    <span class="tag">🌡️ 地表温度</span>
+    <span class="tag">🌿 叶面积指数</span>
+    <span class="tag">💧 土壤水分</span>
+    <span class="tag">🧠 AI 大模型</span>
+  </div>
+</section>
+
+<!-- 目录 -->
+<nav class="toc">
+  <h3>📑 目录 · 戳一下跳转</h3>
+  <ol>
+    <li><a href="#s1">概念定义：什么是定量遥感反演？</a></li>
+    <li><a href="#s2">四大技术方案：从回归到 AI 大模型</a></li>
+    <li><a href="#s3">案例 · 上：地表温度（LST）反演为什么难？</a></li>
+    <li><a href="#s4">案例 · 下：单窗 & 分裂窗算法公式串讲</a></li>
+    <li><a href="#s5">五个关键环节：地基→梁柱→验收</a></li>
+    <li><a href="#s6">应用领域 & 方案选择速查</a></li>
+    <li><a href="#sum">本章小结 · 一页口诀</a></li>
+  </ol>
+</nav>
+
+<!-- 第 1 章 -->
+<section id="s1" class="card plain">
+  <span class="card-title">💡 1. 概念定义：什么是定量遥感反演？</span>
+  <p>用一句话讲清楚：<b style="color:var(--orange)">利用卫星传感器收到的电磁波信号，"反推"出地表看不见的物理/化学/生物参数</b>。比如叶绿素含量、土壤湿度、地表温度……</p>
+  <p>📌 关键词：<span class="chip chip-k">反推</span><span class="chip chip-c">地表参数</span><span class="chip chip-p">连续数值</span></p>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 1 · 从卫星"看到"到"算清"地球的信号流</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：卫星→大气→地表→反演目标（信号流循环）</div>
+    <svg viewBox="0 0 800 220">
+      <defs>
+        <marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" style="fill:var(--coral)"/>
+        </marker>
+      </defs>
+      <!-- 卫星 -->
+      <g transform="translate(40,60)">
+        <rect x="0" y="0" width="60" height="30" rx="4" style="fill:var(--orange);stroke:var(--ink);stroke-width:2"/>
+        <rect x="6" y="-10" width="14" height="10" style="fill:var(--ink)"/>
+        <rect x="40" y="-10" width="14" height="10" style="fill:var(--ink)"/>
+        <text x="30" y="50" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">🛰️ 卫星</text>
+      </g>
+      <!-- 大气 -->
+      <rect x="180" y="30" width="140" height="120" rx="10" style="fill:var(--sky);stroke:var(--ink);stroke-width:2;opacity:.55"/>
+      <text x="250" y="170" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">🌫️ 大气吸收/散射</text>
+      <!-- 地表 -->
+      <g transform="translate(380,80)">
+        <circle r="32" style="fill:var(--green);stroke:var(--ink);stroke-width:2"/>
+        <text x="0" y="6" text-anchor="middle" font-size="22">🌍</text>
+        <text x="0" y="55" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">地表 ε ≠ 1</text>
+      </g>
+      <!-- 反演目标 -->
+      <g transform="translate(640,60)">
+        <rect x="0" y="0" width="120" height="80" rx="14" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2.5"/>
+        <text x="60" y="30" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">🎯 反演结果</text>
+        <text x="60" y="55" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:var(--coral)">LST 32.5°C</text>
+        <text x="60" y="72" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="11" style="fill:var(--purple)">LAI = 3.5</text>
+      </g>
+      <!-- 流动箭头 -->
+      <line x1="105" y1="80" x2="178" y2="80" style="stroke:var(--coral);stroke-width:2.5" marker-end="url(#ar)" class="flow1"/>
+      <line x1="320" y1="80" x2="378" y2="100" style="stroke:var(--coral);stroke-width:2.5" marker-end="url(#ar)" class="flow2"/>
+      <path d="M420 80 Q500 30 638 80" style="stroke:var(--coral);stroke-width:2.5;stroke-dasharray:6,4;fill:none" marker-end="url(#ar)" class="flow3"/>
+      <!-- 循环动点 -->
+      <circle r="6" style="fill:var(--purple);stroke:var(--ink);stroke-width:1.5" class="dot1"/>
+      <circle r="5" style="fill:var(--orange);stroke:var(--ink);stroke-width:1.5" class="dot2"/>
+      <circle r="5" style="fill:var(--cyan);stroke:var(--ink);stroke-width:1.5" class="dot3"/>
+      <style><![CDATA[
+        .dot1{offset-path:path('M105 80 L320 80');animation:kf-d1 3.2s linear infinite}
+        .dot2{offset-path:path('M320 80 Q350 90 378 100');animation:kf-d2 3.2s linear infinite;animation-delay:1s}
+        .dot3{offset-path:path('M420 80 Q500 30 638 80');animation:kf-d3 3.2s linear infinite;animation-delay:2s}
+        @keyframes kf-d1{0%{offset-distance:0%;opacity:1}90%{offset-distance:100%;opacity:1}95%{opacity:0}100%{offset-distance:0%;opacity:0}}
+        @keyframes kf-d2{0%{offset-distance:0%;opacity:0}5%{opacity:1}90%{offset-distance:100%;opacity:1}100%{opacity:0}}
+        @keyframes kf-d3{0%{offset-distance:0%;opacity:0}5%{opacity:1}85%{offset-distance:100%;opacity:1}100%{opacity:0}}
+      ]]></style>
+    </svg>
+    <p style="font-size:.85rem;color:var(--ink);margin-top:6px">💬 <b>大白话</b>：卫星拍照 → 大气"偷走"一点 → 地表真实辐射又"打折"（比辐射率 ε≠1）→ 我们要反推这背后的真实温度/湿度/植被量。</p>
+  </div>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 反演 vs 分类/识别 · 一表分清</span>
+  <table>
+    <thead><tr><th>维度</th><th>分类 / 识别</th><th>反演</th></tr></thead>
+    <tbody>
+      <tr><th>回答什么</th><td>"是什么"（标签）</td><td>"有多少 / 程度"（数值）</td></tr>
+      <tr><th>输出类型</th><td><span class="chip chip-p">离散类别</span></td><td><span class="chip chip-m">连续物理量</span></td></tr>
+      <tr><th>举例</th><td>农田 / 森林 / 水体</td><td>LAI = 3.5、SM = 25%、LST = 32.5°C</td></tr>
+    </tbody>
+  </table>
+  <div class="note">💡 简单记：分类答"是不是 A"，反演答"是多少"。</div>
+</section>
+
+<!-- 第 2 章 -->
+<section id="s2" class="card plain">
+  <span class="card-title">💡 2. 四大技术方案</span>
+  <p>从最简单到最前沿，模型是连接"观测"和"真相"的桥梁：</p>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 四方案总览 · 优缺点一表打尽</span>
+  <table>
+    <thead><tr><th>方案</th><th>核心思想</th><th>典型算法</th><th>优点</th><th>缺点</th></tr></thead>
+    <tbody>
+      <tr>
+        <th><span class="chip chip-m">① 经验/统计</span></th>
+        <td>建统计关系</td><td>NDVI 阈值、随机森林</td><td>简单、快</td><td>普适性差、需训练</td>
+      </tr>
+      <tr>
+        <th><span class="chip chip-c">② 物理模型</span></th>
+        <td>解辐射传输方程</td><td>PROSAIL、MODTRAN</td><td>机理清晰</td><td>复杂、需先验</td>
+      </tr>
+      <tr>
+        <th><span class="chip chip-y">③ 混合模型</span></th>
+        <td>物理+ML</td><td>物理参数化+神经网络</td><td>精度效率兼得</td><td>设计复杂</td>
+      </tr>
+      <tr>
+        <th><span class="chip chip-p">④ AI 大模型</span></th>
+        <td>深度网络学映射</td><td>CNN、Transformer</td><td>非线性强</td><td>黑箱、需海量数据</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 2 · 四大方案的"光谱定位"</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：方案从"经验→物理→AI"演进（坐标系演变）</div>
+    <svg viewBox="0 0 800 200">
+      <!-- 坐标轴 -->
+      <line x1="60" y1="170" x2="760" y2="170" style="stroke:var(--ink);stroke-width:2"/>
+      <line x1="60" y1="20" x2="60" y2="170" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="400" y="195" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">机理可解释性 →</text>
+      <text x="20" y="100" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)" transform="rotate(-90 20 100)">数据需求量 →</text>
+      <!-- 四个方案球 -->
+      <g class="ball b1"><circle cx="160" cy="150" r="28" style="fill:var(--mint);stroke:var(--ink);stroke-width:2.5"/><text x="160" y="156" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">①经验</text></g>
+      <g class="ball b2"><circle cx="330" cy="80" r="28" style="fill:var(--sky);stroke:var(--ink);stroke-width:2.5"/><text x="330" y="86" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">②物理</text></g>
+      <g class="ball b3"><circle cx="500" cy="110" r="28" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2.5"/><text x="500" y="116" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)">③混合</text></g>
+      <g class="ball b4"><circle cx="680" cy="140" r="30" style="fill:var(--purple);stroke:var(--ink);stroke-width:2.5"/><text x="680" y="146" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:#fff">④AI大模型</text></g>
+      <!-- 呼吸动画 -->
+      <style><![CDATA[
+        .ball{transform-box:fill-box;transform-origin:center}
+        .b1{animation:kf-b 2.4s ease-in-out infinite}
+        .b2{animation:kf-b 2.4s ease-in-out infinite;animation-delay:.6s}
+        .b3{animation:kf-b 2.4s ease-in-out infinite;animation-delay:1.2s}
+        .b4{animation:kf-b 2.4s ease-in-out infinite;animation-delay:1.8s}
+        @keyframes kf-b{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+      ]]></style>
+    </svg>
+  </div>
+  <div class="warn">⚠️ 没有"最好"的方案——按数据源、精度要求、可解释性需求灵活选择。</div>
+</section>
+
+<!-- 第 3 章 -->
+<section id="s3" class="card plain">
+  <span class="card-title">💡 3. 案例 · 上：地表温度（LST）反演为什么难？</span>
+  <p>地表温度 LST 是城市热岛、干旱、农业、气候的关键参数，但<b>不能直接把传感器读数当温度用</b>，因为有两个"拦路虎"：</p>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 两大拦路虎</span>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="card plain" style="margin:0">
+      <span class="card-title">① 比辐射率 ε ≠ 1</span>
+      <p style="font-size:.9rem">真实地物（金属、水、植被）发射率都 <code>&lt; 1</code>。同温度下 ε 越低，亮温越低。</p>
+      <p style="font-size:.9rem;color:var(--coral);font-weight:700">⚠️ ε 偏 0.01 → LST 偏 1~2°C！</p>
+    </div>
+    <div class="card plain" style="margin:0">
+      <span class="card-title">② 大气吸收</span>
+      <p style="font-size:.9rem">水汽/气溶胶会吸收/再发射热红外，卫星收到的是"地表+大气"混合信号。</p>
+      <p style="font-size:.9rem;color:var(--coral);font-weight:700">⚠️ 必须大气校正！</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 3 · 辐射定标：DN→辐射亮度</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：数字量化值 DN 沿直线变成辐射亮度 Lλ</div>
+    <svg viewBox="0 0 800 220">
+      <defs>
+        <marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" style="fill:var(--coral)"/>
+        </marker>
+      </defs>
+      <!-- 输入框 DN -->
+      <rect x="40" y="80" width="120" height="60" rx="10" style="fill:var(--mint);stroke:var(--ink);stroke-width:2.5"/>
+      <text x="100" y="105" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">原始 DN</text>
+      <text x="100" y="125" text-anchor="middle" font-family="monospace" font-size="13" style="fill:var(--ink)">0 ~ 65535</text>
+      <!-- 公式 -->
+      <rect x="220" y="50" width="280" height="120" rx="12" style="fill:#fffbe6;stroke:var(--orange);stroke-width:2.5;stroke-dasharray:5,3"/>
+      <text x="360" y="80" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">辐射定标</text>
+      <text x="360" y="115" text-anchor="middle" font-size="20" style="fill:var(--coral)">Lλ = Gain·DN + Offset</text>
+      <text x="360" y="145" text-anchor="middle" font-family="monospace" font-size="11" style="fill:var(--ink)">例：TH = 0.00341802·DN + 149</text>
+      <!-- 输出 -->
+      <rect x="560" y="80" width="180" height="60" rx="10" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2.5"/>
+      <text x="650" y="105" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">辐射亮度 Lλ</text>
+      <text x="650" y="125" text-anchor="middle" font-family="monospace" font-size="11" style="fill:var(--ink)">W/(m²·sr·μm)</text>
+      <!-- 箭头 -->
+      <line x1="160" y1="110" x2="218" y2="110" style="stroke:var(--coral);stroke-width:3" marker-end="url(#ar2)"/>
+      <line x1="500" y1="110" x2="558" y2="110" style="stroke:var(--coral);stroke-width:3" marker-end="url(#ar2)"/>
+      <!-- 动点 DN 上升 -->
+      <text x="100" y="180" text-anchor="middle" font-family="monospace" font-size="14" style="fill:var(--ink)" class="dn-text">DN = 10000</text>
+      <style><![CDATA[
+        .dn-text{animation:kf-dn 2.6s steps(6) infinite}
+        @keyframes kf-dn{
+          0%{opacity:0}5%{opacity:1;content:'DN = 0'}
+          15%{opacity:1}
+          20%{opacity:0}
+          21%{opacity:0}
+          22%{opacity:1}
+          35%{opacity:1}
+          40%{opacity:0}
+          41%{opacity:1}
+          55%{opacity:1}
+          60%{opacity:0}
+          61%{opacity:1}
+          75%{opacity:1}
+          80%{opacity:0}
+          81%{opacity:1}
+          95%{opacity:1}
+          100%{opacity:0}
+        }
+      ]]></style>
+    </svg>
+    <p style="font-size:.85rem;margin-top:6px">💬 没有这一步，后面所有物理计算都是"在数字上玩游戏"——<b style="color:var(--coral)">定标不准，一切白算</b>。</p>
+  </div>
+</section>
+
+<!-- 第 4 章 -->
+<section id="s4" class="card plain">
+  <span class="card-title">💡 4. 案例 · 下：单窗 & 分裂窗算法公式串讲</span>
+  <p>LST 反演流程分四步走：定标 → 亮温 → 比辐射率 → 单窗/分裂窗。</p>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 完整公式链 · 4 步搞定</span>
+  <h4>① 普朗克逆运算：辐射亮度 → 亮度温度</h4>
+  <div class="formula">$$T_B = \frac{K_2}{\ln\!\left(\dfrac{K_1}{L_\lambda}+1\right)}$$</div>
+  <p style="font-size:.85rem;color:var(--ink)">假设 ε=1 且无大气——只是一个<b>没校正</b>的"亮温"。</p>
+
+  <h4>② 比辐射率估算（NDVI 阈值法，最经典）</h4>
+  <div class="formula">$$P_v = \left(\frac{NDVI - NDVI_{soil}}{NDVI_{veg} - NDVI_{soil}}\right)^2,\quad \varepsilon = \varepsilon_v P_v + \varepsilon_s(1-P_v) + C$$</div>
+  <p style="font-size:.85rem;color:var(--ink)">典型取值：<code>ε_v≈0.99, ε_s≈0.96, NDVI_soil≈0.2, NDVI_veg≈0.7</code>。</p>
+
+  <h4>③ 单窗算法（覃志豪，适合 Landsat 单热红外）</h4>
+  <div class="formula">$$LST = \frac{a(1-C-D) + [b(1-C-D)+C+D]\,T_B - D\,T_a}{C}$$</div>
+  <p style="font-size:.85rem;color:var(--ink)">其中 <code>C = ετ</code>，<code>D = (1-τ)[1+(1-ε)τ]</code>，<code>τ</code> 大气透过率，<code>T_a</code> 大气平均作用温度。</p>
+
+  <h4>④ 分裂窗算法（双热红外通道，主流）</h4>
+  <div class="formula">$$LST = A\,T_i + B\,(T_i - T_j) + C$$</div>
+  <p style="font-size:.85rem;color:var(--ink)">A/B/C 由模拟或回归得到；<b style="color:var(--coral)">无需实时大气剖面，业务化首选</b>。</p>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 4 · 比辐射率滑块：ε 与 LST 的敏感关系</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：ε 在 0.95~1.00 滑动，对应 LST 偏移 1~2°C</div>
+    <svg viewBox="0 0 800 200">
+      <!-- 滑块轨道 -->
+      <line x1="60" y1="100" x2="740" y2="100" style="stroke:var(--ink);stroke-width:3"/>
+      <text x="60" y="130" font-family="monospace" font-size="12" style="fill:var(--ink)">ε=0.95</text>
+      <text x="740" y="130" text-anchor="end" font-family="monospace" font-size="12" style="fill:var(--ink)">ε=1.00</text>
+      <!-- 标尺刻度 -->
+      <g style="stroke:var(--ink);stroke-width:1.5">
+        <line x1="60" y1="95" x2="60" y2="105"/>
+        <line x1="228" y1="95" x2="228" y2="105"/>
+        <line x1="396" y1="95" x2="396" y2="105"/>
+        <line x1="564" y1="95" x2="564" y2="105"/>
+        <line x1="740" y1="95" x2="740" y2="105"/>
+      </g>
+      <!-- 动滑块 -->
+      <g class="slider">
+        <rect x="-20" y="80" width="40" height="40" rx="8" style="fill:var(--orange);stroke:var(--ink);stroke-width:2.5"/>
+        <text x="0" y="65" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" style="fill:var(--ink)" class="eps-label">ε=0.97</text>
+      </g>
+      <!-- LST 显示 -->
+      <rect x="280" y="20" width="240" height="40" rx="8" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2"/>
+      <text x="400" y="46" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" style="fill:var(--coral)" class="lst-label">LST = 32.5°C</text>
+      <style><![CDATA[
+        .slider{animation:kf-slide 4s ease-in-out infinite}
+        .eps-label{animation:kf-eps 4s steps(5) infinite}
+        .lst-label{animation:kf-lst 4s steps(5) infinite}
+        @keyframes kf-slide{
+          0%{transform:translateX(60px)}
+          20%{transform:translateX(228px)}
+          40%{transform:translateX(396px)}
+          60%{transform:translateX(564px)}
+          80%{transform:translateX(680px)}
+          100%{transform:translateX(60px)}
+        }
+        @keyframes kf-eps{
+          0%,20%{opacity:1}
+          20.01%,40%{opacity:1}
+          40.01%,60%{opacity:1}
+          60.01%,80%{opacity:1}
+          80.01%,100%{opacity:1}
+        }
+        @keyframes kf-lst{
+          0%,20%{opacity:1}
+          20.01%,40%{opacity:1}
+          40.01%,60%{opacity:1}
+          60.01%,80%{opacity:1}
+          80.01%,100%{opacity:1}
+        }
+      ]]></style>
+    </svg>
+    <p style="font-size:.85rem;margin-top:6px">💬 <b>大白话</b>：ε 越接近 1 → LST 误差越小；ε 偏 0.01 → LST 偏 1~2°C，所以比辐射率是 LST 反演<b style="color:var(--coral)">最敏感的参数</b>！</p>
+  </div>
+</section>
+
+<!-- 第 5 章 -->
+<section id="s5" class="card plain">
+  <span class="card-title">💡 5. 五个关键环节：地基 → 梁柱 → 验收</span>
+  <p>无论选哪种方案，反演流程都逃不开这五环。</p>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 5 · 五环节环形循环</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：5 个关键环节顺时针循环点亮</div>
+    <svg viewBox="0 0 400 400">
+      <!-- 中心 -->
+      <circle cx="200" cy="200" r="50" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2.5"/>
+      <text x="200" y="195" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="14" style="fill:var(--ink)">反演</text>
+      <text x="200" y="215" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--coral)">生命线</text>
+      <!-- 5 个环节（圆周分布） -->
+      <g class="ring">
+        <circle cx="200" cy="60"  r="32" style="fill:var(--mint);stroke:var(--ink);stroke-width:2.5" class="step s1"/>
+        <text x="200" y="66" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="13" style="fill:var(--ink)" class="step s1">①预处理</text>
+
+        <circle cx="333" cy="143" r="32" style="fill:var(--sky);stroke:var(--ink);stroke-width:2.5" class="step s2"/>
+        <text x="333" y="148" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:var(--ink)" class="step s2">②辅助参数</text>
+
+        <circle cx="287" cy="312" r="32" style="fill:var(--orange);stroke:var(--ink);stroke-width:2.5" class="step s3"/>
+        <text x="287" y="318" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff" class="step s3">③模型选择</text>
+
+        <circle cx="113" cy="312" r="32" style="fill:var(--purple);stroke:var(--ink);stroke-width:2.5" class="step s4"/>
+        <text x="113" y="318" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff" class="step s4">④反演执行</text>
+
+        <circle cx="67"  cy="143" r="32" style="fill:var(--coral);stroke:var(--ink);stroke-width:2.5" class="step s5"/>
+        <text x="67"  y="148" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff" class="step s5">⑤验证+不确定</text>
+      </g>
+      <style><![CDATA[
+        .step{transform-box:fill-box;transform-origin:center}
+        .s1{animation:kf-pulse 5s linear infinite}
+        .s2{animation:kf-pulse 5s linear infinite;animation-delay:1s}
+        .s3{animation:kf-pulse 5s linear infinite;animation-delay:2s}
+        .s4{animation:kf-pulse 5s linear infinite;animation-delay:3s}
+        .s5{animation:kf-pulse 5s linear infinite;animation-delay:4s}
+        @keyframes kf-pulse{0%,80%{transform:scale(1)}10%,30%{transform:scale(1.3)}}
+      ]]></style>
+    </svg>
+  </div>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 五环节拆解</span>
+  <ol>
+    <li><b style="color:var(--orange)">① 数据预处理（地基）</b>：辐射定标 → 大气校正 → 几何校正。<span class="warn" style="display:inline-block">⚠️ 定标不准一切白算</span></li>
+    <li><b style="color:var(--orange)">② 辅助参数估算（梁柱）</b>：比辐射率、植被覆盖度……这些参数误差会<b>传递并放大</b>到最终反演。</li>
+    <li><b style="color:var(--orange)">③ 模型与算法选择（工具）</b>：机理清晰 → 物理模型；数据多 → AI 大模型；快业务化 → 经验或训练好的 ML。</li>
+    <li><b style="color:var(--orange)">④ 反演执行</b>：求解辐射传输方程的逆问题。</li>
+    <li><b style="color:var(--orange)">⑤ 验证 + 不确定性（验收）</b>：RMSE、R²、偏差；蒙特卡洛模拟误差范围。</li>
+  </ol>
+  <div class="warn">⚠️ "没有验证的反演结果是不可信的。" 地面实测数据是反演的金标准。</div>
+</section>
+
+<!-- 第 6 章 -->
+<section id="s6" class="card plain">
+  <span class="card-title">💡 6. 应用领域 & 方案选择速查</span>
+  <p>"知道是多少"之后，才能"决定怎么做"。</p>
+</section>
+
+<section class="card">
+  <span class="card-title">🎬 动画 6 · 应用领域 6 图标轮播</span>
+  <div class="animbox">
+    <div class="cap">🎬 动画：6 大应用领域图标依次放大高亮</div>
+    <svg viewBox="0 0 800 160">
+      <g class="app a1"><circle cx="80"  cy="80" r="32" style="fill:var(--mint);stroke:var(--ink);stroke-width:2.5"/><text x="80" y="86" text-anchor="middle" font-size="22">🌾</text><text x="80" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:var(--ink)">农业</text></g>
+      <g class="app a2"><circle cx="210" cy="80" r="32" style="fill:var(--sky);stroke:var(--ink);stroke-width:2.5"/><text x="210" y="86" text-anchor="middle" font-size="22">🏙️</text><text x="210" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:var(--ink)">城市热岛</text></g>
+      <g class="app a3"><circle cx="340" cy="80" r="32" style="fill:var(--orange);stroke:var(--ink);stroke-width:2.5"/><text x="340" y="86" text-anchor="middle" font-size="22">🔥</text><text x="340" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff">灾害</text></g>
+      <g class="app a4"><circle cx="470" cy="80" r="32" style="fill:var(--yellow);stroke:var(--ink);stroke-width:2.5"/><text x="470" y="86" text-anchor="middle" font-size="22">🌡️</text><text x="470" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:var(--ink)">气候</text></g>
+      <g class="app a5"><circle cx="600" cy="80" r="32" style="fill:var(--purple);stroke:var(--ink);stroke-width:2.5"/><text x="600" y="86" text-anchor="middle" font-size="22">💧</text><text x="600" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff">水资源</text></g>
+      <g class="app a6"><circle cx="730" cy="80" r="32" style="fill:var(--coral);stroke:var(--ink);stroke-width:2.5"/><text x="730" y="86" text-anchor="middle" font-size="22">🪨</text><text x="730" y="135" text-anchor="middle" font-family="ZCOOL KuaiLe" font-size="12" style="fill:#fff">地质矿产</text></g>
+      <style><![CDATA[
+        .app{transform-box:fill-box;transform-origin:center}
+        .a1{animation:kf-app 6s linear infinite}
+        .a2{animation:kf-app 6s linear infinite;animation-delay:1s}
+        .a3{animation:kf-app 6s linear infinite;animation-delay:2s}
+        .a4{animation:kf-app 6s linear infinite;animation-delay:3s}
+        .a5{animation:kf-app 6s linear infinite;animation-delay:4s}
+        .a6{animation:kf-app 6s linear infinite;animation-delay:5s}
+        @keyframes kf-app{0%,5%{transform:scale(1.18)}15%,100%{transform:scale(1)}}
+      ]]></style>
+    </svg>
+  </div>
+</section>
+
+<section class="card">
+  <span class="card-title">📝 方案选择速查表（按数据源）</span>
+  <table>
+    <thead><tr><th>考虑因素</th><th>推荐方案</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><th>Landsat 系列</th><td><span class="chip chip-c">单通道/单窗</span></td><td>只有 1 个热红外，唯一选择</td></tr>
+      <tr><th>MODIS / Sentinel-3</th><td><span class="chip chip-y">分裂窗 ★</span></td><td>2 个热红外，理想场景，精度高</td></tr>
+      <tr><th>需高精度比辐射率</th><td><span class="chip chip-p">多通道 TES</span></td><td>同时反演温度和通道 ε</td></tr>
+      <tr><th>业务化运行</th><td><span class="chip chip-m">机器学习</span></td><td>训练后快，无需复杂大气输入</td></tr>
+      <tr><th>缺乏实时大气数据</th><td><span class="chip chip-y">分裂窗/简化单通道</span></td><td>对大气不敏感</td></tr>
+      <tr><th>前沿探索</th><td><span class="chip chip-p">深度学习/大模型</span></td><td>融合多源信息</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 小结 -->
+<section id="sum" class="card summary">
+  <span class="card-title">📌 本章小结 · 一页口诀</span>
+  <ol>
+    <li><b>本质</b>：从"间接观测信号"到"直接地表参数"的<b style="color:var(--coral)">逆向推理</b>。</li>
+    <li><b>灵魂</b>：在于<b style="color:var(--coral)">模型</b>——从 NDVI 阈值 → 辐射传输方程 → Transformer 大模型。</li>
+    <li><b>决定因素</b>：<b style="color:var(--coral)">预处理是地基、辅助参数是梁柱、地面验证是验收</b>，缺一不可。</li>
+    <li><b>LST 反演链路</b>：辐射定标 → 普朗克逆运算 → 比辐射率估算 → 单窗/分裂窗 → 验证。</li>
+    <li><b>方案选择</b>：按数据源 Landsat/MODIS 与需求 业务化/研究 灵活选，无最好，只有最合适。</li>
+  </ol>
+  <div class="formula" style="margin-top:14px">$$\boxed{\text{定量遥感反演} = \text{让卫星学会算地球} = \text{从"看见"升级为"读懂"}}$$</div>
+</section>
+
+<button id="toggle" onclick="document.body.classList.toggle('paused');this.textContent=document.body.classList.contains('paused')?'▶ 播放动画':'⏸ 暂停动画'">⏸ 暂停动画</button>
+
+</body>
+</html>

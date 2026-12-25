@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无人机飞控原理 · 分步手账（3D 原理动画）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai:wght@400;700&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbf4e6; --paper2:#fffaf0; --ink:#4a3a2c; --ink2:#7a6652; --ink3:#a8947c;
+  --red:#c8452c; --orange:#e08a3c; --blue:#4f7c8a; --green:#5c8a5c; --line:#dccbb0;
+  --hand:"ZCOOL KuaiLe","LXGW WenKai","KaiTi","STKaiti",cursive;
+  --body:"LXGW WenKai","KaiTi","STKaiti","Microsoft YaHei",sans-serif;
+  --sketch:255px 18px 225px 18px/18px 225px 18px 255px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background-color:var(--paper);
+  background-image:radial-gradient(var(--line) 1.1px, transparent 1.2px);
+  background-size:22px 22px;
+  color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+}
+.page{max-width:1280px;margin:0 auto;padding:26px 22px 60px}
+
+/* ---------- 抬头 ---------- */
+.masthead{position:relative;padding:30px 30px 24px;margin-bottom:20px;
+  background:var(--paper2);border:2px solid var(--ink);border-radius:var(--sketch);
+  box-shadow:3px 4px 0 rgba(74,58,44,.13)}
+.tape{position:absolute;top:-14px;left:38px;width:120px;height:28px;background:rgba(233,184,114,.72);
+  transform:rotate(-3deg);box-shadow:0 1px 0 rgba(74,58,44,.12)}
+.tape.t2{left:auto;right:46px;background:rgba(79,124,138,.32);transform:rotate(2.5deg)}
+.kicker{margin:0;font-family:var(--hand);font-size:15px;color:var(--red);letter-spacing:2px}
+.masthead h1{margin:6px 0 8px;font-family:var(--hand);font-weight:400;font-size:38px;line-height:1.35;color:var(--ink)}
+.lede{margin:0;max-width:900px;color:var(--ink2);font-size:16px}
+
+/* ---------- 步骤条 ---------- */
+.stepbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
+.stepbar li{flex:1 1 96px;min-width:92px;display:flex}
+.stepbar button{width:100%;padding:8px 6px 7px;cursor:pointer;
+  background:var(--paper2);border:1.6px solid var(--ink3);border-radius:var(--sketch);
+  font-family:var(--hand);font-size:15px;color:var(--ink2);transition:.15s}
+.stepbar button .n{display:block;font-size:12px;color:var(--ink3);letter-spacing:1px}
+.stepbar button:hover{border-color:var(--ink);color:var(--ink)}
+.stepbar button.on{background:#fde6c4;border-color:var(--red);color:var(--ink);box-shadow:2px 3px 0 rgba(200,69,44,.22)}
+.stepbar button.on .n{color:var(--red)}
+
+/* ---------- 控制条 ---------- */
+.controls{position:sticky;top:8px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:10px 14px;margin:0 0 18px;background:rgba(255,250,240,.94);
+  border:1.8px solid var(--ink);border-radius:var(--sketch);backdrop-filter:blur(3px)}
+.btn{padding:6px 14px;cursor:pointer;background:var(--paper2);border:1.6px solid var(--ink);
+  border-radius:var(--sketch);font-family:var(--hand);font-size:15px;color:var(--ink);transition:.12s}
+.btn:hover{background:#fde6c4}
+.btn.on{background:var(--red);border-color:var(--red);color:#fff}
+.prog{margin-left:auto;font-family:var(--hand);font-size:14px;color:var(--ink2)}
+
+/* ---------- 舞台 ---------- */
+.stage{display:grid;grid-template-columns:1fr 1.18fr;gap:18px;align-items:start}
+.card{position:relative;padding:12px 14px 10px;background:var(--paper2);
+  border:2px solid var(--ink);border-radius:var(--sketch);box-shadow:3px 4px 0 rgba(74,58,44,.12)}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--hand);font-size:18px}
+.chip{display:inline-block;padding:1px 10px;background:var(--blue);color:#fff;border-radius:12px;font-size:13px}
+.chip.b{background:var(--orange)}
+.card canvas{display:block;width:100%;border-radius:10px;background:
+  linear-gradient(180deg,rgba(255,255,255,.5),rgba(251,244,230,.5));touch-action:none;cursor:grab}
+#cvFpv{aspect-ratio:560/480}
+#cv3d{aspect-ratio:4/3}
+.tip{margin:6px 2px 2px;font-size:13px;color:var(--ink3)}
+
+/* ---------- 讲解 ---------- */
+.explain{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:20px;align-items:start}
+.note{position:relative;padding:16px 20px 14px;margin-bottom:16px;background:var(--paper2);
+  border:1.8px solid var(--ink);border-radius:var(--sketch);box-shadow:2px 3px 0 rgba(74,58,44,.1)}
+.note h3{margin:0 0 8px;font-family:var(--hand);font-weight:400;font-size:19px;color:var(--ink)}
+.note h3 small{font-family:var(--body);font-size:13px;color:var(--ink3);margin-left:6px}
+.note-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;
+  padding-bottom:8px;border-bottom:1.6px dashed var(--line)}
+.num{font-family:var(--hand);font-size:30px;color:var(--red);line-height:1}
+.note-h h2{margin:0;font-family:var(--hand);font-weight:400;font-size:30px;line-height:1.2}
+.tag{padding:1px 12px;background:#fde6c4;border:1.4px solid var(--orange);border-radius:12px;
+  font-family:var(--hand);font-size:14px;color:#8a4a12}
+.kv{margin:0 0 12px;display:grid;grid-template-columns:104px 1fr;gap:6px 12px}
+.kv dt{font-family:var(--hand);color:var(--blue);font-size:15px}
+.kv dd{margin:0;color:var(--ink)}
+.why{background:#fff6df;border-left:4px solid var(--orange);padding:10px 14px;border-radius:0 10px 10px 0}
+.why h3{margin:0 0 4px;font-size:17px;color:#8a4a12}
+.why p{margin:0;font-size:15.5px;line-height:1.85}
+.motto{margin:14px 0 2px;padding:8px 14px;font-family:var(--hand);font-size:19px;color:var(--red);
+  background:rgba(200,69,44,.07);border-radius:10px}
+
+/* 转速条 */
+.rpm{display:grid;grid-template-columns:118px 1fr 52px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.rpm .nm{font-family:var(--hand);color:var(--ink)}
+.rpm .nm i{font-style:normal;font-size:12px;color:var(--ink3);margin-left:4px}
+.rpm .bar{height:15px;background:#f1e6d2;border:1.3px solid var(--ink3);border-radius:8px;overflow:hidden}
+.rpm .bar span{display:block;height:100%;border-radius:7px;transition:width .08s linear}
+.rpm .val{font-family:var(--hand);text-align:right;color:var(--ink)}
+.ledger{margin-top:10px;padding-top:9px;border-top:1.6px dashed var(--line);
+  display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;font-size:14px;color:var(--ink2)}
+.ledger b{font-family:var(--hand);color:var(--red);font-weight:400}
+
+/* 混控表 */
+table.mix{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
+table.mix th,table.mix td{border:1.3px solid var(--line);padding:5px 4px}
+table.mix thead th{font-family:var(--hand);font-weight:400;color:var(--ink);background:#f6ead4}
+table.mix tbody th{font-family:var(--hand);font-weight:400;text-align:left;padding-left:8px;white-space:nowrap}
+table.mix td.plus{color:var(--red);font-family:var(--hand);font-size:17px}
+table.mix td.minus{color:var(--blue);font-family:var(--hand);font-size:17px}
+table.mix tr.act th{background:#fde6c4;color:#8a4a12}
+table.mix tr.act td{background:#fff3de}
+table.mix td.hot{outline:1.6px solid var(--orange);outline-offset:-2px}
+
+/* 回路 */
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.node{padding:4px 10px;border:1.5px solid var(--ink3);border-radius:14px;background:var(--paper2);
+  font-family:var(--hand);font-size:14px;color:var(--ink3);transition:.15s}
+.node small{display:block;font-family:var(--body);font-size:11.5px;color:var(--ink3);line-height:1.4}
+.node.on{background:#fde6c4;border-color:var(--red);color:var(--ink)}
+.node.on small{color:#8a4a12}
+.arrow{color:var(--ink3);font-family:var(--hand)}
+.back{margin-top:8px;font-size:13px;color:var(--ink3)}
+.back b{font-family:var(--hand);font-weight:400;color:var(--red)}
+
+footer.foot{margin-top:26px;padding-top:14px;border-top:1.6px dashed var(--line);font-size:13px;color:var(--ink3)}
+
+@media (max-width:980px){
+  .stage,.explain{grid-template-columns:1fr}
+  .masthead h1{font-size:29px}
+  .page{padding:16px 12px 44px}
+}
+@media print{
+  body{background:#fff}
+  .controls,.tip{display:none}
+  .card,.note,.masthead{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <span class="tape"></span><span class="tape t2"></span>
+    <p class="kicker">无人机飞控原理 · 分步手账</p>
+    <h1>一根摇杆，怎样变成四个桨的转速差</h1>
+    <p class="lede">左边看你的手和遥控器，右边看无人机怎么动。每一步都写清三件事：推了哪根杆、四个电机怎么变、机身为什么这样动。全部画面读同一份混控数据，转速条、桨叶、力箭头和讲解里的百分比永远对得上。</p>
+  </header>
+
+  <ul class="stepbar" id="stepbar"></ul>
+
+  <div class="controls">
+    <button class="btn" id="btnPrev">← 上一步</button>
+    <button class="btn" id="btnNext">下一步 →</button>
+    <button class="btn" id="btnAuto">▶ 自动演示</button>
+    <button class="btn" id="btnFree">🕹 自由操控</button>
+    <button class="btn" id="btnPause">⏸ 暂停</button>
+    <button class="btn" id="btnReset">↺ 复位</button>
+    <span class="prog" id="prog"></span>
+  </div>
+
+  <section class="stage">
+    <div class="card">
+      <div class="card-h"><span class="chip">视觉 A</span>第一人称 · 手柄操作</div>
+      <canvas id="cvFpv"></canvas>
+      <p class="tip">直接拖动摇杆就能自己飞（自动切到自由操控）。键盘：W/S 油门 · A/D 转向 · ↑/↓ 前后 · ←/→ 左右。</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="chip b">视觉 B</span>无人机运动 · 三维原理</div>
+      <canvas id="cv3d"></canvas>
+      <p class="tip">拖动画面转视角，滚轮缩放。橙色箭头 = 各桨升力，绿色 = 合力 T，红色 = 重力 G，虚线 = 航迹。</p>
+    </div>
+  </section>
+
+  <section class="explain">
+    <div class="note">
+      <div class="note-h">
+        <span class="num" id="stepNum">01</span>
+        <h2 id="stepName">悬停</h2>
+        <span class="tag" id="stepTag">基准状态</span>
+      </div>
+      <dl class="kv">
+        <dt>你推哪根杆</dt><dd id="tStick"></dd>
+        <dt>四个电机</dt><dd id="tMotor"></dd>
+        <dt>机身怎么动</dt><dd id="tBody"></dd>
+      </dl>
+      <div class="why">
+        <h3>飞控原理</h3>
+        <p id="tWhy"></p>
+      </div>
+      <p class="motto" id="tMotto"></p>
+    </div>
+
+    <div>
+      <div class="note">
+        <h3>四个电机转速 <small>悬停 = 50%</small></h3>
+        <div id="rpmBars"></div>
+        <div class="ledger" id="ledger"></div>
+      </div>
+      <div class="note">
+        <h3>混控矩阵 <small>指令 × 电机 = 转速增减</small></h3>
+        <table class="mix" id="mixTable"></table>
+      </div>
+      <div class="note">
+        <h3>串级回路 <small>本步点亮的是哪几环</small></h3>
+        <div class="flow" id="loopFlow"></div>
+        <p class="back" id="loopNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    物理模型：推力 ∝ 转速²，悬停油门 50% 对应总升力 1.00 G；满杆目标倾角 15°；混控符号表与转速条、桨叶、讲解文字同源。
+    高度上限 3.4 m、下限 0.45 m 为演示用的保护限位。本页为教学示意，非飞控固件参数。
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   20_model.js —— 单一真相源
+   电机布局 / 混控矩阵 / 动力学 / 步骤文案，全部从这里生成。
+   画面里的转速条、3D 桨叶、力箭头、讲解里的百分比、混控表，
+   用的都是同一份 SIGN 与 mix()，不存在各说各话。
+   ============================================================ */
+(function(g){
+'use strict';
+
+var BASE = 50;                                  // 悬停油门（%）
+var GAIN = {thr:12, pitch:12, roll:12, yaw:10}; // 各通道到油门的增益（百分点）
+var GRAV = 9.8;
+var LIMITS = {altMax:3.4, altMin:0.45};
+var MAX_TILT = 15 * Math.PI / 180;              // 满杆对应的目标倾角
+var THR_V = 0.54;                              // 满油门对应的垂直升力增量（G）
+var TAU_STICK = 0.16;                           // 摇杆机械响应（秒）
+var TAU_ATT   = 0.24;                           // 角度环时间常数（秒）
+var YAW_RATE  = 1.7;                            // 满杆偏航角速度（rad/s）
+var DRAG_H = 0.95, DRAG_V = 1.8;                // 空气阻尼（1/s）
+
+/* 机体坐标：右 = +X，前 = +Z，上 = +Y */
+var MOTORS = [
+  {id:'M1', name:'前左', x:-1, z: 1, spin:'CW',  color:'#c8452c'},
+  {id:'M2', name:'前右', x: 1, z: 1, spin:'CCW', color:'#4f7c8a'},
+  {id:'M3', name:'后右', x: 1, z:-1, spin:'CW',  color:'#c8452c'},
+  {id:'M4', name:'后左', x:-1, z:-1, spin:'CCW', color:'#4f7c8a'}
+];
+
+/* 混控符号表：行 = 指令通道，列 = M1..M4。mix() 直接读它，页面表格也读它 */
+var AXES = [
+  {key:'thr',   name:'油门', sub:'左杆上下', sign:[ 1, 1, 1, 1]},
+  {key:'pitch', name:'俯仰', sub:'右杆上下', sign:[-1,-1, 1, 1]},
+  {key:'roll',  name:'横滚', sub:'右杆左右', sign:[ 1,-1,-1, 1]},
+  {key:'yaw',   name:'偏航', sub:'左杆左右', sign:[-1, 1,-1, 1]}
+];
+var SIGN = {};
+AXES.forEach(function(a){ SIGN[a.key] = a.sign; });
+
+/* ---------- 混控 ----------
+   1) 四个通道按符号表线性叠加，得到原始转速
+   2) 定高补偿：差动会让总升力偏离指令值（推力 ∝ 转速²），
+      飞控用一个公共增量 d 把垂直分量拉回指令值 —— 真实飞控的定高环就是这么干的 */
+function mix(s, att){
+  var raw = [], i, k;
+  for (i=0;i<4;i++){
+    var v = BASE;
+    for (k in GAIN) v += GAIN[k] * s[k] * SIGN[k][i];
+    raw.push(v);
+  }
+  var tp = (att ? att.pitch : s.pitch * MAX_TILT);
+  var tr = (att ? att.roll  : s.roll  * MAX_TILT);
+  var need = (1 + THR_V * s.thr) / Math.max(0.5, Math.cos(tp) * Math.cos(tr));
+  var d = 0;
+  for (var n=0;n<6;n++){
+    var T = 0, dT = 0;
+    for (i=0;i<4;i++){
+      var r = (raw[i] + d) / BASE;
+      T += r*r; dT += 2*r/BASE;
+    }
+    T /= 4; dT /= 4;
+    if (dT < 1e-6) break;
+    d += (need - T) / dT;
+  }
+  return raw.map(function(v){ return Math.max(0, Math.min(100, v + d)); });
+}
+/* 单桨升力（悬停时 = 1），平方关系：推力 ∝ 转速² */
+function thrustOf(rpm){ var r = rpm / BASE; return r * r; }
+function totalThrust(rpm){
+  var t = 0; for (var i=0;i<4;i++) t += thrustOf(rpm[i]);
+  return t / 4;                                  // 以重力 G 为单位，悬停 = 1.00
+}
+
+/* ---------- 姿态与受力 ---------- */
+function bodyUp(att){
+  var cp=Math.cos(att.pitch), sp=Math.sin(att.pitch),
+      cr=Math.cos(att.roll),  sr=Math.sin(att.roll),
+      cy=Math.cos(att.yaw),   sy=Math.sin(att.yaw);
+  return {x: sr*cy + cr*sp*sy, y: cr*cp, z: -sr*sy + cr*sp*cy};
+}
+function forces(rpm, att){
+  var T = totalThrust(rpm), u = bodyUp(att);
+  return {
+    T: T, up: u,
+    vert: T * u.y,                 // 垂直分量（G）
+    horiz: T * Math.sqrt(Math.max(0, 1 - u.y*u.y)),  // 水平分量（G）
+    ay: (T * u.y - 1) * GRAV       // 净垂直加速度 m/s²
+  };
+}
+
+/* ---------- 积分一步 ---------- */
+function integrate(S, dt){
+  var keys = ['thr','yaw','pitch','roll'], i;
+  for (i=0;i<4;i++){
+    var k = keys[i];
+    S.act[k] += (S.stick[k] - S.act[k]) * Math.min(1, dt / TAU_STICK);
+  }
+  S.rpm = mix(S.act, S.att);
+
+  var tp = S.act.pitch * MAX_TILT, tr = S.act.roll * MAX_TILT;
+  S.att.pitch += (tp - S.att.pitch) * Math.min(1, dt / TAU_ATT);
+  S.att.roll  += (tr - S.att.roll)  * Math.min(1, dt / TAU_ATT);
+  S.att.yaw   += S.act.yaw * YAW_RATE * dt;
+
+  var F = forces(S.rpm, S.att);
+  var ax = F.T * F.up.x * GRAV, az = F.T * F.up.z * GRAV, ay = F.ay;
+  S.vel.x += ax*dt; S.vel.y += ay*dt; S.vel.z += az*dt;
+  var dh = Math.exp(-DRAG_H*dt), dv = Math.exp(-DRAG_V*dt);
+  S.vel.x *= dh; S.vel.z *= dh; S.vel.y *= dv;
+  S.pos.x += S.vel.x*dt; S.pos.y += S.vel.y*dt; S.pos.z += S.vel.z*dt;
+
+  S.limit = '';
+  if (S.pos.y > LIMITS.altMax){ S.pos.y = LIMITS.altMax; if (S.vel.y > 0) S.vel.y = 0; S.limit = 'altMax'; }
+  if (S.pos.y < LIMITS.altMin){ S.pos.y = LIMITS.altMin; if (S.vel.y < 0) S.vel.y = 0; S.limit = 'altMin'; }
+  S.F = F;
+
+  for (i=0;i<4;i++){
+    /* 从正上方俯视：+X 向 +Z 转是顺时针，所以 CW 桨相位递增 */
+    var dir = MOTORS[i].spin === 'CW' ? 1 : -1;
+    S.phase[i] = (S.phase[i] + dir * (S.rpm[i] / 50) * 26 * dt) % (Math.PI*2);
+  }
+}
+
+/* ---------- 文案里用到的数字 ---------- */
+function pct(v){ return Math.round(v) + '%'; }
+function groupText(rpm, a, b, la, lb){
+  return la + ' ' + pct(rpm[a]) + '、' + lb + ' ' + pct(rpm[b]);
+}
+
+/* ---------- 十个步骤 ---------- */
+var STEPS = [
+  {
+    key:'hover', name:'悬停', tag:'基准状态',
+    stick:{thr:0, yaw:0, pitch:0, roll:0},
+    stickText:'左摇杆居中 · 右摇杆居中',
+    motorText:function(r){ return '四个电机同为 ' + pct(r[0]) + '，转速完全一致'; },
+    bodyText:'机身水平，不升不降、不移动',
+    why:'四个桨产生的总升力刚好等于重力（1.00 G），垂直方向合力为零。飞控并没有「停手」——它一直盯着 IMU 传回的姿态角，机身被风吹歪一点点，角度环就立刻让对应电机补一点转速把它扳回来。',
+    motto:'悬停不是不动，是一直在纠偏。',
+    path:['imu','att','rate','mix','motor'],
+    loop:6.5
+  },
+  {
+    key:'climb', name:'上升', tag:'油门 +',
+    stick:{thr:1, yaw:0, pitch:0, roll:0},
+    stickText:'左摇杆向上推（油门 +）',
+    motorText:function(r){ return '四个电机一起加速到 ' + pct(r[0]); },
+    bodyText:'机身保持水平，垂直向上加速',
+    why:'油门指令不进姿态环，它直接进混控，四个电机同增量。总升力升到约 1.54 G，减去 1 G 重力还剩 0.54 G 净升力，机身被抬起来。升降靠的是四个桨一起变，不是靠某两个桨。',
+    motto:'油门上推，四桨同增；升力大于重力就往上。',
+    path:['stick','mix','motor','body'],
+    loop:6.5
+  },
+  {
+    key:'descend', name:'下降', tag:'油门 −',
+    stick:{thr:-1, yaw:0, pitch:0, roll:0},
+    stickText:'左摇杆向下拉（油门 −）',
+    motorText:function(r){ return '四个电机一起减速到 ' + pct(r[0]); },
+    bodyText:'机身仍然水平，垂直下沉',
+    why:'总升力降到约 0.46 G，比重力小，机身往下掉。飞控里有一条下降速率保护：离地越近，允许的下沉速度越小，否则触地瞬间会弹跳甚至翻机。新手别把油门一把拉到底。',
+    motto:'油门下拉，四桨同减；越接近地面越要慢。',
+    path:['stick','mix','motor','body'],
+    loop:6.5
+  },
+  {
+    key:'forward', name:'前进', tag:'俯仰 +',
+    stick:{thr:0, yaw:0, pitch:1, roll:0},
+    stickText:'右摇杆向前推（俯仰 +）',
+    motorText:function(r){ return groupText(r, 2, 0, '后两桨加速到', '前两桨减速到'); },
+    bodyText:'机头下压约 15°，机身朝前飞',
+    why:'前后升力差产生一个低头力矩，机身绕横轴前倾。倾了以后升力方向也跟着歪，它的水平分量就是前进的推力。所以摇杆并没有直接给「前进的力」，它给的是一个目标倾角，角度环负责把机身扳到那个角度。倾斜会让垂直分量变小，所以飞控会自动给四个电机补一点油门把高度稳住——看转速条，四个数整体都挪了一点。',
+    motto:'后桨快、前桨慢，机头一低就往前。',
+    path:['stick','att','rate','mix','motor','body','imu'],
+    loop:7.5
+  },
+  {
+    key:'back', name:'后退', tag:'俯仰 −',
+    stick:{thr:0, yaw:0, pitch:-1, roll:0},
+    stickText:'右摇杆向后拉（俯仰 −）',
+    motorText:function(r){ return groupText(r, 0, 2, '前两桨加速到', '后两桨减速到'); },
+    bodyText:'机头上仰约 15°，机身倒退',
+    why:'和前进完全对称：前桨快、后桨慢，产生抬头力矩，升力的水平分量指向后方。倒车时画面在机尾，飞手最容易丢方向感，所以真机常把后退速度限得比前进低。',
+    motto:'前桨快、后桨慢，机头一抬就后退。',
+    path:['stick','att','rate','mix','motor','body','imu'],
+    loop:7.5
+  },
+  {
+    key:'yawL', name:'左转', tag:'偏航 −',
+    stick:{thr:0, yaw:-1, pitch:0, roll:0},
+    stickText:'左摇杆向左推（偏航 −）',
+    motorText:function(r){ return groupText(r, 0, 1, 'M1、M3（顺时针桨）加速到', 'M2、M4（逆时针桨）减速到'); },
+    bodyText:'机身不倾斜、不升降，绕竖直轴原地逆时针转',
+    why:'每个桨都在给机身一个反扭力矩：桨顺时针转，机身就被逆时针反推。四个桨两正两反，平时反扭互相抵消，机身不转。偏航就是让一组对角桨加速、另一组减速，反扭不再抵消。因为总升力没变，高度也不变。',
+    motto:'对角加速、反扭失衡，只转圈不掉高。',
+    path:['stick','rate','mix','motor','body','imu'],
+    loop:7.0
+  },
+  {
+    key:'yawR', name:'右转', tag:'偏航 +',
+    stick:{thr:0, yaw:1, pitch:0, roll:0},
+    stickText:'左摇杆向右推（偏航 +）',
+    motorText:function(r){ return groupText(r, 1, 0, 'M2、M4（逆时针桨）加速到', 'M1、M3（顺时针桨）减速到'); },
+    bodyText:'机身不倾斜、不升降，绕竖直轴原地顺时针转',
+    why:'和左转镜像：这次加速的是逆时针桨组，反扭把机身推向顺时针。偏航通常没有角度环——摇杆给的是目标角速度，角速率环直接跟，所以无人机转头比侧倾干脆得多。',
+    motto:'换一组对角加速，转向就反过来。',
+    path:['stick','rate','mix','motor','body','imu'],
+    loop:7.0
+  },
+  {
+    key:'rollL', name:'左侧飞', tag:'横滚 −',
+    stick:{thr:0, yaw:0, pitch:0, roll:-1},
+    stickText:'右摇杆向左推（横滚 −）',
+    motorText:function(r){ return groupText(r, 1, 0, '右侧两桨加速到', '左侧两桨减速到'); },
+    bodyText:'机身左侧下压约 15°，向左平移',
+    why:'左右升力差产生绕前后轴的滚转力矩，机身侧倾，升力的水平分量指向左侧。原理和俯仰一模一样，只是力矩换了个轴。侧飞时前桨后桨转速不变，所以机头方向不会跑偏。',
+    motto:'右桨快、左桨慢，机身一歪就横着走。',
+    path:['stick','att','rate','mix','motor','body','imu'],
+    loop:7.5
+  },
+  {
+    key:'rollR', name:'右侧飞', tag:'横滚 +',
+    stick:{thr:0, yaw:0, pitch:0, roll:1},
+    stickText:'右摇杆向右推（横滚 +）',
+    motorText:function(r){ return groupText(r, 0, 1, '左侧两桨加速到', '右侧两桨减速到'); },
+    bodyText:'机身右侧下压约 15°，向右平移',
+    why:'镜像：左桨快、右桨慢。侧飞是航拍里最常用的动作——环绕拍摄时，机身侧倾带着镜头横移，机头朝向保持不变。',
+    motto:'左桨快、右桨慢，镜像过去就是右侧飞。',
+    path:['stick','att','rate','mix','motor','body','imu'],
+    loop:7.5
+  },
+  {
+    key:'mix', name:'总成', tag:'混控 + 回路',
+    stick:{thr:0.6, yaw:1, pitch:1, roll:0},
+    stickText:'左杆上推 + 左杆右推 + 右杆前推，同时给三个指令',
+    motorText:function(r){
+      return '四个电机各不相同：' + r.map(function(v,i){ return MOTORS[i].id + ' ' + pct(v); }).join(' · ');
+    },
+    bodyText:'一边爬升、一边右转、一边前飞',
+    why:'四个指令在混控里按符号线性叠加，这就是混控矩阵——飞控每秒做这件事几百次。再往外看是三层串级回路：摇杆给目标角度，角度环算出该转多快，角速率环算出该出多大力矩，混控翻译成四个电机转速，电机改变机身运动，IMU 把结果量回来闭环修正。整架无人机没有「前进」这个动作，只有「让某些桨转快一点」。',
+    motto:'没有「前进」这个动作，只有「让某些桨转快一点」。',
+    path:['stick','att','rate','mix','motor','body','imu'],
+    loop:8.5
+  }
+];
+
+/* 回路节点（串级回路图用） */
+var LOOP_NODES = [
+  {key:'stick', name:'摇杆指令', sub:'目标角度 / 油门'},
+  {key:'att',   name:'角度环',   sub:'P：算该转多快'},
+  {key:'rate',  name:'角速率环', sub:'PID：算该出多大力矩'},
+  {key:'mix',   name:'混控',     sub:'翻译成四个转速'},
+  {key:'motor', name:'电机',     sub:'转速差 → 力矩'},
+  {key:'body',  name:'机身运动', sub:'姿态 / 位移'},
+  {key:'imu',   name:'IMU 回授', sub:'量回来，闭环修正'}
+];
+
+function newState(){
+  var s = {
+    stick:{thr:0, yaw:0, pitch:0, roll:0},
+    act:{thr:0, yaw:0, pitch:0, roll:0},
+    att:{pitch:0, roll:0, yaw:0},
+    pos:{x:0, y:1.6, z:0},
+    vel:{x:0, y:0, z:0},
+    rpm:[50,50,50,50],
+    phase:[0,0,0,0],
+    limit:'', F:null, trail:[]
+  };
+  s.F = forces(s.rpm, s.att);
+  return s;
+}
+
+g.UAV = {
+  BASE:BASE, GAIN:GAIN, GRAV:GRAV, LIMITS:LIMITS, MAX_TILT:MAX_TILT,
+  MOTORS:MOTORS, AXES:AXES, SIGN:SIGN, STEPS:STEPS, LOOP_NODES:LOOP_NODES,
+  mix:mix, thrustOf:thrustOf, totalThrust:totalThrust, forces:forces,
+  bodyUp:bodyUp, integrate:integrate, newState:newState, pct:pct
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+<script>
+/* ============================================================
+   INK3D —— 纯 Canvas 2D 的软件三维线稿引擎（零 WebGL 依赖）
+   ------------------------------------------------------------
+   本项目沿用「地图投影-3d」已验证的同一套引擎，只改三处：
+     · 默认色由冷墨改为暖调手账色（INK / PAPER / HAND）
+     · stroke/fill/disc/hatch 增加 backdrop 标记（纸面件永远先画）
+     · label 默认字体换成中文手写体
+   ============================================================ */
+(function(global){
+'use strict';
+var NEAR=0.06;
+var INK='#4a3a2c', PAPER='#fffaf0';
+var HAND='"ZCOOL KuaiLe","LXGW WenKai","KaiTi","STKaiti",cursive';
+
+/* ---------------- 向量 ---------------- */
+function V(x,y,z){return{x:x,y:y,z:z};}
+function add(a,b){return V(a.x+b.x,a.y+b.y,a.z+b.z);}
+function sub(a,b){return V(a.x-b.x,a.y-b.y,a.z-b.z);}
+function mul(a,s){return V(a.x*s,a.y*s,a.z*s);}
+function dot(a,b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+function cross(a,b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+function len(a){return Math.sqrt(dot(a,a));}
+function norm(a){var l=len(a);return l>1e-9?V(a.x/l,a.y/l,a.z/l):V(0,0,1);}
+function lerp3(a,b,t){return V(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}
+
+/* ---------------- 确定性随机 ---------------- */
+function hashStr(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+function rng(seed){var x=(seed>>>0)||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+
+/* ---------------- 相机 ---------------- */
+function Camera(o){
+  o=o||{};
+  this.yaw=o.yaw!==undefined?o.yaw:-0.62;
+  this.pitch=o.pitch!==undefined?o.pitch:0.30;
+  this.dist=o.dist!==undefined?o.dist:9.0;
+  this.tx=o.tx||0; this.ty=o.ty||0; this.tz=o.tz||0;
+  this.fov=o.fov!==undefined?o.fov:0.62;
+}
+Camera.prototype.eye=function(){
+  var cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);
+  return V(this.tx+this.dist*cp*Math.sin(this.yaw),this.ty+this.dist*sp,this.tz+this.dist*cp*Math.cos(this.yaw));
+};
+Camera.prototype.basis=function(){
+  var e=this.eye();
+  var f=norm(sub(V(this.tx,this.ty,this.tz),e));
+  var r=norm(cross(f,V(0,1,0)));
+  var u=cross(r,f);
+  return {e:e,f:f,r:r,u:u};
+};
+Camera.prototype.focal=function(H){return (H/2)/Math.tan(this.fov/2);};
+Camera.prototype.toView=function(B,p){var d=sub(p,B.e);return V(dot(d,B.r),dot(d,B.u),dot(d,B.f));};
+/* 屏幕像素 → 世界方向 */
+Camera.prototype.rayDir=function(B,sx,sy,W,H,focal){
+  var x=(sx-W/2)/focal, y=-(sy-H/2)/focal;
+  return norm(add(add(mul(B.f,1),mul(B.r,x)),mul(B.u,y)));
+};
+
+/* ---------------- 场景项构造 ---------------- */
+function stroke(pts,o){
+  o=o||{};
+  return {t:'stroke',pts:pts,closed:!!o.closed,color:o.color||INK,
+          width:o.width||1.2,taper:o.taper!==false,seed:o.seed||1,
+          vis:o.vis||null,dash:o.dash||null,alpha:o.alpha===undefined?1:o.alpha,
+          backdrop:!!o.backdrop};
+}
+function fill(pts,o){
+  o=o||{};
+  return {t:'fill',pts:pts,color:o.color||PAPER,alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||null,edgeWidth:o.edgeWidth||1.1,seed:o.seed||7,
+          backdrop:!!o.backdrop};
+}
+function disc(c,r,o){
+  o=o||{};
+  return {t:'disc',c:c,r:r,color:o.color||PAPER,alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||INK,edgeWidth:o.edgeWidth||1.3,seed:o.seed||3,seg:o.seg||48,
+          backdrop:!!o.backdrop};
+}
+function hatch(pts,o){
+  o=o||{};
+  return {t:'hatch',pts:pts,color:o.color||'#a08a6e',spacing:o.spacing||5,angle:o.angle===undefined?0.62:o.angle,
+          lw:o.lw||0.7,alpha:o.alpha===undefined?0.55:o.alpha,backdrop:!!o.backdrop};
+}
+function label(pos,text,o){
+  o=o||{};
+  return {t:'label',pos:pos,text:text,color:o.color||INK,size:o.size||12,
+          anchor:o.anchor||'middle',bg:o.bg||null,weight:o.weight||'600',
+          family:o.family||HAND,
+          baseline:o.baseline||'middle',maxWidth:o.maxWidth||0};
+}
+
+/* ---------------- 墨迹描边（收锋 + 抖动） ---------------- */
+function inkPath(ctx,pts,color,width,seed,taper,alpha){
+  if(!pts||pts.length<2)return;
+  var n=pts.length,rnd=rng(seed);
+  var p=new Array(n);
+  for(var i=0;i<n;i++)p[i]={x:pts[i].x,y:pts[i].y};
+  for(var i=1;i<n-1;i++){
+    var dx=p[i+1].x-p[i-1].x,dy=p[i+1].y-p[i-1].y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var amp=(n>12?0.85:1.25);
+    p[i].x+=(-dy/l)*(rnd()-0.5)*amp;
+    p[i].y+=( dx/l)*(rnd()-0.5)*amp;
+  }
+  var w=new Array(n);
+  for(var i=0;i<n;i++){
+    var t=n===1?0.5:i/(n-1);
+    var prof=taper?(0.28+0.72*Math.sin(Math.PI*Math.min(0.999,Math.max(0.001,t)))):1;
+    w[i]=Math.max(0.32,width*prof);
+  }
+  var L=[],Rr=[];
+  for(var i=0;i<n;i++){
+    var a=(i===0)?p[0]:p[i-1],b=(i===n-1)?p[n-1]:p[i+1];
+    var dx=b.x-a.x,dy=b.y-a.y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var nx=-dy/l,ny=dx/l;
+    L.push({x:p[i].x+nx*w[i]/2,y:p[i].y+ny*w[i]/2});
+    Rr.push({x:p[i].x-nx*w[i]/2,y:p[i].y-ny*w[i]/2});
+  }
+  ctx.beginPath();
+  ctx.moveTo(L[0].x,L[0].y);
+  for(var i=1;i<n;i++)ctx.lineTo(L[i].x,L[i].y);
+  for(var i=n-1;i>=0;i--)ctx.lineTo(Rr[i].x,Rr[i].y);
+  ctx.closePath();
+  ctx.globalAlpha=alpha===undefined?1:alpha;
+  ctx.fillStyle=color;
+  ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 排线阴影 ---------------- */
+function hatchPoly(ctx,poly,color,spacing,angle,lw,alpha){
+  if(poly.length<3)return;
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(var i=0;i<poly.length;i++){
+    if(poly[i].x<minX)minX=poly[i].x; if(poly[i].x>maxX)maxX=poly[i].x;
+    if(poly[i].y<minY)minY=poly[i].y; if(poly[i].y>maxY)maxY=poly[i].y;
+  }
+  var ca=Math.cos(angle),sa=Math.sin(angle);
+  var dx=ca,dy=sa;               /* 排线方向 */
+  var nx=-sa,ny=ca;              /* 法向 */
+  var dmin=1e9,dmax=-1e9,i,j;
+  for(i=0;i<poly.length;i++){
+    var d=poly[i].x*nx+poly[i].y*ny;
+    if(d<dmin)dmin=d; if(d>dmax)dmax=d;
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.globalAlpha=alpha;
+  ctx.lineCap='round';
+  var steps=Math.max(2,Math.floor((dmax-dmin)/spacing)+1);
+  for(var s=0;s<=steps;s++){
+    var d=dmin+s*spacing;
+    var segs=[];
+    for(i=0;i<poly.length;i++){
+      var a=poly[i],b=poly[(i+1)%poly.length];
+      var da=a.x*nx+a.y*ny-d, db=b.x*nx+b.y*ny-d;
+      if((da<=0&&db>0)||(da>0&&db<=0)){
+        var t=da/(da-db);
+        segs.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      }
+    }
+    if(segs.length<2)continue;
+    segs.sort(function(p,q){return (p.x*dx+p.y*dy)-(q.x*dx+q.y*dy);});
+    for(j=0;j+1<segs.length;j+=2){
+      ctx.beginPath();
+      ctx.moveTo(segs[j].x,segs[j].y);
+      ctx.lineTo(segs[j+1].x,segs[j+1].y);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 主渲染 ---------------- */
+function render(ctx,W,H,cam,items,opts){
+  opts=opts||{};
+  var B=cam.basis(), focal=cam.focal(H);
+  var prepared=[];
+  var i,j;
+
+  function proj(v){ return {x:W/2+v.x*focal/v.z, y:H/2-v.y*focal/v.z, z:v.z}; }
+
+  for(i=0;i<items.length;i++){
+    var it=items[i];
+    if(it.hidden||it.alpha===0)continue;
+
+    if(it.t==='label'){
+      var vz=B.f.x*(it.pos.x-B.e.x)+B.f.y*(it.pos.y-B.e.y)+B.f.z*(it.pos.z-B.e.z);
+      if(vz<NEAR)continue;
+      prepared.push({z:vz,it:it,kind:'label'});
+      continue;
+    }
+    if(it.t==='disc'){
+      var dv=sub(it.c,B.e), d=len(dv);
+      if(d<=it.r)continue;
+      var vz2=dot(dv,B.f);
+      if(vz2<NEAR)continue;
+      var sx=W/2+dot(dv,B.r)*focal/vz2, sy=H/2-dot(dv,B.u)*focal/vz2;
+      var rr=it.r*focal/Math.sqrt(d*d-it.r*it.r);
+      prepared.push({z:vz2,it:it,kind:'disc',sx:sx,sy:sy,rr:rr});
+      continue;
+    }
+    /* stroke / fill / hatch：顶点变换 + 可见性切分 */
+    var src=it.pts;
+    if(!src||src.length<2)continue;
+    var runs=[];
+    if(it.t==='stroke'&&it.vis){
+      var cur=[];
+      for(j=0;j<src.length;j++){
+        var ok=it.vis(src[j]);
+        if(ok){cur.push(src[j]);}
+        else{if(cur.length>1)runs.push(cur);cur=[];}
+      }
+      if(cur.length>1)runs.push(cur);
+      if(it.closed&&runs.length>1){
+        /* 闭合曲线：首尾同段则合并 */
+        var first=runs[0],last=runs[runs.length-1];
+        if(first[0]===last[last.length-1]){
+          var merged=last.slice(0,last.length-1).concat(first);
+          runs=[merged].concat(runs.slice(1,runs.length-1));
+        }
+      }
+    }else{
+      runs=[src];
+    }
+    for(var r=0;r<runs.length;r++){
+      var run=runs[r];
+      var vp=run.map(function(p){return B.toView ? cam.toView(B,p) : V(dot(sub(p,B.e),B.r),dot(sub(p,B.e),B.u),dot(sub(p,B.e),B.f));});
+      var anyFront=false,sum=0,minz=1e9;
+      for(j=0;j<vp.length;j++){if(vp[j].z>NEAR)anyFront=true;sum+=vp[j].z;if(vp[j].z<minz)minz=vp[j].z;}
+      if(!anyFront)continue;
+      prepared.push({z:sum/vp.length,it:it,kind:it.t,vp:vp,run:run});
+    }
+  }
+
+  /* 背景件（纸面）永远最先绘制：否则大平面的质心深度会盖住同平面的细节线 */
+  for(i=0;i<prepared.length;i++){ if(prepared[i].it.backdrop) prepared[i].z=1e9; }
+  /* 深度排序：远 → 近（画家算法）。z 越大越远，故降序 */
+  prepared.sort(function(a,b){return b.z-a.z;});
+
+  for(i=0;i<prepared.length;i++){
+    var P=prepared[i],it=P.it;
+    if(P.kind==='label'){
+      var vzl=dot(sub(it.pos,B.e),B.f);
+      var lx=W/2+dot(sub(it.pos,B.e),B.r)*focal/vzl, ly=H/2-dot(sub(it.pos,B.e),B.u)*focal/vzl;
+      ctx.font=(it.weight||'600')+' '+it.size+'px '+it.family;
+      ctx.textAlign=it.anchor||'middle';
+      ctx.textBaseline=it.baseline||'middle';
+      if(it.bg){
+        var tw=ctx.measureText(it.text).width;
+        var ax=it.anchor==='end'?lx-tw/2:it.anchor==='start'?lx+tw/2:lx;
+        ctx.fillStyle=it.bg;
+        ctx.globalAlpha=0.88;
+        ctx.beginPath();
+        ctx.rect(ax-tw/2-3,it.size?ly-it.size/2-2:ly-8,tw+6,it.size+4);
+        ctx.fill();
+        ctx.globalAlpha=1;
+      }
+      ctx.fillStyle=it.color;
+      ctx.fillText(it.text,lx,ly);
+      continue;
+    }
+    if(P.kind==='disc'){
+      ctx.beginPath();
+      ctx.arc(P.sx,P.sy,P.rr,0,Math.PI*2);
+      ctx.globalAlpha=it.alpha;
+      ctx.fillStyle=it.color;
+      ctx.fill();
+      ctx.globalAlpha=1;
+      if(it.edge){
+        var ring=[];
+        for(var q=0;q<=it.seg;q++){
+          var a2=q/it.seg*Math.PI*2;
+          ring.push({x:P.sx+Math.cos(a2)*P.rr,y:P.sy+Math.sin(a2)*P.rr});
+        }
+        inkPath(ctx,ring,it.edge,it.edgeWidth,it.seed,false,1);
+      }
+      continue;
+    }
+    /* 折线 → 屏幕点（近平面裁剪） */
+    var sp=[];
+    var vp=P.vp;
+    for(j=0;j<vp.length;j++){
+      var q=vp[j];
+      if(q.z>=NEAR){sp.push({x:W/2+q.x*focal/q.z,y:H/2-q.y*focal/q.z,z:q.z});}
+      else{
+        if(sp.length>0){
+          var prev=vp[j-1];
+          var t=(NEAR-prev.z)/(q.z-prev.z);
+          sp.push({x:W/2+(prev.x+(q.x-prev.x)*t)*focal/NEAR,y:H/2-(prev.y+(q.y-prev.y)*t)*focal/NEAR,z:NEAR});
+        }
+      }
+    }
+    if(sp.length<2)continue;
+    if(P.kind==='fill'){
+      ctx.beginPath();
+      ctx.moveTo(sp[0].x,sp[0].y);
+      for(j=1;j<sp.length;j++)ctx.lineTo(sp[j].x,sp[j].y);
+      ctx.closePath();
+      ctx.globalAlpha=it.alpha;ctx.fillStyle=it.color;ctx.fill();ctx.globalAlpha=1;
+      if(it.edge){
+        var loop=sp.slice();loop.push(sp[0]);
+        inkPath(ctx,loop,it.edge,it.edgeWidth,it.seed,false,it.alpha);
+      }
+      continue;
+    }
+    if(P.kind==='hatch'){
+      hatchPoly(ctx,sp,it.color,it.spacing,it.angle,it.lw,it.alpha);
+      continue;
+    }
+    /* stroke */
+    if(it.dash){
+      var segLen=it.dash[0],gap=it.dash[1];
+      var acc=0,runPts=[],draw=[];
+      for(j=0;j<sp.length;j++){
+        if(j>0){var ddx=sp[j].x-sp[j-1].x,ddy=sp[j].y-sp[j-1].y;acc+=Math.sqrt(ddx*ddx+ddy*ddy);}
+        runPts.push(sp[j]);
+        if(acc>=segLen){draw.push(runPts);runPts=[sp[j]];acc=0;}
+      }
+      if(runPts.length>1)draw.push(runPts);
+      for(j=0;j<draw.length;j++)inkPath(ctx,draw[j],it.color,it.width,it.seed*131+j,it.taper,it.alpha);
+      continue;
+    }
+    inkPath(ctx,sp,it.color,it.width,it.seed,(it.taper&&!it.closed),it.alpha);
+  }
+}
+
+/* 射线与球求交 → 经纬度（挑战页拖拽量具用） */
+function pickSphere(cam,W,H,sx,sy,center,R){
+  var B=cam.basis(),focal=cam.focal(H);
+  var dir=cam.rayDir(B,sx,sy,W,H,focal);
+  var oc=sub(center,B.e);
+  var b=dot(oc,dir), c=dot(oc,oc)-R*R;
+  var disc=b*b-c;
+  if(disc<0)return null;
+  var sq=Math.sqrt(disc);
+  /* 解 t² − 2b·t + c = 0 → t = b ± √(b²−c)；取近交点 */
+  var t=b-sq;
+  if(t<0)t=b+sq;
+  if(t<0)return null;
+  var hit=add(B.e,mul(dir,t));
+  var d=norm(sub(hit,center));
+  return {lam:Math.atan2(d.x,d.z),phi:Math.asin(Math.max(-1,Math.min(1,d.y))),point:hit};
+}
+
+global.INK3D={
+  V:V,add:add,sub:sub,mul:mul,dot:dot,cross:cross,len:len,norm:norm,lerp3:lerp3,
+  rng:rng,hashStr:hashStr,
+  Camera:Camera,stroke:stroke,fill:fill,disc:disc,hatch:hatch,label:label,
+  render:render,inkPath:inkPath,hatchPoly:hatchPoly,pickSphere:pickSphere,
+  INK:INK,PAPER:PAPER,HAND:HAND
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+<script>
+/* ============================================================
+   40_drone.js —— 无人机三维场景（全部用 INK3D 图元拼出来）
+   零件：方格纸地面 / 起降点 / 地面小景 / 影子 / 航迹 /
+         机身板 / 四机臂 / 四电机 / 四桨盘 / 升力与下洗箭头 / 合力与重力
+   ============================================================ */
+(function(g){
+'use strict';
+var K = g.INK3D, U = g.UAV;
+var V = K.V;
+
+var ARM = 0.74, PROP_R = 0.47, PLATE_T = 0.07, PLATE_B = -0.05, MOTOR_TOP = 0.17;
+var C = {
+  ink:'#4a3a2c', paper:'#fffaf0', plate:'#f3e2c4', plateDark:'#e2cda6',
+  grid:'#cbb896', gridMajor:'#b39d78', thrust:'#e08a3c', down:'#7d93a0',
+  total:'#5c8a5c', grav:'#c8452c', trail:'#c8452c', shadow:'#4a3a2c'
+};
+
+function rot(S, b){
+  var a = S.att;
+  var cr = Math.cos(a.roll),  sr = Math.sin(a.roll);
+  var cp = Math.cos(a.pitch), sp = Math.sin(a.pitch);
+  var cy = Math.cos(a.yaw),   sy = Math.sin(a.yaw);
+  var x = b.x*cr + b.y*sr, y = -b.x*sr + b.y*cr, z = b.z;   // 横滚
+  var y2 = y*cp - z*sp, z2 = y*sp + z*cp;                    // 俯仰
+  return {x: x*cy + z2*sy, y: y2, z: -x*sy + z2*cy};        // 偏航
+}
+function toWorld(S, b){ var r = rot(S,b); return V(r.x+S.pos.x, r.y+S.pos.y, r.z+S.pos.z); }
+
+function ring(center, radius, seg){
+  var pts = [];
+  for (var i=0;i<=seg;i++){
+    var a = i/seg*Math.PI*2;
+    pts.push(V(center.x + Math.cos(a)*radius, center.y, center.z + Math.sin(a)*radius));
+  }
+  return pts;
+}
+function arrow3(a, b, color, width, alpha, seed){
+  var items = [K.stroke([a,b], {color:color, width:width, alpha:alpha, seed:seed||11, taper:false})];
+  var d = K.norm(K.sub(b,a));
+  var side = K.cross(d, V(0,1,0));
+  if (K.len(side) < 1e-3) side = V(1,0,0);
+  side = K.norm(side);
+  var up = K.norm(K.cross(side, d));
+  var h = 0.16, w = 0.085;
+  var p1 = K.add(K.add(b, K.mul(d,-h)), K.mul(side, w));
+  var p2 = K.add(K.add(b, K.mul(d,-h)), K.mul(side,-w));
+  items.push(K.stroke([p1, b, p2], {color:color, width:width, alpha:alpha, seed:(seed||11)+1, taper:false}));
+  items.push(K.stroke([K.add(p1, K.mul(up, w*0.6)), b, K.add(p2, K.mul(up,-w*0.6))],
+    {color:color, width:width*0.6, alpha:alpha*0.5, seed:(seed||11)+2, taper:false}));
+  return items;
+}
+
+/* ---------- 地面 ---------- */
+function ground(cam){
+  var items = [], R = 13, step = 1;
+  var cx = Math.round(cam.tx/step)*step, cz = Math.round(cam.tz/step)*step;
+  for (var i=-R;i<=R;i++){
+    var major = (i % 5 === 0);
+    items.push(K.stroke([V(cx+i,0,cz-R), V(cx+i,0,cz+R)],
+      {color: major?C.gridMajor:C.grid, width: major?1.1:0.7, alpha: major?0.75:0.42, seed:100+i, taper:false, backdrop:true}));
+    items.push(K.stroke([V(cx-R,0,cz+i), V(cx+R,0,cz+i)],
+      {color: major?C.gridMajor:C.grid, width: major?1.1:0.7, alpha: major?0.75:0.42, seed:200+i, taper:false, backdrop:true}));
+  }
+  /* 起降点：手绘圆圈 + H */
+  items.push(K.stroke(ring(V(0,0.005,0), 0.9, 40),
+    {color:C.ink, width:1.6, alpha:0.55, seed:301, closed:true, backdrop:true}));
+  items.push(K.stroke([V(-0.28,0.005,-0.4),V(-0.28,0.005,0.4)], {color:C.ink, width:2.2, alpha:0.55, seed:302, taper:false, backdrop:true}));
+  items.push(K.stroke([V( 0.28,0.005,-0.4),V( 0.28,0.005,0.4)], {color:C.ink, width:2.2, alpha:0.55, seed:303, taper:false, backdrop:true}));
+  items.push(K.stroke([V(-0.28,0.005,0),V(0.28,0.005,0)], {color:C.ink, width:2.2, alpha:0.55, seed:304, taper:false, backdrop:true}));
+  return items;
+}
+
+/* ---------- 地面小景（让位移看得见） ---------- */
+var MARKS = [
+  {t:'flag',  x: 2.3, z: 3.4}, {t:'tree',  x:-2.6, z: 2.6},
+  {t:'tree',  x:-3.5, z:-1.6}, {t:'house', x: 3.2, z:-2.3},
+  {t:'flag',  x:-1.9, z: 5.2}, {t:'tree',  x: 1.6, z: 6.2},
+  {t:'house', x:-4.4, z: 3.8}, {t:'tree',  x: 4.6, z: 1.2},
+  {t:'tree',  x:-5.2, z:-3.4}, {t:'flag',  x: 5.4, z:-4.6},
+  {t:'tree',  x: 0.4, z:-5.2}, {t:'tree',  x:-6.4, z: 1.2},
+  {t:'house', x: 6.4, z: 4.2}, {t:'flag',  x:-3.2, z:-5.6}
+];
+function marks(){
+  var items = [];
+  MARKS.forEach(function(m, idx){
+    var s = 400 + idx*13;
+    if (m.t === 'flag'){
+      items.push(K.stroke([V(m.x,0,m.z), V(m.x,1.15,m.z)], {color:C.ink, width:1.8, seed:s, taper:false}));
+      items.push(K.fill([V(m.x,1.15,m.z), V(m.x,0.85,m.z), V(m.x+0.42,1.0,m.z)],
+        {color:'#e08a3c', alpha:0.9, edge:C.ink, edgeWidth:1.2, seed:s+1}));
+    } else if (m.t === 'tree'){
+      items.push(K.stroke([V(m.x,0,m.z), V(m.x,0.35,m.z)], {color:'#7a5a3c', width:3, seed:s, taper:false}));
+      items.push(K.fill([V(m.x-0.34,0.3,m.z), V(m.x,1.05,m.z), V(m.x+0.34,0.3,m.z)],
+        {color:'#8fa97c', alpha:0.92, edge:C.ink, edgeWidth:1.2, seed:s+1}));
+      items.push(K.fill([V(m.x-0.26,0.62,m.z), V(m.x,1.28,m.z), V(m.x+0.26,0.62,m.z)],
+        {color:'#a3bb8c', alpha:0.92, edge:C.ink, edgeWidth:1.2, seed:s+2}));
+    } else {
+      var w = 0.42, d = 0.34, h = 0.46, top = 0.86;
+      var p = [V(m.x-w,0,m.z-d), V(m.x+w,0,m.z-d), V(m.x+w,0,m.z+d), V(m.x-w,0,m.z+d)];
+      var q = [V(m.x-w,h,m.z-d), V(m.x+w,h,m.z-d), V(m.x+w,h,m.z+d), V(m.x-w,h,m.z+d)];
+      var apex = V(m.x, top, m.z);
+      for (var i=0;i<4;i++){
+        var j = (i+1)%4;
+        items.push(K.fill([p[i], p[j], q[j], q[i]],
+          {color: i%2 ? '#f0dcb8' : '#fffaf0', alpha:0.96, edge:C.ink, edgeWidth:1.1, seed:s+i}));
+        items.push(K.fill([q[i], q[j], apex],
+          {color:'#d98a5e', alpha:0.92, edge:C.ink, edgeWidth:1.1, seed:s+10+i}));
+      }
+    }
+  });
+  return items;
+}
+
+/* ---------- 影子与航迹 ---------- */
+function shadowAndTrail(S){
+  var items = [];
+  var k = Math.max(0.35, 1 - (S.pos.y - 0.5) / 9);
+  var r = 0.95 * (0.75 + 0.25*k);
+  items.push(K.fill(ring(V(S.pos.x, 0.01, S.pos.z), r, 36),
+    {color:C.shadow, alpha:0.13*k, backdrop:true}));
+  items.push(K.hatch(ring(V(S.pos.x, 0.01, S.pos.z), r, 36),
+    {color:C.shadow, spacing:6, angle:0.7, lw:0.7, alpha:0.28*k, backdrop:true}));
+  if (S.trail.length > 2){
+    items.push(K.stroke(S.trail, {color:C.trail, width:1.8, alpha:0.6, dash:[7,6], seed:77, backdrop:true}));
+  }
+  return items;
+}
+
+/* ---------- 无人机本体 ---------- */
+function drone(S){
+  var items = [], i;
+  var plate = [[-0.30,0.26],[-0.20,0.36],[0.20,0.36],[0.30,0.26],[0.30,-0.30],[0.20,-0.40],[-0.20,-0.40],[-0.30,-0.30]];
+  var top = plate.map(function(p){ return toWorld(S, V(p[0], PLATE_T, p[1])); });
+  var bot = plate.map(function(p){ return toWorld(S, V(p[0], PLATE_B, p[1])); });
+  items.push(K.fill(bot, {color:C.plateDark, alpha:0.95, edge:C.ink, edgeWidth:1.2, seed:21}));
+  items.push(K.fill(top, {color:C.plate, alpha:0.97, edge:C.ink, edgeWidth:1.5, seed:22}));
+  for (i=0;i<plate.length;i+=2){
+    items.push(K.stroke([top[i], bot[i]], {color:C.ink, width:1.1, seed:23+i, taper:false}));
+  }
+  /* 机头标记 */
+  items.push(K.fill([toWorld(S,V(-0.12,PLATE_T+0.005,0.36)), toWorld(S,V(0.12,PLATE_T+0.005,0.36)), toWorld(S,V(0,PLATE_T+0.005,0.18))],
+    {color:C.grav, alpha:0.95, edge:C.ink, edgeWidth:1, seed:31}));
+
+  for (i=0;i<4;i++){
+    var M = U.MOTORS[i];
+    var mb = V(M.x*ARM, 0, M.z*ARM);
+    var arm = [V(mb.x*0.18, PLATE_T*0.4, mb.z*0.18), V(mb.x, 0.02, mb.z)];
+    var nx = -M.z*0.055, nz = M.x*0.055;
+    items.push(K.fill([
+      toWorld(S, V(arm[0].x+nx, arm[0].y, arm[0].z+nz)), toWorld(S, V(arm[1].x+nx, arm[1].y, arm[1].z+nz)),
+      toWorld(S, V(arm[1].x-nx, arm[1].y, arm[1].z-nz)), toWorld(S, V(arm[0].x-nx, arm[0].y, arm[0].z-nz))],
+      {color:C.plateDark, alpha:0.96, edge:C.ink, edgeWidth:1.1, seed:40+i}));
+
+    var mTop = toWorld(S, V(mb.x, MOTOR_TOP, mb.z));
+    var mBot = toWorld(S, V(mb.x, 0.02, mb.z));
+    var ringTop = [], ringBot = [];
+    for (var s=0;s<=20;s++){
+      var a = s/20*Math.PI*2;
+      ringTop.push(toWorld(S, V(mb.x+Math.cos(a)*0.11, MOTOR_TOP, mb.z+Math.sin(a)*0.11)));
+      ringBot.push(toWorld(S, V(mb.x+Math.cos(a)*0.11, 0.02, mb.z+Math.sin(a)*0.11)));
+    }
+    items.push(K.fill(ringBot, {color:C.plateDark, alpha:0.95, edge:C.ink, edgeWidth:1.1, seed:50+i}));
+    items.push(K.fill(ringTop, {color:C.paper, alpha:0.96, edge:C.ink, edgeWidth:1.2, seed:60+i}));
+    items.push(K.stroke([ringBot[0], ringTop[0]], {color:C.ink, width:1, seed:70+i, taper:false}));
+    items.push(K.stroke([ringBot[10], ringTop[10]], {color:C.ink, width:1, seed:74+i, taper:false}));
+
+    /* 桨盘 + 桨叶 */
+    var disc = [];
+    for (s=0;s<=36;s++){
+      var a2 = s/36*Math.PI*2;
+      disc.push(toWorld(S, V(mb.x+Math.cos(a2)*PROP_R, MOTOR_TOP+0.02, mb.z+Math.sin(a2)*PROP_R)));
+    }
+    items.push(K.fill(disc, {color:M.color, alpha:0.10}));
+    items.push(K.stroke(disc, {color:M.color, width:1.1, alpha:0.55, seed:80+i, closed:true}));
+    var ph = S.phase[i];
+    for (var b=0;b<2;b++){
+      var pp = ph + b*Math.PI;
+      var e1 = toWorld(S, V(mb.x+Math.cos(pp)*PROP_R*0.96, MOTOR_TOP+0.02, mb.z+Math.sin(pp)*PROP_R*0.96));
+      var e2 = toWorld(S, V(mb.x-Math.cos(pp)*PROP_R*0.96, MOTOR_TOP+0.02, mb.z-Math.sin(pp)*PROP_R*0.96));
+      items.push(K.stroke([e1, e2], {color:M.color, width:3.2, alpha: b?0.38:0.92, seed:90+i*2+b, taper:true}));
+    }
+    /* 转向弧箭头 */
+    var arc = [], dir = M.spin === 'CW' ? 1 : -1;
+    for (s=0;s<=10;s++){
+      var a3 = (dir>0 ? 0.4 : 2.6) + dir * s/10 * 1.5;
+      arc.push(toWorld(S, V(mb.x+Math.cos(a3)*0.24, MOTOR_TOP+0.02, mb.z+Math.sin(a3)*0.24)));
+    }
+    items.push(K.stroke(arc, {color:M.color, width:1.5, alpha:0.85, seed:95+i, taper:false}));
+
+    /* 升力箭头（向上）与下洗气流（向下） */
+    var th = U.thrustOf(S.rpm[i]);
+    var base = toWorld(S, V(mb.x, MOTOR_TOP+0.06, mb.z));
+    var tip  = toWorld(S, V(mb.x, MOTOR_TOP+0.06 + 0.16 + 0.40*th, mb.z));
+    arrow3(base, tip, C.thrust, 2.6, 0.95, 110+i).forEach(function(x){ items.push(x); });
+    var d0 = toWorld(S, V(mb.x, -0.06, mb.z));
+    var d1 = toWorld(S, V(mb.x, -0.06 - 0.35*th, mb.z));
+    items.push(K.stroke([d0, d1], {color:C.down, width:1.8, alpha:0.65, dash:[4,4], seed:120+i, taper:false}));
+
+    items.push(K.label(toWorld(S, V(mb.x*1.72, 0.06, mb.z*1.72)), M.id,
+      {color:M.color, size:13, bg:C.paper, weight:'700'}));
+  }
+
+  /* 合力 T 与重力 G */
+  var c = toWorld(S, V(0,0,0));
+  var up = K.norm(V(S.F.up.x, S.F.up.y, S.F.up.z));
+  var tTip = K.add(c, K.mul(up, 0.30 + 0.30*S.F.T));
+  arrow3(K.add(c, K.mul(up,0.12)), tTip, C.total, 3.4, 0.95, 140).forEach(function(x){ items.push(x); });
+  items.push(K.label(K.add(tTip, V(0.42, 0.06, 0.28)), 'T 合力 ' + S.F.T.toFixed(2) + ' G',
+    {color:C.total, size:12, bg:C.paper, weight:'700'}));
+  var gTip = K.add(c, V(0,-0.85,0));
+  arrow3(K.add(c, V(0,-0.1,0)), gTip, C.grav, 3.4, 0.95, 150).forEach(function(x){ items.push(x); });
+  items.push(K.label(K.add(gTip, V(0,-0.16,0)), 'G 重力', {color:C.grav, size:12, bg:C.paper, weight:'700'}));
+  return items;
+}
+
+function build(S, cam){
+  var items = [];
+  ground(cam).forEach(function(x){ items.push(x); });
+  marks().forEach(function(x){ items.push(x); });
+  shadowAndTrail(S).forEach(function(x){ items.push(x); });
+  drone(S).forEach(function(x){ items.push(x); });
+  return items;
+}
+
+g.DRONE = {build:build, C:C, rot:rot, toWorld:toWorld};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+<script>
+/* ============================================================
+   50_fpv.js —— 第一人称视觉：FPV 画面 + 遥控器 + 双手拇指
+   摇杆位置、拇指位置、FPV 地平线全部读同一个 S（act / att），
+   与三维场景是同一份数据。
+   逻辑画布固定 560×480，由调用方 ctx.scale 适配实际宽度。
+   ============================================================ */
+(function(g){
+'use strict';
+var K = g.INK3D;
+var LW = 560, LH = 480;
+var GATE = {L:{x:168,y:318}, R:{x:392,y:318}, r:64, travel:46, knob:25};
+var FPV = {x:130, y:12, w:300, h:150};
+
+var COL = {
+  ink:'#4a3a2c', body:'#f7ecd6', bodyDark:'#ead9b8', skin:'#f4d2b0', skinDark:'#e3b891',
+  sky:'#dce9ee', ground:'#ecdcb9', accent:'#c8452c', blue:'#4f7c8a', green:'#5c8a5c',
+  tape:'#e9b872', screen:'#fffaf0'
+};
+
+function P(x,y){ return {x:x,y:y}; }
+function circlePts(cx,cy,r,seg,a0,a1){
+  var pts = [], n = seg||40, s = (a0===undefined?0:a0), e = (a1===undefined?Math.PI*2:a1);
+  for (var i=0;i<=n;i++){ var a = s + (e-s)*i/n; pts.push(P(cx+Math.cos(a)*r, cy+Math.sin(a)*r)); }
+  return pts;
+}
+function ink(ctx, pts, color, width, seed, taper, alpha){
+  K.inkPath(ctx, pts, color, width, seed||1, taper!==false, alpha===undefined?1:alpha);
+}
+function poly(ctx, pts, fillColor, edgeColor, edgeWidth, seed, alpha){
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.globalAlpha = alpha===undefined?1:alpha;
+  ctx.fillStyle = fillColor; ctx.fill(); ctx.globalAlpha = 1;
+  if (edgeColor){ var loop = pts.slice(); loop.push(pts[0]); ink(ctx, loop, edgeColor, edgeWidth||1.2, seed||3, false, alpha===undefined?1:alpha); }
+}
+function rrect(x,y,w,h,r){
+  var pts = [], i;
+  var cs = [[x+r,y+r,Math.PI,1.5*Math.PI],[x+w-r,y+r,1.5*Math.PI,2*Math.PI],
+            [x+w-r,y+h-r,0,0.5*Math.PI],[x+r,y+h-r,0.5*Math.PI,Math.PI]];
+  for (i=0;i<4;i++){
+    var c = cs[i], seg = 6;
+    for (var j=0;j<=seg;j++){ var a = c[2] + (c[3]-c[2])*j/seg; pts.push(P(c[0]+Math.cos(a)*r, c[1]+Math.sin(a)*r)); }
+  }
+  pts.push(pts[0]);
+  return pts;
+}
+function text(ctx, s, x, y, size, color, align, weight){
+  ctx.font = (weight||'600') + ' ' + size + 'px ' + K.HAND;
+  ctx.textAlign = align||'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color||COL.ink; ctx.fillText(s, x, y);
+}
+function arrow2(ctx, a, b, color, width, seed, alpha){
+  ink(ctx, [a,b], color, width, seed, false, alpha===undefined?1:alpha);
+  var dx=b.x-a.x, dy=b.y-a.y, l=Math.sqrt(dx*dx+dy*dy)||1, ux=dx/l, uy=dy/l;
+  var h=13, w=7;
+  ink(ctx, [P(b.x-ux*h-uy*w, b.y-uy*h+ux*w), b, P(b.x-ux*h+uy*w, b.y-uy*h-ux*w)], color, width, seed+1, false, alpha===undefined?1:alpha);
+}
+
+/* ---------- FPV 画面：地平线随姿态转动 ---------- */
+function fpvView(ctx, S){
+  var x=FPV.x, y=FPV.y, w=FPV.w, h=FPV.h, cx=x+w/2, cy=y+h/2;
+  ctx.save();
+  ctx.beginPath();
+  var rr = rrect(x,y,w,h,14);
+  ctx.moveTo(rr[0].x, rr[0].y);
+  for (var i=1;i<rr.length;i++) ctx.lineTo(rr[i].x, rr[i].y);
+  ctx.closePath(); ctx.clip();
+
+  ctx.translate(cx, cy);
+  ctx.rotate(-S.att.roll);
+  var dy = -S.att.pitch * 190;
+  ctx.translate(0, dy);
+  ctx.fillStyle = COL.sky; ctx.fillRect(-600,-600,1200,600);
+  ctx.fillStyle = COL.ground; ctx.fillRect(-600,0,1200,600);
+  ctx.strokeStyle = 'rgba(74,58,44,.22)'; ctx.lineWidth = 1;
+  for (var k=1;k<=6;k++){
+    ctx.beginPath(); ctx.moveTo(-600, k*26); ctx.lineTo(600, k*26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-600, -k*26); ctx.lineTo(600, -k*26); ctx.stroke();
+  }
+  ink(ctx, [P(-600,0), P(600,0)], COL.ink, 2.2, 41, false, 0.9);
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(rr[0].x, rr[0].y);
+  for (i=1;i<rr.length;i++) ctx.lineTo(rr[i].x, rr[i].y);
+  ctx.closePath(); ctx.clip();
+  /* 固定准星 */
+  ink(ctx, [P(cx-46,cy), P(cx-14,cy)], COL.accent, 2, 43, false, 0.9);
+  ink(ctx, [P(cx+14,cy), P(cx+46,cy)], COL.accent, 2, 44, false, 0.9);
+  ink(ctx, [P(cx,cy-30), P(cx,cy-10)], COL.accent, 2, 45, false, 0.9);
+  ink(ctx, [P(cx,cy+10), P(cx,cy+30)], COL.accent, 2, 46, false, 0.9);
+  ctx.restore();
+
+  ink(ctx, rr, COL.ink, 2.4, 47, false, 1);
+  tag(ctx, '第一人称画面 FPV', x+10, y+15, 12.5, COL.ink, 'left');
+  tag(ctx, '俯仰 ' + (S.att.pitch*180/Math.PI).toFixed(0) + '° · 横滚 ' + (S.att.roll*180/Math.PI).toFixed(0) + '°',
+    x+w-10, y+15, 12.5, COL.blue, 'right');
+}
+
+/* 带纸底的小标签，压在画面上也能看清 */
+function tag(ctx, s, x, y, size, color, align){
+  ctx.font = '700 ' + size + 'px ' + K.HAND;
+  var w = ctx.measureText(s).width;
+  var bx = align === 'left' ? x - 5 : x - w - 3;
+  ctx.fillStyle = 'rgba(255,250,240,.86)';
+  ctx.fillRect(bx, y - size/2 - 3, w + 8, size + 6);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(s, bx + 4, y);
+}
+
+/* ---------- 摇杆 ---------- */
+function stick(ctx, c, vx, vy, seed, title, labels, downDx){
+  ink(ctx, circlePts(c.x, c.y, GATE.r, 44), COL.ink, 2, seed, false, 0.85);
+  ink(ctx, circlePts(c.x, c.y, GATE.r-9, 40), COL.ink, 1, seed+1, false, 0.35);
+  for (var i=0;i<4;i++){
+    var a = i*Math.PI/2;
+    ink(ctx, [P(c.x+Math.cos(a)*(GATE.r-4), c.y+Math.sin(a)*(GATE.r-4)),
+              P(c.x+Math.cos(a)*(GATE.r+8), c.y+Math.sin(a)*(GATE.r+8))], COL.ink, 1.6, seed+2+i, false, 0.7);
+  }
+  text(ctx, title, c.x, c.y-GATE.r-42, 14, COL.blue, 'center', '700');
+  text(ctx, labels[0], c.x, c.y-GATE.r-19, 13, COL.ink, 'center', '700');
+  text(ctx, labels[1], c.x+downDx, c.y+GATE.r+20, 13, COL.ink, 'center', '700');
+  text(ctx, labels[2], c.x-GATE.r-14, c.y, 13, COL.ink, 'right', '700');
+  text(ctx, labels[3], c.x+GATE.r+14, c.y, 13, COL.ink, 'left', '700');
+
+  var kx = c.x + vx*GATE.travel, ky = c.y - vy*GATE.travel;
+  var mag = Math.sqrt(vx*vx+vy*vy);
+  if (mag > 0.06){
+    arrow2(ctx, P(c.x, c.y), P(c.x + vx*(GATE.travel+16), c.y - vy*(GATE.travel+16)), COL.accent, 3, seed+10, 0.9);
+  }
+  ink(ctx, [P(c.x, c.y), P(kx, ky)], COL.ink, 5, seed+20, false, 0.9);
+  poly(ctx, circlePts(kx, ky, GATE.knob, 26), COL.bodyDark, COL.ink, 1.8, seed+21);
+  poly(ctx, circlePts(kx-5, ky-6, GATE.knob*0.42, 18), COL.screen, null, 0, seed+22, 0.75);
+  return {x:kx, y:ky};
+}
+
+/* ---------- 拇指 ---------- */
+function thumb(ctx, tip, anchor, seed){
+  var dx = tip.x-anchor.x, dy = tip.y-anchor.y, l = Math.sqrt(dx*dx+dy*dy)||1;
+  var ux = dx/l, uy = dy/l, nx = -uy, ny = ux, w = 21;
+  var pts = [P(anchor.x+nx*w, anchor.y+ny*w), P(tip.x+nx*w*0.82, tip.y+ny*w*0.82)];
+  for (var i=1;i<8;i++){
+    var a = -Math.PI/2 + i*Math.PI/7;
+    pts.push(P(tip.x + (nx*Math.cos(a) + ux*Math.sin(a))*w*0.82, tip.y + (ny*Math.cos(a) + uy*Math.sin(a))*w*0.82));
+  }
+  pts.push(P(tip.x-nx*w*0.82, tip.y-ny*w*0.82));
+  pts.push(P(anchor.x-nx*w, anchor.y-ny*w));
+  poly(ctx, pts, COL.skin, COL.ink, 1.6, seed, 0.96);
+  var n0 = P(tip.x - ux*26 + nx*11, tip.y - uy*26 + ny*11);
+  var n1 = P(tip.x - ux*10 + nx*11, tip.y - uy*10 + ny*11);
+  ink(ctx, [n0, n1], COL.skinDark, 2, seed+1, false, 0.9);
+  ink(ctx, [P(tip.x - ux*8 - nx*8, tip.y - uy*8 - ny*8), P(tip.x - ux*24 - nx*8, tip.y - uy*24 - ny*8)],
+    COL.skinDark, 1.6, seed+2, false, 0.7);
+}
+
+/* ---------- 遥控器机身 ---------- */
+function controller(ctx){
+  var body = rrect(46, 186, 468, 232, 34);
+  poly(ctx, body, COL.body, COL.ink, 2.4, 5);
+  var gripL = rrect(46, 360, 108, 110, 30), gripR = rrect(406, 360, 108, 110, 30);
+  poly(ctx, gripL, COL.bodyDark, COL.ink, 2, 6, 0.96);
+  poly(ctx, gripR, COL.bodyDark, COL.ink, 2, 7, 0.96);
+  K.hatchPoly(ctx, rrect(52, 372, 96, 92, 26), COL.ink, 7, 0.7, 0.7, 0.22);
+  K.hatchPoly(ctx, rrect(412, 372, 96, 92, 26), COL.ink, 7, 0.7, 0.7, 0.22);
+  /* 中央小屏 */
+  var scr = rrect(232, 200, 96, 46, 8);
+  poly(ctx, scr, COL.screen, COL.ink, 1.5, 8);
+  ink(ctx, [P(244,224), P(316,224)], COL.green, 1.6, 9, false, 0.7);
+  ink(ctx, [P(280,210), P(280,238)], COL.green, 1.6, 10, false, 0.7);
+  text(ctx, '飞控', 280, 262, 13, COL.ink, 'center', '700');
+}
+
+/* ---------- 主绘制 ---------- */
+function draw(ctx, W, H, S, opt){
+  opt = opt||{};
+  var s = Math.min(W/LW, H/LH);
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.translate((W/s - LW)/2, (H/s - LH)/2);
+
+  fpvView(ctx, S);
+  controller(ctx);
+
+  var lx = S.act.yaw, ly = S.act.thr;
+  var rx = S.act.roll, ry = S.act.pitch;
+  var kl = stick(ctx, GATE.L, lx, ly, 200, '左摇杆 · 油门 / 偏航', ['油门+','油门−','左转','右转'], 46);
+  var kr = stick(ctx, GATE.R, rx, ry, 300, '右摇杆 · 俯仰 / 横滚', ['前进','后退','左飞','右飞'], -46);
+  thumb(ctx, kl, P(GATE.L.x-92, LH+26), 400);
+  thumb(ctx, kr, P(GATE.R.x+92, LH+26), 410);
+
+  if (opt.hint){
+    text(ctx, opt.hint, LW/2, 174, 13, COL.accent, 'center', '700');
+  }
+  ctx.restore();
+}
+
+/* 屏幕坐标 → 逻辑坐标 → 命中哪根摇杆 */
+function hit(px, py, W, H){
+  var s = Math.min(W/LW, H/LH);
+  var x = (px - (W - LW*s)/2) / s, y = (py - (H - LH*s)/2) / s;
+  var dl = Math.sqrt(Math.pow(x-GATE.L.x,2)+Math.pow(y-GATE.L.y,2));
+  var dr = Math.sqrt(Math.pow(x-GATE.R.x,2)+Math.pow(y-GATE.R.y,2));
+  if (dl < GATE.r+18) return {side:'L', x:x, y:y};
+  if (dr < GATE.r+18) return {side:'R', x:x, y:y};
+  return null;
+}
+function stickValue(h){
+  var c = h.side === 'L' ? GATE.L : GATE.R;
+  var vx = (h.x - c.x) / GATE.travel, vy = -(h.y - c.y) / GATE.travel;
+  var m = Math.sqrt(vx*vx+vy*vy);
+  if (m > 1){ vx /= m; vy /= m; }
+  return {x:Math.max(-1,Math.min(1,vx)), y:Math.max(-1,Math.min(1,vy))};
+}
+
+g.FPV = {draw:draw, hit:hit, stickValue:stickValue, LW:LW, LH:LH, GATE:GATE, COL:COL};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+<script>
+/* ============================================================
+   60_app.js —— 状态机 + 主循环 + 交互 + 面板刷新
+   步骤模式：推杆 → 保持 → 回中 → 循环；自由模式：拖摇杆 / 键盘
+   ============================================================ */
+(function(){
+'use strict';
+var U = window.UAV, K = window.INK3D, D = window.DRONE, F = window.FPV;
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function smooth(x){ x = clamp(x,0,1); return x*x*(3-2*x); }
+
+var S = U.newState();
+var cam = new K.Camera({yaw:2.35, pitch:0.34, dist:6.4, fov:0.62});
+var camBase = 6.4;
+var st = {mode:'step', idx:0, t:0, loops:0, auto:false, paused:false,
+          drag:null, orbit:null, keys:{}, trailAcc:0, uiAcc:0, last:0};
+
+/* ---------- 步骤时间轴 ---------- */
+function envelope(t, T){
+  var up = 0.9, down = 0.8, holdEnd = T - down - 0.8;
+  if (t < up) return smooth(t/up);
+  if (t < holdEnd) return 1;
+  if (t < holdEnd + down) return 1 - smooth((t-holdEnd)/down);
+  return 0;
+}
+function applyStep(){
+  var s = U.STEPS[st.idx], e = envelope(st.t, s.loop);
+  S.stick.thr = s.stick.thr*e; S.stick.yaw = s.stick.yaw*e;
+  S.stick.pitch = s.stick.pitch*e; S.stick.roll = s.stick.roll*e;
+}
+function resetPose(){
+  S.pos = {x:0, y:1.6, z:0}; S.vel = {x:0, y:0, z:0};
+  S.att = {pitch:0, roll:0, yaw:0}; S.act = {thr:0, yaw:0, pitch:0, roll:0};
+  S.stick = {thr:0, yaw:0, pitch:0, roll:0};
+  S.rpm = U.mix(S.act); S.trail = []; S.limit = '';
+  var far = Math.sqrt(cam.tx*cam.tx + cam.tz*cam.tz);
+  if (far > 5){ cam.tx = 0; cam.tz = 0; cam.ty = 1.0; }
+}
+
+/* ---------- 面板：静态结构 ---------- */
+var el = {};
+function buildStatic(){
+  var bar = $('stepbar');
+  U.STEPS.forEach(function(s, i){
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.innerHTML = '<span class="n">' + pad(i+1) + '</span>' + s.name;
+    b.onclick = function(){ st.auto = false; setStep(i); };
+    li.appendChild(b); bar.appendChild(li);
+    el.steps.push(b);
+  });
+
+  var rb = $('rpmBars');
+  U.MOTORS.forEach(function(m, i){
+    var row = document.createElement('div'); row.className = 'rpm';
+    row.innerHTML = '<span class="nm">' + m.id + ' ' + m.name + '<i>' + m.spin + '</i></span>' +
+                    '<span class="bar"><span style="background:' + m.color + '"></span></span>' +
+                    '<span class="val">50%</span>';
+    rb.appendChild(row);
+    el.bars.push(row.querySelector('.bar span'));
+    el.vals.push(row.querySelector('.val'));
+  });
+
+  var th = '<thead><tr><th>指令</th>';
+  U.MOTORS.forEach(function(m){ th += '<th>' + m.id + ' ' + m.name + '<br>' + m.spin + '</th>'; });
+  th += '</tr></thead><tbody>';
+  U.AXES.forEach(function(a){
+    th += '<tr data-k="' + a.key + '"><th>' + a.name + ' <small>' + a.sub + '</small></th>';
+    a.sign.forEach(function(v){ th += '<td class="' + (v>0?'plus':'minus') + '">' + (v>0?'+':'−') + '</td>'; });
+    th += '</tr>';
+  });
+  $('mixTable').innerHTML = th + '</tbody>';
+  el.rows = {};
+  U.AXES.forEach(function(a){ el.rows[a.key] = $('mixTable').querySelector('tr[data-k="' + a.key + '"]'); });
+
+  var fl = '';
+  U.LOOP_NODES.forEach(function(n, i){
+    fl += '<span class="node" data-k="' + n.key + '">' + n.name + '<small>' + n.sub + '</small></span>';
+    if (i < U.LOOP_NODES.length-1) fl += '<span class="arrow">→</span>';
+  });
+  $('loopFlow').innerHTML = fl;
+  el.nodes = {};
+  U.LOOP_NODES.forEach(function(n){ el.nodes[n.key] = $('loopFlow').querySelector('[data-k="' + n.key + '"]'); });
+}
+
+/* ---------- 面板：步骤文案 ---------- */
+function renderStepText(){
+  var s = U.STEPS[st.idx], rpm = U.mix(s.stick);
+  $('stepNum').textContent = pad(st.idx+1);
+  $('stepName').textContent = s.name;
+  $('stepTag').textContent = s.tag;
+  $('tStick').textContent = s.stickText;
+  $('tMotor').textContent = s.motorText(rpm);
+  $('tBody').textContent = s.bodyText;
+  $('tWhy').textContent = s.why;
+  $('tMotto').textContent = '口诀：' + s.motto;
+
+  el.steps.forEach(function(b, i){ b.className = i === st.idx ? 'on' : ''; });
+  U.LOOP_NODES.forEach(function(n){
+    el.nodes[n.key].className = 'node' + (s.path.indexOf(n.key) >= 0 ? ' on' : '');
+  });
+  var hasImu = s.path.indexOf('imu') >= 0, hasAtt = s.path.indexOf('att') >= 0;
+  $('loopNote').innerHTML = hasImu
+    ? (hasAtt ? '本步走<b>完整闭环</b>：IMU 把实际姿态量回来，角度环据此修正。'
+              : '偏航<b>没有角度环</b>：摇杆直接给目标角速度，角速率环跟。')
+    : '本步是<b>直通道</b>：油门指令不经过姿态环，直接进混控。';
+}
+function renderFreeText(){
+  $('stepNum').textContent = '∞';
+  $('stepName').textContent = '自由操控';
+  $('stepTag').textContent = '你来推杆';
+  $('tStick').textContent = '拖动画面里的两根摇杆，或用键盘（W/S · A/D · 方向键）';
+  $('tWhy').textContent = '四个通道同时叠加：混控把油门、俯仰、横滚、偏航按符号表加到四个电机上。任何一个动作都不是单独存在的——你推两根杆，四个转速会互相吃掉一部分。';
+  $('tMotto').textContent = '口诀：试着同时推两根杆，看四个转速条怎么互相吃掉。';
+  el.steps.forEach(function(b){ b.className = ''; });
+  U.LOOP_NODES.forEach(function(n){ el.nodes[n.key].className = 'node on'; });
+  $('loopNote').innerHTML = '自由操控时<b>整条回路</b>都在工作。';
+}
+
+/* ---------- 面板：实时读数 ---------- */
+function refreshLive(){
+  for (var i=0;i<4;i++){
+    el.bars[i].style.width = S.rpm[i] + '%';
+    el.vals[i].textContent = Math.round(S.rpm[i]) + '%';
+  }
+  var Fz = S.F, ay = Math.abs(Fz.ay) < 0.05 ? 0 : Fz.ay;
+  var alt = S.pos.y.toFixed(2) + ' m' + (S.limit === 'altMax' ? '（限高）' : S.limit === 'altMin' ? '（落地）' : '');
+  $('ledger').innerHTML =
+    '总升力 T <b>' + Fz.T.toFixed(2) + ' G</b>' +
+    '垂直分量 <b>' + Fz.vert.toFixed(2) + ' G</b>' +
+    '水平分量 <b>' + Fz.horiz.toFixed(2) + ' G</b>' +
+    '净垂直加速度 <b>' + ay.toFixed(1) + ' m/s²</b>' +
+    '高度 <b>' + alt + '</b>' +
+    '航向 <b>' + ((S.att.yaw*180/Math.PI % 360 + 360) % 360).toFixed(0) + '°</b>';
+
+  U.AXES.forEach(function(a){
+    var on = Math.abs(S.act[a.key]) > 0.05;
+    el.rows[a.key].className = on ? 'act' : '';
+    var tds = el.rows[a.key].querySelectorAll('td');
+    for (var j=0;j<tds.length;j++) tds[j].classList.toggle('hot', on);
+  });
+
+  if (st.mode === 'free'){
+    $('tMotor').textContent = U.MOTORS.map(function(m,i){ return m.id + ' ' + Math.round(S.rpm[i]) + '%'; }).join(' · ');
+    $('tBody').textContent = '俯仰 ' + (S.att.pitch*180/Math.PI).toFixed(0) + '° · 横滚 ' +
+      (S.att.roll*180/Math.PI).toFixed(0) + '° · 高度 ' + S.pos.y.toFixed(2) + ' m';
+  }
+  $('prog').textContent = st.mode === 'step'
+    ? '第 ' + (st.idx+1) + ' / ' + U.STEPS.length + ' 步 · ' + U.STEPS[st.idx].name + ' · 第 ' + (st.loops+1) + ' 轮'
+    : '自由操控 · 拖动摇杆或用键盘';
+}
+function updateButtons(){
+  $('btnAuto').className = 'btn' + (st.auto ? ' on' : '');
+  $('btnFree').className = 'btn' + (st.mode === 'free' ? ' on' : '');
+  $('btnPause').className = 'btn' + (st.paused ? ' on' : '');
+  $('btnPause').textContent = st.paused ? '▶ 继续' : '⏸ 暂停';
+}
+
+/* ---------- 模式切换 ---------- */
+function setStep(i){
+  st.mode = 'step';
+  st.idx = (i + U.STEPS.length) % U.STEPS.length;
+  st.t = 0;
+  resetPose();
+  renderStepText(); updateButtons();
+}
+function setFree(on){
+  if (on){ st.mode = 'free'; st.auto = false; resetPose(); renderFreeText(); }
+  else setStep(st.idx);
+  updateButtons();
+}
+
+/* ---------- 自由操控输入 ---------- */
+var KEYMAP = {
+  KeyW:['thr',1], KeyS:['thr',-1], KeyA:['yaw',-1], KeyD:['yaw',1],
+  ArrowUp:['pitch',1], ArrowDown:['pitch',-1], ArrowLeft:['roll',-1], ArrowRight:['roll',1]
+};
+function freeStick(){
+  var v = {thr:0, yaw:0, pitch:0, roll:0};
+  for (var code in KEYMAP){
+    if (st.keys[code]){ v[KEYMAP[code][0]] += KEYMAP[code][1]; }
+  }
+  if (st.drag){
+    var sv = F.stickValue(st.drag);
+    if (st.drag.side === 'L'){ v.yaw = sv.x; v.thr = sv.y; }
+    else { v.roll = sv.x; v.pitch = sv.y; }
+  }
+  for (var k in v) v[k] = clamp(v[k], -1, 1);
+  return v;
+}
+
+/* ---------- 画布 ---------- */
+function setup(cv){
+  var r = cv.getBoundingClientRect();
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var w = Math.max(200, Math.round(r.width)), h = Math.max(150, Math.round(r.height));
+  var pw = Math.round(w*dpr), ph = Math.round(h*dpr);
+  if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+  return {w:w, h:h, dpr:dpr};
+}
+function draw3d(){
+  var cv = $('cv3d'), c = setup(cv), ctx = cv.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(c.dpr,0,0,c.dpr,0,0);
+  K.render(ctx, c.w, c.h, cam, D.build(S, cam));
+}
+function drawFpv(){
+  var cv = $('cvFpv'), c = setup(cv), ctx = cv.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(c.dpr,0,0,c.dpr,0,0);
+  F.draw(ctx, c.w, c.h, S, {hint: st.mode === 'free' ? '自由操控中 · 拖动摇杆' : ''});
+}
+
+/* ---------- 主循环 ---------- */
+function frame(now){
+  var dt = Math.min(0.05, (now - st.last)/1000 || 0); st.last = now;
+  if (!st.paused){
+    if (st.mode === 'step'){
+      st.t += dt;
+      if (st.t >= U.STEPS[st.idx].loop){
+        st.t = 0; st.loops++;
+        if (st.auto) setStep(st.idx + 1); else resetPose();
+      }
+      applyStep();
+    } else {
+      S.stick = freeStick();
+    }
+    U.integrate(S, dt);
+    st.trailAcc += dt;
+    if (st.trailAcc > 0.08){
+      st.trailAcc = 0;
+      S.trail.push(K.V(S.pos.x, S.pos.y, S.pos.z));
+      if (S.trail.length > 120) S.trail.shift();
+    }
+    var k = Math.min(1, dt*3.2);
+    cam.tx += (S.pos.x - cam.tx)*k;
+    cam.tz += (S.pos.z - cam.tz)*k;
+    cam.ty += (S.pos.y*0.6 + 0.2 - cam.ty)*k;
+    cam.dist = camBase + Math.max(0, S.pos.y - 1.6) * 0.45;
+  }
+  draw3d(); drawFpv();
+  st.uiAcc += dt;
+  if (st.uiAcc > 0.12){ st.uiAcc = 0; refreshLive(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 事件 ---------- */
+function bind(){
+  var c3 = $('cv3d'), cf = $('cvFpv');
+
+  c3.addEventListener('pointerdown', function(e){
+    st.orbit = {x:e.clientX, y:e.clientY};
+    try { c3.setPointerCapture(e.pointerId); } catch(err){}
+    c3.style.cursor = 'grabbing';
+  });
+  c3.addEventListener('pointermove', function(e){
+    if (!st.orbit) return;
+    cam.yaw -= (e.clientX - st.orbit.x) * 0.008;
+    cam.pitch = clamp(cam.pitch + (e.clientY - st.orbit.y) * 0.006, 0.05, 1.25);
+    st.orbit.x = e.clientX; st.orbit.y = e.clientY;
+  });
+  function endOrbit(){ st.orbit = null; c3.style.cursor = 'grab'; }
+  c3.addEventListener('pointerup', endOrbit);
+  c3.addEventListener('pointercancel', endOrbit);
+  c3.addEventListener('wheel', function(e){
+    e.preventDefault();
+    camBase = clamp(camBase * (e.deltaY > 0 ? 1.08 : 0.93), 4.5, 16);
+    cam.dist = camBase;
+  }, {passive:false});
+
+  cf.addEventListener('pointerdown', function(e){
+    var c = setup(cf), r = cf.getBoundingClientRect();
+    var h = F.hit(e.clientX - r.left, e.clientY - r.top, c.w, c.h);
+    if (!h) return;
+    if (st.mode !== 'free') setFree(true);
+    st.drag = h;
+    try { cf.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  cf.addEventListener('pointermove', function(e){
+    if (!st.drag) return;
+    var c = setup(cf), r = cf.getBoundingClientRect();
+    st.drag.x = (e.clientX - r.left - (c.w - F.LW*Math.min(c.w/F.LW, c.h/F.LH))/2) / Math.min(c.w/F.LW, c.h/F.LH);
+    st.drag.y = (e.clientY - r.top - (c.h - F.LH*Math.min(c.w/F.LW, c.h/F.LH))/2) / Math.min(c.w/F.LW, c.h/F.LH);
+  });
+  function endDrag(){ st.drag = null; }
+  cf.addEventListener('pointerup', endDrag);
+  cf.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('keydown', function(e){
+    if (!KEYMAP[e.code]) return;
+    if (st.mode !== 'free') setFree(true);
+    st.keys[e.code] = true; e.preventDefault();
+  });
+  window.addEventListener('keyup', function(e){ if (KEYMAP[e.code]) st.keys[e.code] = false; });
+
+  $('btnPrev').onclick = function(){ st.auto = false; setStep(st.idx - 1); };
+  $('btnNext').onclick = function(){ st.auto = false; setStep(st.idx + 1); };
+  $('btnAuto').onclick = function(){ st.auto = !st.auto; if (st.auto) setStep(st.idx); updateButtons(); };
+  $('btnFree').onclick = function(){ setFree(st.mode !== 'free'); };
+  $('btnPause').onclick = function(){ st.paused = !st.paused; updateButtons(); };
+  $('btnReset').onclick = function(){ resetPose(); };
+}
+
+/* ---------- 启动 ---------- */
+el.steps = []; el.bars = []; el.vals = [];
+buildStatic();
+bind();
+resetPose();
+renderStepText();
+updateButtons();
+refreshLive();
+requestAnimationFrame(frame);
+
+window.__uav = {S:S, st:st, cam:cam, setStep:setStep, setFree:setFree, U:U};
+})();
+
+</script>
+
+</body>
+</html>

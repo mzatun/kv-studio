@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<!--
+  knowledge-illustrator · 拓扑关系（Topological Relations）专题图解
+  风格：tech 科技学术风（可一键切换 flat / dopamine / dark）
+  交付物：① AI 概念底图 + ② 交互式 HTML（KaTeX + SVG + 交互浏览器）
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIS 拓扑关系 · 图解与专题讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Ma+Shan+Zheng&family=Long+Cang&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+:root{
+  --bg:#F4F8FF; --surface:#FFFFFF;
+  --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E1;
+  --blue:#3B82F6; --blue-deep:#2563EB; --blue-navy:#1E3A5F; --blue-text:#1E40AF;
+  --blue-50:#EFF6FF; --blue-100:#DBEAFE; --blue-200:#BFDBFE;
+  --green:#10B981; --green-50:#D1FAE5; --green-100:#A7F3D0;
+  --orange:#F59E0B; --orange-50:#FEF3C7; --orange-100:#FDE68A;
+  --red:#EF4444; --red-50:#FEE2E2; --red-100:#FECACA;
+  --purple:#8B5CF6; --purple-50:#EDE9FE; --purple-100:#DDD6FE;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#FEF9C3; --formula-border:#FDE68A; --formula-cap:#92660A;
+  --gold-1:#1E3A5F; --gold-2:#2563EB; --gold-text:#FFFFFF;
+  --card-border:1px solid var(--line); --card-radius:14px; --card-shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --demo-bg:#0B1220; --demo-text:#94A3B8;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+body[data-theme="flat"]{
+  --bg:#FFF7F0; --surface:#FFFFFF;
+  --ink:#2D3436; --muted:#6B7280;
+  --line:#FFE3D3; --line-2:#FFD0B8;
+  --blue:#FF7A45; --blue-deep:#F2562E; --blue-navy:#2D3436; --blue-text:#C2410C;
+  --blue-50:#FFF1EA; --blue-100:#FFD9C7; --blue-200:#FFC4A8;
+  --green:#11B68B; --green-50:#D7F7EE; --green-100:#9DEBD6;
+  --orange:#FFB142; --orange-50:#FFF3DA; --orange-100:#FFE0A8;
+  --red:#FF6B6B; --red-50:#FFE3E3; --red-100:#FFC4C4;
+  --purple:#7C5CFC; --purple-50:#ECE7FF; --purple-100:#D6CCFF;
+  --font-title:"ZCOOL KuaiLe",cursive; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#E6FFFA; --formula-border:#B2F0E4; --formula-cap:#0F766E;
+  --gold-1:#FF7A45; --gold-2:#11B68B; --gold-text:#FFFFFF;
+  --card-border:2px solid #FFE0CC; --card-radius:18px; --card-shadow:0 6px 0 #FFE0CC,0 10px 18px rgba(255,122,69,.12);
+  --demo-bg:#FFF1EA; --demo-text:#C2410C;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.1rem;
+}
+body[data-theme="dopamine"]{
+  --bg:#FFF0F6; --surface:#FFFFFF;
+  --ink:#3A0A4D; --muted:#8E44AD;
+  --line:#FFC2E2; --line-2:#FFA6D5;
+  --blue:#FF2E93; --blue-deep:#C41E7F; --blue-navy:#3A0A4D; --blue-text:#C41E7F;
+  --blue-50:#FFE6F4; --blue-100:#FFC2E2; --blue-200:#FFA6D5;
+  --green:#00C2A8; --green-50:#D4FBF4; --green-100:#9FEFE2;
+  --orange:#FF9F1C; --orange-50:#FFEFD6; --orange-100:#FFD99A;
+  --red:#FF5A5F; --red-50:#FFE0E1; --red-100:#FFB3B5;
+  --purple:#9B51E0; --purple-50:#F1E3FF; --purple-100:#DCC4FF;
+  --font-title:"Ma Shan Zheng",cursive; --font-body:"Long Cang",cursive;
+  --formula-bg:#FFF3A0; --formula-border:#FFD93D; --formula-cap:#9A6B00;
+  --gold-1:#FF2E93; --gold-2:#9B51E0; --gold-text:#FFFFFF;
+  --card-border:3px dashed #FF7AC0; --card-radius:22px 14px 22px 14px; --card-shadow:4px 4px 0 #FFD0EC,0 8px 16px rgba(255,46,147,.15);
+  --demo-bg:#2D0A4E; --demo-text:#FFC2E2;
+  --step-no-bg:var(--blue); --step-no-text:#fff;
+  --h1-size:2.4rem;
+}
+body[data-theme="dark"]{
+  --bg:#0B1220; --surface:#111A2E;
+  --ink:#E2E8F0; --muted:#94A3B8;
+  --line:#1E293B; --line-2:#334155;
+  --blue:#38BDF8; --blue-deep:#0EA5E9; --blue-navy:#020617; --blue-text:#7DD3FC;
+  --blue-50:#0C1B2E; --blue-100:#0E2A45; --blue-200:#16456B;
+  --green:#34D399; --green-50:#06281F; --green-100:#0C3B2D;
+  --orange:#FBBF24; --orange-50:#2A210A; --orange-100:#3D2F0C;
+  --red:#F87171; --red-50:#2A1414; --red-100:#3D1B1B;
+  --purple:#A78BFA; --purple-50:#1B1430; --purple-100:#281F45;
+  --font-title:"Noto Serif SC",serif; --font-body:"Noto Sans SC",sans-serif;
+  --formula-bg:#0E2233; --formula-border:#155E75; --formula-cap:#67E8F9;
+  --gold-1:#0F172A; --gold-2:#155E75; --gold-text:#E0F2FE;
+  --card-border:1px solid #1E293B; --card-radius:14px; --card-shadow:0 4px 14px rgba(0,0,0,.4);
+  --demo-bg:#060B16; --demo-text:#67E8F9;
+  --step-no-bg:var(--blue-deep); --step-no-text:#fff;
+  --h1-size:2rem;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.7;min-height:100dvh;transition:background .3s,color .3s;}
+button{font-family:inherit;}
+.katex{font-size:1.04em;}
+
+.app-header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blue-navy) 0%,var(--blue-deep) 55%,var(--blue) 100%);color:#fff;transition:background .3s;}
+.header-inner{position:relative;max-width:1200px;margin:0 auto;padding:30px 24px 26px;}
+.app-header h1{font-family:var(--font-title);font-size:var(--h1-size);font-weight:900;letter-spacing:1px;}
+.app-header .en{font-size:.95rem;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.app-header .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:999px;font-size:.8rem;font-weight:700;backdrop-filter:blur(4px);}
+.header-inner .deco{position:absolute;right:-40px;top:-30px;width:220px;height:220px;opacity:.18;pointer-events:none;}
+
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.05);position:sticky;top:0;z-index:50;transition:background .3s,border-color .3s;}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.top-title{font-weight:800;font-size:.95rem;color:var(--ink);white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.theme-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.theme-pill{border:1.5px solid var(--line-2);background:var(--surface);color:var(--muted);cursor:pointer;font-weight:700;font-size:.75rem;padding:6px 10px;border-radius:999px;transition:all .16s;white-space:nowrap;}
+.theme-pill:hover{border-color:var(--blue);color:var(--blue-text);}
+.theme-pill.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25);}
+
+.app{display:flex;gap:20px;max-width:1200px;margin:20px auto;padding:0 24px;align-items:flex-start;}
+.side-nav{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;position:sticky;top:58px;max-height:calc(100dvh - 76px);overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;font-size:.83rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:all .16s;}
+.nav-item:active{transform:scale(.97);}
+.nav-item.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.nav-num{display:inline-flex;width:22px;height:22px;border-radius:50%;flex-shrink:0;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--blue-100);color:var(--blue-text);}
+.nav-item.active .nav-num{background:rgba(255,255,255,.24);color:#fff;}
+.content{flex:1;min-width:0;}
+.module{display:none;}
+.module.active{display:block;animation:modIn .26s cubic-bezier(.23,1,.32,1);}
+@keyframes modIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module h2{font-family:var(--font-title);font-size:1.4rem;font-weight:900;margin:0 0 6px;display:flex;align-items:center;gap:10px;color:var(--blue-navy);}
+.sec-num{display:inline-flex;width:32px;height:32px;border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-size:1rem;font-weight:800;background:var(--blue-deep);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px;}
+.hook{font-weight:700;font-size:.92rem;color:var(--blue-text);margin:0 0 16px;padding:10px 16px;background:var(--blue-50);border-radius:10px;border-left:4px solid var(--blue);}
+.card{background:var(--surface);border:var(--card-border);border-radius:var(--card-radius);padding:18px 20px;box-shadow:var(--card-shadow);margin-bottom:16px;transition:background .3s,border-color .3s,box-shadow .3s;}
+.card-title{font-weight:800;margin-bottom:12px;font-size:.98rem;color:var(--blue-navy);display:flex;align-items:center;gap:8px;}
+.golden{background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:var(--gold-text);border-radius:var(--card-radius);padding:18px 22px;margin-bottom:16px;box-shadow:var(--card-shadow);}
+.golden .gt{font-family:"LXGW WenKai",serif;font-size:1.12rem;line-height:1.7;}
+.formula{background:var(--formula-bg);border:1px solid var(--formula-border);border-radius:10px;padding:14px 18px;margin:12px 0;text-align:center;overflow-x:auto;transition:background .3s,border-color .3s;}
+.formula .cap{display:block;font-size:.8rem;color:var(--formula-cap);font-weight:700;margin-top:8px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:880px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+.hero-img{width:100%;border-radius:var(--card-radius);border:var(--card-border);box-shadow:var(--card-shadow);display:block;margin:6px 0 4px;}
+.hero-cap{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px;}
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:var(--card-border);border-radius:var(--card-radius);background:var(--surface);margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:background .3s,border-color .3s;}
+.step-no{flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--step-no-bg);color:var(--step-no-text);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.step-h{font-weight:800;font-size:.95rem;color:var(--blue-navy);}
+.step-p{font-size:.87rem;color:var(--muted);margin-top:3px;}
+.step-p code{background:var(--blue-50);color:var(--blue-text);padding:1px 6px;border-radius:5px;font-size:.82rem;}
+.tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px;overflow:hidden;border-radius:10px;}
+.tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+.tbl thead th{background:var(--blue-navy);color:#fff;font-weight:700;font-size:.82rem;}
+.tbl tbody th{background:var(--blue-50);font-weight:700;color:var(--blue-text);white-space:nowrap;}
+.tbl tbody tr:nth-child(even) td{background:var(--blue-50);}
+.tag-y{color:#047857;font-weight:700;background:var(--green-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-r{color:#B91C1C;font-weight:700;background:var(--red-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+.tag-o{color:#B45309;font-weight:700;background:var(--orange-50);padding:2px 8px;border-radius:999px;font-size:.78rem;}
+
+.demo-wrap{background:var(--demo-bg);border-radius:var(--card-radius);padding:16px;margin-top:6px;transition:background .3s;}
+.demo-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
+.btn{border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 16px;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .16s;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.btn-primary:hover{background:var(--blue);}
+
+/* topology content specific */
+.parts-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;margin:8px 0 4px;}
+.parts-legend span{display:inline-flex;align-items:center;gap:6px;}
+.swatch{width:16px;height:16px;border-radius:4px;display:inline-block;border:1.5px solid #334155;}
+.rel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:880px){.rel-grid{grid-template-columns:repeat(2,1fr);}}
+.rel-btn{border:1.5px solid var(--line-2);background:var(--surface);border-radius:12px;padding:10px 8px;cursor:pointer;text-align:center;transition:all .16s;font-weight:700;color:var(--ink);}
+.rel-btn:hover{border-color:var(--blue);}
+.rel-btn.active{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.25);}
+.rel-btn .en{display:block;font-size:.7rem;opacity:.7;font-weight:500;margin-top:2px;}
+.rel-detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;}
+@media(max-width:880px){.rel-detail{grid-template-columns:1fr;}}
+.m9{display:grid;grid-template-columns:auto repeat(3,1fr);gap:6px;align-items:center;font-size:.82rem;}
+.m9 .corner{width:14px;}
+.m9 .hcell{text-align:center;font-weight:800;color:var(--blue-text);font-size:.78rem;padding:4px 0;}
+.m9 .rcell{font-weight:800;color:var(--blue-text);font-size:.78rem;text-align:right;padding-right:6px;}
+.m9 .cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:800;font-size:.95rem;flex-direction:column;}
+.m9 .cell small{font-size:.55rem;font-weight:600;opacity:.85;}
+.cT{background:var(--green-50);color:#047857;border:1px solid var(--green-100);}
+.cF{background:var(--red-50);color:#B91C1C;border:1px solid var(--red-100);}
+.cX{background:var(--blue-50);color:var(--muted);border:1px solid var(--line);}
+.m9-note{font-size:.78rem;color:var(--muted);margin-top:8px;text-align:center;}
+.app-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:880px){.app-grid{grid-template-columns:1fr;}}
+.app-card{border:var(--card-border);border-radius:var(--card-radius);padding:14px 16px;background:var(--surface);box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.app-card .ac-t{font-weight:800;color:var(--blue-navy);font-size:.92rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+svg text{font-family:var(--font-body);}
+footer{max-width:1200px;margin:10px auto 40px;padding:18px 24px;color:var(--muted);font-size:.8rem;text-align:center;}
+.pill{display:inline-block;background:var(--blue-50);color:var(--blue-text);border:1px solid var(--blue-100);border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin:2px 3px;}
+</style>
+</head>
+<body data-theme="tech">
+<header class="app-header">
+  <div class="header-inner">
+    <svg class="deco" viewBox="0 0 100 100"><g fill="#fff"><circle cx="20" cy="25" r="6"/><circle cx="55" cy="18" r="4"/><circle cx="78" cy="40" r="7"/><circle cx="35" cy="60" r="5"/><circle cx="70" cy="70" r="4"/></g></svg>
+    <h1>GIS 拓扑关系（Topological Relations）</h1>
+    <div class="en">空间要素之间「不变形也变不了」的那层关系 — 邻接、连通、包含</div>
+    <div class="tag">🏷️ 空间分析基础 · 9-交集模型（DE-9IM）· 拓扑规则</div>
+  </div>
+</header>
+
+<nav class="nav-bar"><div class="nav-inner" id="topnav">
+  <div class="top-title">🗺️ GIS 拓扑关系</div>
+  <div class="theme-pills" id="themePills">
+    <button type="button" class="theme-pill" data-theme="tech">科技学术</button>
+    <button type="button" class="theme-pill" data-theme="flat">扁平插画</button>
+    <button type="button" class="theme-pill" data-theme="dopamine">多巴胺</button>
+    <button type="button" class="theme-pill" data-theme="dark">暗色科技</button>
+  </div>
+</div></nav>
+
+<div class="app">
+  <aside class="side-nav" id="sidenav"></aside>
+  <main class="content">
+
+    <!-- ===== 封面 ===== -->
+    <section class="module active" data-id="cover">
+      <h2><span class="sec-num">★</span>一图读懂拓扑关系</h2>
+      <div class="sub">不关心距离、方向、形状，只关心「谁挨着谁、谁包着谁、谁穿过谁」。</div>
+      <img class="hero-img" src="Clean_academic_scientific_diag_2026-07-26T01-11-19.png" alt="拓扑关系概念底图">
+      <div class="hero-cap">概念可视化：两个区域的内部(A°/B°)、边界(∂A/∂B)、外部(A⁻/B⁻)及其相互交叠</div>
+      <div class="card">
+        <div class="card-title">🔁 一句话总览</div>
+        <p style="font-size:.92rem;color:var(--muted)">拓扑（Topology）研究空间目标在<strong>连续变形（拉伸、弯曲、压缩，但不撕裂、不粘合）</strong>下保持不变的关系。在 GIS 中，它回答了三个问题：</p>
+        <div class="parts-legend" style="margin-top:10px;">
+          <span><span class="swatch" style="background:#3B82F6;"></span>邻接 / 相邻（Adjacency）</span>
+          <span><span class="swatch" style="background:#10B981;"></span>连通（Connectivity）</span>
+          <span><span class="swatch" style="background:#F59E0B;"></span>包含 / 被包含（Containment）</span>
+        </div>
+        <div class="golden" style="margin-top:14px"><span class="gt">💡 一句话理解：把一张地图画在橡皮膜上随意拉扯，只要不撕破、不粘连——「哪块地挨着哪条河、哪个县包着哪个镇」这些关系永远不变，这就是拓扑。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 什么是拓扑 ===== -->
+    <section class="module" data-id="what">
+      <h2><span class="sec-num">1</span>什么是拓扑？不变的是什么？</h2>
+      <div class="sub">橡皮膜类比（Rubber-sheet / 同胚变换）</div>
+      <div class="hook">关键提示：拓扑只保留「关系」，不保留「度量」。距离、方向、面积、形状都会变，但邻接、连通、包含不变。</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">✅ 拓扑不变量（拉伸弯曲也保留）</div>
+          <ul style="list-style:none;font-size:.9rem;">
+            <li>🔗 <b>邻接</b>：A 与 B 是否共享边界</li>
+            <li>🔗 <b>连通</b>：从 A 能否沿网络到达 B</li>
+            <li>🔗 <b>包含</b>：A 是否位于 B 内部</li>
+            <li>🔗 <b>相交 / 相离</b>：是否重叠</li>
+            <li>🔗 <b>孔洞数</b>：一个面有几个洞（如环岛）</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ 非拓扑量（会随变形改变）</div>
+          <ul style="list-style:none;font-size:.9rem;">
+            <li>📏 距离 / 长度</li>
+            <li>🧭 绝对方位 / 方向</li>
+            <li>📐 面积 / 角度 / 形状</li>
+            <li>📍 绝对坐标位置</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧩 经典例子：拓扑等价与不等价</div>
+        <svg viewBox="0 0 600 150" width="100%" style="background:var(--blue-50);border-radius:10px;border:1px solid var(--line);">
+          <!-- 左：正方形 -> 圆形，同胚（都无洞） -->
+          <g transform="translate(40,30)">
+            <rect x="0" y="0" width="80" height="80" rx="6" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="3"/>
+            <text x="40" y="105" text-anchor="middle" font-size="13" fill="#1E40AF" font-weight="700">方块</text>
+          </g>
+          <text x="160" y="70" text-anchor="middle" font-size="20" fill="#64748B">≅</text>
+          <g transform="translate(185,28)">
+            <circle cx="40" cy="40" r="42" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="3"/>
+            <text x="40" y="105" text-anchor="middle" font-size="13" fill="#1E40AF" font-weight="700">圆（同拓扑）</text>
+          </g>
+          <text x="300" y="70" text-anchor="middle" font-size="16" fill="#64748B">vs</text>
+          <!-- 右：带洞的圆（甜甜圈） -->
+          <g transform="translate(340,28)">
+            <circle cx="40" cy="40" r="42" fill="rgba(16,185,129,.25)" stroke="#0F766E" stroke-width="3"/>
+            <circle cx="40" cy="40" r="16" fill="var(--bg)" stroke="#0F766E" stroke-width="3"/>
+            <text x="40" y="105" text-anchor="middle" font-size="13" fill="#0F766E" font-weight="700">有洞（不同拓扑）</text>
+          </g>
+          <text x="450" y="70" text-anchor="middle" font-size="16" fill="#64748B">≠</text>
+          <g transform="translate(490,28)">
+            <circle cx="40" cy="40" r="42" fill="rgba(245,158,11,.25)" stroke="#B45309" stroke-width="3"/>
+            <text x="40" y="105" text-anchor="middle" font-size="13" fill="#B45309" font-weight="700">无洞</text>
+          </g>
+        </svg>
+        <div class="golden" style="margin-top:12px"><span class="gt">🎯 金句：一个带把的咖啡杯和一个甜甜圈是<strong>同一个拓扑</strong>（都只有一个洞）；但一个实心圆盘和一个环，拓扑不同。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 九交集模型 ===== -->
+    <section class="module" data-id="nineim">
+      <h2><span class="sec-num">2</span>九交集模型（DE-9IM）</h2>
+      <div class="sub">用「内部 / 边界 / 外部」两两相交，把拓扑关系变成一张 3×3 矩阵</div>
+      <div class="hook">核心思想：把任意要素 A 拆成三部分——<b>内部 A°</b>、<b>边界 ∂A</b>、<b>外部 A⁻</b>；要素 B 同理。两要素共产生 9 个交集，每个交集要么「空(∅)」要么「非空(¬∅)」。</div>
+
+      <div class="card">
+        <div class="card-title">📌 三个基本分量的定义</div>
+        <ul style="list-size:.9rem;font-size:.9rem;line-height:1.9;">
+          <li><b>内部 A°</b>：严格位于要素内部的所有点（面去掉边界；线的内部不含端点）</li>
+          <li><b>边界 ∂A</b>：要素的轮廓（面的边线、线的两个端点）</li>
+          <li><b>外部 A⁻</b>：不在 A 内部、也不在 A 边界上的所有点（整个无限平面减去 A 及其边界）</li>
+        </ul>
+        <div class="formula">
+          $$I(A,B)=\begin{bmatrix}
+          A^\circ\cap B^\circ & A^\circ\cap\partial B & A^\circ\cap B^- \\
+          \partial A\cap B^\circ & \partial A\cap\partial B & \partial A\cap B^- \\
+          A^-\cap B^\circ & A^-\cap\partial B & A^-\cap B^-
+          \end{bmatrix}$$
+          <span class="cap">每个格子取值：∅（空）= F，¬∅（非空）= T，*(任意) = 通配</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🖼️ 图示：两个相交的多边形（标注分量）</div>
+        <svg viewBox="0 0 460 230" width="100%" style="background:var(--blue-50);border-radius:10px;border:1px solid var(--line);">
+          <!-- A: 蓝色多边形 -->
+          <polygon points="60,60 200,40 230,140 120,190 50,150" fill="rgba(59,130,246,.28)" stroke="#2563EB" stroke-width="3"/>
+          <!-- B: 绿色多边形 与A交叠 -->
+          <polygon points="200,90 360,70 380,170 250,200 190,150" fill="rgba(16,185,129,.28)" stroke="#0F766E" stroke-width="3"/>
+          <!-- 交叠区高亮 -->
+          <polygon points="200,90 230,140 200,140 190,150" fill="rgba(245,158,11,.45)" stroke="#B45309" stroke-width="1.5"/>
+          <text x="120" y="110" font-size="15" fill="#1E40AF" font-weight="800">A°</text>
+          <text x="300" y="120" font-size="15" fill="#0F766E" font-weight="800">B°</text>
+          <text x="205" y="128" font-size="13" fill="#B45309" font-weight="800">∂A∩∂B</text>
+          <text x="40" y="40" font-size="12" fill="#64748B">A⁻（外部）</text>
+          <text x="385" y="50" font-size="11" fill="#64748B">∂ = 边界</text>
+        </svg>
+        <p style="font-size:.86rem;color:var(--muted);margin-top:8px;">上图：蓝色为要素 A，绿色为要素 B，橙色为二者边界相交处（∂A∩∂B）。A 与 B 内部相交（A°∩B° 非空）、外部也相交，故这是一个「交叠(Overlap)」关系。</p>
+      </div>
+    </section>
+
+    <!-- ===== 九种基本拓扑关系（交互） ===== -->
+    <section class="module" data-id="relations">
+      <h2><span class="sec-num">3</span>九种基本拓扑关系（交互浏览器）</h2>
+      <div class="sub">点击下方任一关系，查看其几何示意与对应的 DE-9IM 矩阵</div>
+      <div class="hook">说明：9-交集模型可区分 8 类「面-面」关系 + 1 类跨维度的「穿越(Crosses)」。注意「交叠」与「穿越」在某些维度组合下共享同一掩码，区别仅在要素维度（同维 vs 跨维）。</div>
+
+      <div class="rel-grid" id="relGrid"></div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">🔍 <span id="relName">相离 Disjoint</span></div>
+        <div class="rel-detail">
+          <div>
+            <svg id="relSvg" viewBox="0 0 280 170" width="100%" style="background:var(--blue-50);border-radius:10px;border:1px solid var(--line);"></svg>
+          </div>
+          <div>
+            <div class="m9" id="relMatrix"></div>
+            <div class="m9-note" id="relMask"></div>
+            <p id="relDesc" style="font-size:.86rem;color:var(--muted);margin-top:10px;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 拓扑规则 ===== -->
+    <section class="module" data-id="rules">
+      <h2><span class="sec-num">4</span>GIS 中的拓扑规则（Topology Rules）</h2>
+      <div class="sub">用拓扑关系做数据质量校验：让要素之间「该连的连、该离的离」</div>
+      <div class="card">
+        <table class="tbl">
+          <thead><tr><th>规则（示例）</th><th>含义</th><th>典型用途</th></tr></thead>
+          <tbody>
+            <tr><th>面不能重叠<br>Must Not Overlap</th><td>同一图层内任意两个面互相 <span class="tag-r">相离/相接</span>，禁止交叠</td><td>地块、行政区边界不重算面积</td></tr>
+            <tr><th>面之间不能有缝隙<br>Must Not Have Gaps</th><td>相邻面应 <span class="tag-y">相接</span>，不留空白</td><td>土壤类型、土地利用全覆盖</td></tr>
+            <tr><th>线必须被面包含<br>Must Be Covered By</th><td>道路线应 <span class="tag-y">被覆盖</span> 在行政区面内</td><td>路网不超出辖区</td></tr>
+            <tr><th>线端点必须相交<br>Must Connect / Must Not Dangle</th><td>相邻线段端点应 <span class="tag-y">相接</span>，不允许悬挂</td><td>管网、水系网络连通性</td></tr>
+            <tr><th>面边界必须被线覆盖<br>Boundary Must Be Covered By</th><td>地块边界应被道路/界址线 <span class="tag-y">覆盖</span></td><td>地籍与路网一致</td></tr>
+            <tr><th>点必须位于面内<br>Must Be Inside</th><td>井位、基站等点要素应 <span class="tag-y">被包含</span> 在对应面内</td><td>设施落点校验</td></tr>
+          </tbody>
+        </table>
+        <div class="golden" style="margin-top:14px"><span class="gt">🎯 价值：拓扑规则不依赖坐标精度，只检查「关系是否正确」——因此能在数字化、拼接、导入时自动发现<strong>重叠、裂隙、悬挂、错位</strong>等错误。</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 应用 ===== -->
+    <section class="module" data-id="apps">
+      <h2><span class="sec-num">5</span>典型应用场景</h2>
+      <div class="sub">拓扑关系是空间分析、网络分析与数据治理的底层语言</div>
+      <div class="app-grid">
+        <div class="app-card"><div class="ac-t">🔗 邻接分析</div>查询「与某地块相邻的所有地块」——基于 <b>相接(Touches)</b> 关系做空间查询与统计。</div>
+        <div class="app-card"><div class="ac-t">🚰 网络连通性</div>管网/路网中判断「能否从 A 到达 B」——基于 <b>连通(Connectivity)</b> 拓扑。</div>
+        <div class="app-card"><div class="ac-t">🗺️ 包含统计</div>「某市包含多少区县」「某保护区内有多少采样点」——基于 <b>包含/内含</b> 关系。</div>
+        <div class="app-card"><div class="ac-t">✅ 数据质检</div>导入/拼接后自动查错：重叠、裂隙、悬挂线、点落区外——基于 <b>拓扑规则</b>。</div>
+        <div class="app-card"><div class="ac-t">🧭 空间查询语言</div>OGC 的 <b>DE-9IM</b> 是 SQL/空间数据库（PostGIS、ArcGIS）空间谓词的理论基础。</div>
+        <div class="app-card"><div class="ac-t">🤖 几何运算</div>叠加分析、缓冲区相交判定、要素融合——底层都先做拓扑关系判定。</div>
+      </div>
+      <div class="golden" style="margin-top:16px"><span class="gt">💡 一句话收尾：拓扑关系 = GIS 的「语法」。没有它，空间数据只是一堆坐标；有了它，地图才会「讲关系、做推理」。</span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  🦞 拓扑关系图解 · knowledge-illustrator（tech/flat/dopamine/dark 四主题）｜ 公式 KaTeX + SVG 交互 ｜ 地理信息科学 · 教学相长
+</footer>
+
+<script>
+/* ===== 导航优先构建（前置 + try/catch：任何 demo 报错都不会导致左侧菜单丢失） ===== */
+(function(){
+  try{
+    const sidenav=document.getElementById('sidenav');
+    const mods=[...document.querySelectorAll('.module')];
+    const labels=mods.map(m=>{const h=m.querySelector('h2');const t=h?h.textContent.replace(/^[★\d ]+/,'').trim():m.dataset.id;return {id:m.dataset.id,t};});
+    window.__show=function(id){
+      mods.forEach(m=>m.classList.toggle('active',m.dataset.id===id));
+      [...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    labels.forEach((s,i)=>{
+      if(sidenav){const it=document.createElement('button');it.className='nav-item'+(i===0?' active':'');it.innerHTML=`<span class="nav-num">${i===0?'★':i}</span>${s.t}`;it.onclick=()=>window.__show(s.id);sidenav.appendChild(it);}
+    });
+    const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id=e.target.dataset.id;[...sidenav.querySelectorAll('.nav-item')].forEach((b,i)=>b.classList.toggle('active',labels[i].id===id));}});},{rootMargin:'-40% 0px -55% 0px'});
+    mods.forEach(m=>obs.observe(m));
+  }catch(e){console.error('[nav] build failed:',e);}
+})();
+
+/* ===== 主题切换 pills ===== */
+(function(){
+  const pills=[...document.querySelectorAll('#themePills .theme-pill')];
+  function setTheme(t){document.body.dataset.theme=t;pills.forEach(p=>p.classList.toggle('active',p.dataset.theme===t));}
+  pills.forEach(p=>p.onclick=()=>setTheme(p.dataset.theme));
+  setTheme(document.body.dataset.theme||'tech');
+})();
+
+/* ===== 9 种拓扑关系数据 ===== */
+const REL = [
+  { id:'disjoint', name:'相离 Disjoint', mask:'FF*FF****',
+    desc:'A 与 B 完全不相交：内部、边界、外部三部分彼此互不接触。最严格的「分离」关系。',
+    svg:`<polygon points="30,40 70,25 110,50 100,110 55,120 25,90" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><polygon points="170,45 215,30 255,60 250,115 200,130 165,100" fill="rgba(16,185,129,.3)" stroke="#0F766E" stroke-width="2.5"/>` },
+  { id:'touches', name:'相接 Touches', mask:'FT*******',
+    desc:'A 与 B 仅在边界处接触，内部互不进入。如两个行政区共用一条边界、地块与道路相邻。',
+    svg:`<polygon points="20,40 70,25 110,50 110,120 60,130 20,95" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><polygon points="110,55 160,35 200,60 195,125 150,135 110,115" fill="rgba(16,185,129,.3)" stroke="#0F766E" stroke-width="2.5"/>` },
+  { id:'overlap', name:'交叠 Overlap', mask:'T*T***T**',
+    desc:'A 与 B 同维（同为面或同为线），彼此部分重叠、部分各自独立。重叠区与各自外部都非空。',
+    svg:`<ellipse cx="110" cy="85" rx="72" ry="55" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><ellipse cx="172" cy="85" rx="72" ry="55" fill="rgba(16,185,129,.3)" stroke="#0F766E" stroke-width="2.5"/>` },
+  { id:'equal', name:'相等 Equal', mask:'T*F**FFF*',
+    desc:'A 与 B 完全重合：内部、边界、外部一一对应相同。几何意义上二者是同一要素。',
+    svg:`<rect x="55" y="35" width="170" height="100" rx="6" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><rect x="55" y="35" width="170" height="100" rx="6" fill="rgba(16,185,129,.25)" stroke="#0F766E" stroke-width="2.5" stroke-dasharray="6 4"/>` },
+  { id:'contains', name:'包含 Contains', mask:'T*****FF*',
+    desc:'A 的整个内部包含 B，且 B 不触及 A 的外部。B 完全在 A 里面（内部相交、外部不相交）。',
+    svg:`<rect x="30" y="30" width="220" height="110" rx="6" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><ellipse cx="140" cy="85" rx="46" ry="34" fill="rgba(16,185,129,.35)" stroke="#0F766E" stroke-width="2.5"/>` },
+  { id:'within', name:'内含 Within', mask:'T*F**F***',
+    desc:'Contains 的逆关系：A 整体位于 B 内部。A 是「被包含」的一方。',
+    svg:`<rect x="30" y="30" width="220" height="110" rx="6" fill="rgba(16,185,129,.25)" stroke="#0F766E" stroke-width="2.5"/><ellipse cx="140" cy="85" rx="46" ry="34" fill="rgba(59,130,246,.35)" stroke="#2563EB" stroke-width="2.5"/>` },
+  { id:'covers', name:'覆盖 Covers', mask:'*T****FF*',
+    desc:'A 包含 B 且允许 B 的一部分落在 A 的边界上（边界相接的包含）。与 Contains 的区别仅在是否触碰边界。',
+    svg:`<rect x="30" y="30" width="220" height="110" rx="6" fill="rgba(59,130,246,.3)" stroke="#2563EB" stroke-width="2.5"/><polygon points="40,40 250,40 250,62 40,62" fill="rgba(16,185,129,.4)" stroke="#0F766E" stroke-width="2.5"/>` },
+  { id:'coveredby', name:'被覆盖 CoveredBy', mask:'**FT*F***',
+    desc:'Covers 的逆关系：A 被 B 覆盖，且 A 的一部分落在 B 的边界上。',
+    svg:`<rect x="30" y="30" width="220" height="110" rx="6" fill="rgba(16,185,129,.25)" stroke="#0F766E" stroke-width="2.5"/><polygon points="40,40 250,40 250,62 40,62" fill="rgba(59,130,246,.4)" stroke="#2563EB" stroke-width="2.5"/>` },
+  { id:'crosses', name:'穿越 Crosses', mask:'T*T***T**',
+    desc:'跨维度的相交：如一条线穿过一个面（道路穿过湖泊），或两条线交叉。交点维度低于两者。注：与 Overlap 掩码相同，差别在维度。',
+    svg:`<ellipse cx="140" cy="85" rx="98" ry="56" fill="rgba(59,130,246,.25)" stroke="#2563EB" stroke-width="2.5"/><line x1="35" y1="35" x2="245" y2="135" stroke="#0F766E" stroke-width="4.5" stroke-linecap="round"/>` }
+];
+
+/* ===== 渲染 9IM 矩阵 ===== */
+function renderMatrix(mask){
+  const rows=['A°','∂A','A⁻'], cols=['B°','∂B','B⁻'];
+  let h='<div class="corner"></div>';
+  cols.forEach(c=>h+=`<div class="hcell">${c}</div>`);
+  for(let i=0;i<3;i++){
+    h+=`<div class="rcell">${rows[i]}</div>`;
+    for(let j=0;j<3;j++){
+      const v=mask[i*3+j];
+      const cls = v==='T'?'cT':(v==='F'?'cF':'cX');
+      const lab = v==='T'?'T<small>相交</small>':(v==='F'?'F<small>不相交</small>':'*<small>任意</small>');
+      h+=`<div class="cell ${cls}">${lab}</div>`;
+    }
+  }
+  document.getElementById('relMatrix').innerHTML=h;
+}
+
+/* ===== 关系浏览器 ===== */
+function selectRel(idx){
+  const r=REL[idx];
+  document.getElementById('relName').textContent=r.name;
+  document.getElementById('relSvg').innerHTML=r.svg;
+  renderMatrix(r.mask);
+  document.getElementById('relMask').textContent='DE-9IM 掩码：'+r.mask;
+  document.getElementById('relDesc').textContent=r.desc;
+  [...document.querySelectorAll('.rel-btn')].forEach((b,i)=>b.classList.toggle('active',i===idx));
+}
+const grid=document.getElementById('relGrid');
+REL.forEach((r,i)=>{
+  const b=document.createElement('button');
+  b.className='rel-btn'+(i===0?' active':'');
+  const parts=r.name.split(' ');
+  b.innerHTML=`${parts[0]}<span class="en">${parts[1]||''}</span>`;
+  b.onclick=()=>selectRel(i);
+  grid.appendChild(b);
+});
+selectRel(0);
+
+/* 导航已在脚本顶部前置构建（带 try/catch 隔离），此处不再重复 */
+</script>
+</body>
+</html>
