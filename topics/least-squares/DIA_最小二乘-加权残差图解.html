@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>最小二乘法图解 · 加权残差平方和最小</title>
+<style>
+:root{
+  --ink:#1F1E1A; --sub:#6B695F; --panel:#FBFAF6; --line:#ECEAE2;
+  --amber:#C46A0A; --amber2:#EF9F27; --amber3:#FAC775; --amberbg:#FFF6E8;
+  --green:#16A34A; --red:#E24B4A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#E2E8F0;color:var(--ink);display:flex;justify-content:center;padding:24px 12px}
+.poster{width:1200px;background:linear-gradient(135deg,#F7F5EF,#F1EFE6);border-radius:16px;box-shadow:0 16px 44px rgba(31,30,26,.18);overflow:hidden;padding:34px 40px 0}
+header{text-align:center;padding-bottom:14px;border-bottom:2px dashed rgba(196,106,10,.35)}
+header h1{font-size:34px;font-weight:900;letter-spacing:2px}
+header .en{margin-top:6px;font-size:14px;color:var(--sub);letter-spacing:.6px}
+header .tag{display:inline-block;margin-top:10px;font-size:13.5px;color:var(--amber);background:#fff;border:1px solid #F2D9A7;padding:3px 14px;border-radius:20px;font-weight:700}
+.sec-title{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:var(--amber);margin:22px 0 12px}
+.sec-title .badge{width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b{display:block;font-size:15px;margin-bottom:4px}
+.card span{color:var(--sub);font-size:13px;line-height:1.6;display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+.panel h3{font-size:16px;margin-bottom:8px;color:var(--ink)}
+.formula{background:var(--amberbg);border:1px solid #F2D9A7;border-radius:9px;padding:10px 12px;text-align:center;font-size:17px;margin:10px 0}
+.fig{width:100%;height:210px;background:#EDF1F7;border:1px solid #CBD5E1;border-radius:9px;display:block}
+.note{font-size:13px;line-height:1.7;color:var(--sub)}
+.note .ok{color:var(--green);font-weight:700}
+.note .warn{color:var(--red);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+td,th{border:1px solid var(--line);padding:8px 10px;text-align:center}
+th{background:var(--panel)}
+td:first-child{text-align:left;font-weight:600;background:var(--panel)}
+.hot{background:#FFF1D6;color:var(--amber);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tags span{background:#fff;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:20px}
+.bound{margin-top:12px;background:#fff;border-left:3px solid var(--red);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13.5px;line-height:1.7}
+footer{margin-top:22px;background:linear-gradient(90deg,var(--ink),#3B3A34);color:#F5F4EF;border-radius:0 0 16px 16px;padding:18px 26px;display:flex;align-items:center;gap:14px}
+footer .bulb{font-size:24px}
+footer .insight{font-size:16px;font-weight:700;line-height:1.55;flex:1}
+footer .labels{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+footer .labels span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:var(--amber3);font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px}
+@media print{body{background:#fff;padding:0}.poster{box-shadow:none;border-radius:0;width:100%}@page{size:1200px 900px landscape;margin:0}}
+</style>
+</head>
+<body>
+<div class="poster">
+
+<header>
+<h1>最小二乘法（Least Squares）图解</h1>
+<div class="en">Least Squares Estimation —— 在带误差的观测中，锁定唯一最优解</div>
+<span class="tag">测量平差 · 回归拟合 · 空三加密的共同内核</span>
+</header>
+
+<div class="sec-title"><span class="badge">1</span>一句话准则：加权改正数平方和最小</div>
+<div class="cards">
+<div class="card"><b>改正数 vᵢ</b><span>观测值与平差值之差，vᵢ = 平差值 − 观测值，反映观测被修正了多少。</span></div>
+<div class="card"><b>平方</b><span>正负残差直接相加会抵消；取平方后不抵消，且偏差翻倍、惩罚变四倍。</span></div>
+<div class="card"><b>加权 pᵢ</b><span>权与观测方差成反比；权大的观测被改动得少，权小的多担改正。</span></div>
+<div class="card"><b>和最小</b><span>在所有候选参数中，使 Σpᵢvᵢ² 真正取最小值的那一组，即最优解。</span></div>
+</div>
+
+<div class="two">
+<div class="panel">
+<h3>回归视角：残差是观测点到拟合线的竖直距离</h3>
+<svg class="fig" viewBox="0 0 340 210" preserveAspectRatio="xMidYMid meet">
+<rect x="2" y="2" width="336" height="206" rx="8" fill="#EDF1F7" stroke="#CBD5E1"/>
+<g stroke="#DBE4F0" stroke-width=".8">
+<line x1="60" y1="2" x2="60" y2="208"/><line x1="120" y1="2" x2="120" y2="208"/><line x1="180" y1="2" x2="180" y2="208"/><line x1="240" y1="2" x2="240" y2="208"/><line x1="300" y1="2" x2="300" y2="208"/>
+<line x1="2" y1="55" x2="338" y2="55"/><line x1="2" y1="108" x2="338" y2="108"/><line x1="2" y1="161" x2="338" y2="161"/>
+</g>
+<g fill="#2563EB">
+<circle cx="70" cy="160" r="4.5"/><circle cx="105" cy="130" r="4.5"/><circle cx="145" cy="140" r="4.5"/><circle cx="185" cy="95" r="4.5"/>
+<circle cx="225" cy="105" r="4.5"/><circle cx="265" cy="65" r="4.5"/><circle cx="300" cy="75" r="4.5"/>
+</g>
+<g stroke="#C46A0A" stroke-width="1.4" stroke-dasharray="3 2">
+<line x1="70" y1="160" x2="70" y2="150"/><line x1="145" y1="140" x2="145" y2="124"/><line x1="225" y1="105" x2="225" y2="97"/><line x1="300" y1="75" x2="300" y2="70"/>
+</g>
+<line x1="40" y1="178" x2="315" y2="48" stroke="#1F1E1A" stroke-width="2.5"/>
+<text x="318" y="44" font-size="11" fill="#1F1E1A" text-anchor="end" font-weight="700">最优拟合线</text>
+<text x="70" y="196" font-size="10" fill="#6B695F">残差 = 点到直线的竖直距离</text>
+</svg>
+</div>
+<div class="panel">
+<h3>参数视角：目标函数是一只碗，游标滑到碗底</h3>
+<svg class="fig" viewBox="0 0 340 210" preserveAspectRatio="xMidYMid meet">
+<rect x="2" y="2" width="336" height="206" rx="8" fill="#EDF1F7" stroke="#CBD5E1"/>
+<line x1="40" y1="175" x2="320" y2="175" stroke="#1F1E1A" stroke-width="1.3"/>
+<line x1="40" y1="30" x2="40" y2="175" stroke="#1F1E1A" stroke-width="1.3"/>
+<path d="M50 60 Q170 200 290 55" fill="none" stroke="#1F1E1A" stroke-width="2.2"/>
+<circle cx="170" cy="168" r="7" fill="#EF9F27" stroke="#D96C06"/>
+<line x1="170" y1="168" x2="170" y2="175" stroke="#B4B2A9" stroke-dasharray="3 3"/>
+<text x="170" y="196" font-size="10" fill="#6B695F" text-anchor="middle">候选参数 →</text>
+<text x="34" y="34" font-size="10" fill="#6B695F" text-anchor="end">[pvv]</text>
+<text x="186" y="160" font-size="11" fill="#C46A0A" font-weight="700">碗底 = 最小值</text>
+</svg>
+</div>
+</div>
+
+<div class="sec-title"><span class="badge">2</span>手算例：结点水准平差（数字可复核）</div>
+<div class="two">
+<div class="panel">
+<h3>观测数据与定权</h3>
+<table>
+<tr><th>路线</th><th>长度 L</th><th>观测高程</th><th>权 p=C/L</th></tr>
+<tr><td>路线①</td><td>4.0 km</td><td>105.008 m</td><td>0.25（权小）</td></tr>
+<tr><td>路线②</td><td>2.0 km</td><td>105.000 m</td><td>0.50（权大）</td></tr>
+</table>
+<div class="formula">ĥ = (p₁l₁ + p₂l₂)/(p₁+p₂) = 105.0027 m</div>
+<p class="note">改正数：v₁ = ĥ − l₁ = <b>−5.3 mm</b>；v₂ = ĥ − l₂ = <b>+2.7 mm</b>。权大的路线②只动 2.7 mm，权小的路线①动 5.3 mm，改正数绝对值与权成反比。</p>
+</div>
+<div class="panel">
+<h3>验证：挪到别处，平方和都变大</h3>
+<table>
+<tr><th>候选 P</th><th>v₁</th><th>v₂</th><th>[pvv]</th></tr>
+<tr><td>105.0000 m</td><td>−8.0</td><td>0.0</td><td>16.00</td></tr>
+<tr><td>105.0020 m</td><td>−6.0</td><td>+2.0</td><td>11.00</td></tr>
+<tr><td class="hot">105.0027 m（碗底）</td><td>−5.3</td><td>+2.7</td><td class="hot">10.67</td></tr>
+<tr><td>105.0040 m</td><td>−4.0</td><td>+4.0</td><td>12.00</td></tr>
+<tr><td>105.0080 m</td><td>0.0</td><td>+8.0</td><td>32.00</td></tr>
+</table>
+<p class="note">两侧候选的 [pvv] 均大于 10.67，最小值是可逐点验证的事实，不是主观约定。</p>
+</div>
+</div>
+
+<div class="sec-title"><span class="badge">3</span>应用覆盖面与成立边界</div>
+<div class="panel">
+<div class="tags">
+<span>导线/水准网平差</span><span>RTK 解算</span><span>空三光束法区域网平差</span><span>坐标转换</span><span>回归拟合 SLOPE / LINEST</span><span>精度评定 m₀=√([pvv]/r)</span>
+</div>
+<div class="bound">
+<b>边界：</b>函数模型选错、权定得不合理、粗差未探测，三者任一处理不当，最小二乘会把错误模型"优化得很漂亮"。高斯-马尔可夫假定保证的"线性无偏估计方差最小"，以权结构正确为前提；误差零均值、同方差、互不相关时结论成立，误差服从正态分布时解同时具备极大似然解释。水准定权 p=C/L 是偶然误差为主导、路线长度适中条件下的近似。
+</div>
+</div>
+
+<footer>
+<span class="bulb">💡</span>
+<div class="insight">观测有残差，加权平方和最小；碗底那一解，最优可评定。</div>
+<div class="labels"><span>残差</span><span>权</span><span>极小值</span><span>精度评定</span></div>
+</footer>
+
+</div>
+</body>
+</html>

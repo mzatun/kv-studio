@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>倾斜摄影空三运算与三维场景渲染 · 3D 手账原理动画</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --amber: #C97D3D;
+      --terracotta: #C25943;
+      --sage: #6E8F64;
+      --slate: #4A7282;
+      --line-soft: #DFD2BE;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-hand {
+      font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+    }
+
+    .font-script {
+      font-family: "Caveat", "ZCOOL XiaoWei", cursive;
+    }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow:
+        0 14px 36px rgba(59, 40, 27, 0.12),
+        0 2px 6px rgba(59, 40, 27, 0.08),
+        inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+    }
+
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+
+    .washi-tape {
+      position: absolute;
+      height: 20px;
+      width: 88px;
+      opacity: 0.82;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage {
+      background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px);
+    }
+    .washi-amber {
+      background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px);
+    }
+    .washi-terra {
+      background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px);
+    }
+    .washi-slate {
+      background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px);
+    }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        position: absolute;
+        left: -13px;
+        top: 28px;
+        bottom: 28px;
+        width: 24px;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .ring-item {
+        width: 24px;
+        height: 11px;
+        border-radius: 999px;
+        border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 2px rgba(59, 40, 27, 0.25);
+      }
+    }
+
+    .step-tab {
+      position: relative;
+      border: 1.8px solid #C8B59B;
+      background: #F5ECD9;
+      color: var(--ink-soft);
+      border-radius: 12px 14px 10px 12px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .step-tab:hover {
+      background: #FFFDF8;
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+    .step-tab.active {
+      background: #FFFDF8;
+      border-color: var(--ink);
+      color: var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      transform: translateY(-2px);
+    }
+    .step-tab.done .step-badge {
+      background: var(--sage);
+      color: #fff;
+      border-color: var(--sage);
+    }
+    .step-tab.active .step-badge {
+      background: var(--terracotta);
+      color: #fff;
+      border-color: var(--terracotta);
+    }
+
+    .ink-btn {
+      border: 1.8px solid var(--ink);
+      border-radius: 10px 12px 11px 10px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .ink-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+    .ink-btn-primary {
+      background: var(--ink);
+      color: #FBF6EC;
+      box-shadow: 2.5px 2.5px 0px rgba(194, 89, 67, 0.65);
+    }
+    .ink-btn-primary:hover { background: #4E3524; }
+    .ink-btn-secondary {
+      background: #FFFDF8;
+      color: var(--ink);
+      box-shadow: 2px 2px 0px rgba(59, 40, 27, 0.18);
+    }
+    .ink-btn-secondary:hover { background: #F5ECD9; }
+    .ink-btn-active {
+      background: #F6E2C4;
+      border-color: var(--terracotta);
+      color: var(--ink);
+      box-shadow: 2px 2px 0px rgba(194, 89, 67, 0.35);
+    }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #E5D6BE;
+      border: 1.5px solid var(--ink);
+      outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 var(--ink);
+    }
+    input[type="range"].journal-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 var(--ink);
+    }
+
+    .scrubber-track {
+      position: relative;
+      height: 13px;
+      border-radius: 999px;
+      background: #EFE4D0;
+      border: 1.6px solid var(--ink);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .scrubber-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7E9A74 0%, #C97D3D 50%, #C25943 100%);
+      transition: width 0.08s linear;
+    }
+    .scrubber-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(59, 40, 27, 0.32);
+      pointer-events: none;
+    }
+
+    .stage-canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #FFFDF8 0%, #F8EFE0 100%);
+      border: 1.4px solid #E2D2BA;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .stamp-badge {
+      border: 2px solid var(--terracotta);
+      color: var(--terracotta);
+      border-radius: 8px;
+      transform: rotate(-2.5deg);
+      box-shadow: inset 0 0 0 1px rgba(194, 89, 67, 0.25);
+    }
+
+    .math-block {
+      background: #FDF8EE;
+      border: 1.4px solid #DFCBB0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-family: "Times New Roman", "Noto Serif SC", Georgia, serif;
+    }
+    .math-eq {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    .math-live {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #6B4223;
+      background: #FFF4DE;
+      border: 1px dashed #D3A36A;
+      border-radius: 7px;
+      padding: 5px 8px;
+      margin-top: 6px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.88em;
+      line-height: 1.12;
+    }
+    .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 1px; }
+    .frac .den { padding: 1px 4px 0; }
+  </style>
+</head>
+<body class="py-3 px-2 sm:py-6 sm:px-5">
+  <div class="max-w-7xl mx-auto journal-sheet rounded-2xl p-3 sm:p-6 lg:pl-10">
+    <!-- Spiral Notebook Rings -->
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div>
+    </div>
+
+    <!-- Top Washi Tapes -->
+    <div class="washi-tape washi-sage -top-2.5 left-8 -rotate-3"></div>
+    <div class="washi-tape washi-amber -top-2.5 right-10 rotate-2"></div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C3A8]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#F3E5CE] border-2 border-[#3B281B] flex items-center justify-center shadow-[2px_2px_0_#3B281B] shrink-0">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <rect x="10" y="6" width="12" height="7" rx="2" fill="#4A7282" stroke="#3B281B" stroke-width="1.8"/>
+            <line x1="16" y1="13" x2="16" y2="26" stroke="#C25943" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <line x1="12" y1="13" x2="5" y2="25" stroke="#C97D3D" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <line x1="20" y1="13" x2="27" y2="25" stroke="#C97D3D" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <polygon points="8,26 16,20 24,26" fill="#8FA882" stroke="#3B281B" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B] leading-tight">倾斜摄影空三运算与三维渲染手账</h1>
+            <span class="font-script text-lg sm:text-xl text-[#4A7282] font-bold">Oblique Photogrammetry · AT &amp; 3D</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">五镜头航拍 × 特征匹配 × 光束法平差（空三）× 密集点云三角网 × 实景纹理渲染</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnAuto" type="button" class="ink-btn ink-btn-active px-3 py-1.5 text-xs sm:text-sm font-semibold">自动连播: 开</button>
+        <button id="btnReset" type="button" class="ink-btn ink-btn-secondary px-3 py-1.5 text-xs sm:text-sm font-semibold">↺ 重播流程</button>
+      </div>
+    </header>
+
+    <!-- 5-Step Washi Navigation Bar -->
+    <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-4" id="stepbar" aria-label="倾斜摄影与三维重建分步导航"></nav>
+
+    <!-- Main Two-Column Spread -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols: Interactive 3D Photogrammetry Stage + Live Math Board -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box relative p-3">
+          <div class="washi-tape washi-terra -top-2 right-12 rotate-2" style="width:78px;height:17px;"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-0.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full bg-[#C25943] text-[#FFFDF8] text-[11px] font-bold">STEP 01</span>
+              <span id="stageTitle" class="font-hand text-base sm:text-lg text-[#3B281B]">五镜头倾斜航拍 · 全方位覆盖</span>
+            </div>
+            <div id="hud3d" class="text-[11.5px] font-mono font-bold text-[#4A7282] bg-[#EAF2F5] border border-[#9BB7C2] rounded-lg px-2.5 py-0.5">
+              航高 100m · 倾角 45° · GSD 2.5cm
+            </div>
+          </div>
+
+          <canvas id="cv3d" class="stage-canvas"></canvas>
+
+          <!-- Timeline Scrubber & Playback Controls -->
+          <div class="mt-3 flex flex-col gap-2.5">
+            <div>
+              <div class="flex items-center justify-between text-[10.5px] text-[#7D6048] mb-1 px-0.5">
+                <span>01 五镜头航拍</span><span>02 特征匹配</span><span>03 空三平差</span><span>04 网格建模</span><span>05 实景渲染</span>
+              </div>
+              <div id="scrubberTrack" class="scrubber-track" role="slider" aria-label="空三与渲染进度条" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                <div id="scrubberFill" class="scrubber-fill" style="width:0%;"></div>
+                <div class="scrubber-divider" style="left:20%;"></div>
+                <div class="scrubber-divider" style="left:40%;"></div>
+                <div class="scrubber-divider" style="left:60%;"></div>
+                <div class="scrubber-divider" style="left:80%;"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnPrev" type="button" class="ink-btn ink-btn-secondary px-3 py-1.5 text-xs sm:text-sm font-semibold">‹ 上一步</button>
+                <button id="btnPlay" type="button" class="ink-btn ink-btn-primary px-4 py-1.5 text-xs sm:text-sm font-semibold min-w-[100px]">⏸ 暂停演示</button>
+                <button id="btnNext" type="button" class="ink-btn ink-btn-secondary px-3 py-1.5 text-xs sm:text-sm font-semibold">下一步 ›</button>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="text-[#7D6048] font-bold">渲染图层：</span>
+                <button type="button" class="ink-btn ink-btn-active px-2 py-1 text-[11px] font-bold" data-layer="auto">随步骤</button>
+                <button type="button" class="ink-btn ink-btn-secondary px-2 py-1 text-[11px] font-bold" data-layer="mesh">仅三角网</button>
+                <button type="button" class="ink-btn ink-btn-secondary px-2 py-1 text-[11px] font-bold" data-layer="tex">实景纹理</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Mathematical Formula & Aerial Triangulation Derivation Board -->
+        <article class="sketch-box relative p-4 pt-5">
+          <div class="washi-tape washi-slate -top-2.5 left-1/2 -translate-x-1/2 -rotate-1" style="width:94px;height:17px;"></div>
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <div>
+              <h3 class="font-hand text-xl text-[#3B281B] leading-tight">空三运算核心数学公式与实时演算</h3>
+              <p class="text-[11px] text-[#7D6048] m-0">拖动右侧航高、倾角或观察平差迭代，公式数值实时联动更新</p>
+            </div>
+            <span id="rmseBadge" class="px-2.5 py-0.5 rounded-full bg-[#EEF4EB] border border-[#6E8F64] text-[#45643B] text-[11px] font-mono font-bold">RMSE: 0.32 px</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- Formula 1: Collinearity -->
+            <div class="math-block">
+              <div class="text-xs font-bold text-[#4A7282] mb-1">① 共线条件方程（像点、摄影中心、地面点三点共线）</div>
+              <div class="math-eq">
+                <span><i>x</i> = &minus;<i>f</i> <span class="frac"><span class="num"><i>a</i><sub>1</sub>(<i>X</i>&minus;<i>X</i><sub>S</sub>)+<i>b</i><sub>1</sub>(<i>Y</i>&minus;<i>Y</i><sub>S</sub>)+<i>c</i><sub>1</sub>(<i>Z</i>&minus;<i>Z</i><sub>S</sub>)</span><span class="den"><i>a</i><sub>3</sub>(<i>X</i>&minus;<i>X</i><sub>S</sub>)+<i>b</i><sub>3</sub>(<i>Y</i>&minus;<i>Y</i><sub>S</sub>)+<i>c</i><sub>3</sub>(<i>Z</i>&minus;<i>Z</i><sub>S</sub>)</span></span></span>
+              </div>
+              <div id="mathCollinear" class="math-live"></div>
+            </div>
+
+            <!-- Formula 2: Bundle Adjustment -->
+            <div class="math-block">
+              <div class="text-xs font-bold text-[#C25943] mb-1">② 光束法区域网平差（最小化重投影残差）</div>
+              <div class="math-eq">
+                <span>min<sub><b>C</b><sub>i</sub>,<b>X</b><sub>j</sub></sub> &Sigma;<sub>i,j</sub> &Vert; <b>u</b><sub>ij</sub> &minus; &pi;(<b>C</b><sub>i</sub>, <b>X</b><sub>j</sub>) &Vert;<sup>2</sup></span>
+                <span class="text-xs text-[#7D6048]">（联合优化外方位元素 <b>C</b><sub>i</sub> 与稀疏三维点 <b>X</b><sub>j</sub>）</span>
+              </div>
+              <div id="mathBA" class="math-live"></div>
+            </div>
+
+            <!-- Formula 3: GSD & Oblique Resolution -->
+            <div class="math-block">
+              <div class="text-xs font-bold text-[#5C7E52] mb-1">③ 地面采样距离 GSD（下视 vs 倾斜侧视分辨率）</div>
+              <div class="math-eq">
+                <span>GSD<sub>下视</sub> = <span class="frac"><span class="num"><i>H</i> &middot; <i>d</i><sub>px</sub></span><span class="den"><i>f</i></span></span>,</span>
+                <span>GSD<sub>倾斜</sub> = <span class="frac"><span class="num"><i>H</i> &middot; <i>d</i><sub>px</sub></span><span class="den"><i>f</i> &middot; cos&alpha;</span></span></span>
+              </div>
+              <div id="mathGSD" class="math-live"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right 5 cols: Step Principle Note + Interactive Photogrammetry Lab + Pipeline Metrics -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Card 1: Step Principle Explanation -->
+        <article class="sketch-box relative p-4 pt-5">
+          <div class="washi-tape washi-amber -top-2.5 left-1/2 -translate-x-1/2 rotate-1" style="width:86px;height:17px;"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 id="noteTitle" class="font-hand text-xl text-[#3B281B]">01 五镜头倾斜航拍</h2>
+            <span id="noteTag" class="stamp-badge px-2 py-0.5 text-[11px] font-bold">数据采集</span>
+          </div>
+          <p id="noteSummary" class="text-xs sm:text-sm text-[#4C3423] leading-relaxed mb-2.5"></p>
+          <ul id="noteBullets" class="space-y-1.5 text-xs sm:text-sm text-[#3B281B] mb-3"></ul>
+          <div class="rounded-lg bg-[#FDF3E1] border border-dashed border-[#C98A4B] px-3 py-2 text-xs text-[#6B4223] leading-relaxed">
+            <strong class="text-[#A6412D]">原理要点：</strong>
+            <span id="noteTip"></span>
+          </div>
+        </article>
+
+        <!-- Card 2: Interactive Flight & AT Parameters -->
+        <div class="sketch-box relative p-4 pt-5">
+          <div class="washi-tape washi-sage -top-2.5 left-1/2 -translate-x-1/2 -rotate-1" style="width:86px;height:17px;"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-lg sm:text-xl text-[#3B281B]">航测与空三参数实验台</h3>
+            <span class="text-[11px] text-[#7D6048]">焦距 f = 35mm · 像元 4.5μm</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold text-[#6B4E3B] mb-1">
+                <span>相对航高 <i>H</i></span>
+                <span id="valAlt" class="font-mono text-[#C25943]">100 m</span>
+              </div>
+              <input id="inputAlt" type="range" min="50" max="200" step="5" value="100" class="journal-slider" aria-label="相对航高" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold text-[#6B4E3B] mb-1">
+                <span>倾斜镜头倾角 <i>&alpha;</i></span>
+                <span id="valAngle" class="font-mono text-[#4A7282]">45°</span>
+              </div>
+              <input id="inputAngle" type="range" min="30" max="55" step="1" value="45" class="journal-slider" aria-label="倾斜角" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold text-[#6B4E3B] mb-1">
+                <span>航向重叠率（决定同名点连接强度）</span>
+                <span id="valOverlap" class="font-mono text-[#5C8253]">80%</span>
+              </div>
+              <input id="inputOverlap" type="range" min="60" max="90" step="5" value="80" class="journal-slider" aria-label="航向重叠率" />
+            </div>
+          </div>
+
+          <!-- 4 Computed Photogrammetry Metrics -->
+          <div class="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-dashed border-[#D8C5A8]">
+            <div class="rounded-lg bg-[#FAF2E4] border border-[#DFCBB0] p-2 text-center">
+              <div class="text-[10.5px] text-[#7D6048]">下视分辨率 GSD</div>
+              <div id="metricGsdNadir" class="font-bold font-mono text-sm text-[#3B281B] mt-0.5">1.29 cm</div>
+            </div>
+            <div class="rounded-lg bg-[#FAF2E4] border border-[#DFCBB0] p-2 text-center">
+              <div class="text-[10.5px] text-[#7D6048]">倾斜侧视 GSD</div>
+              <div id="metricGsdOblique" class="font-bold font-mono text-sm text-[#4A7282] mt-0.5">1.82 cm</div>
+            </div>
+            <div class="rounded-lg bg-[#FAF2E4] border border-[#DFCBB0] p-2 text-center">
+              <div class="text-[10.5px] text-[#7D6048]">单点平均交会光线</div>
+              <div id="metricRays" class="font-bold font-mono text-sm text-[#5C8253] mt-0.5">5.0 条</div>
+            </div>
+            <div class="rounded-lg bg-[#FAF2E4] border border-[#DFCBB0] p-2 text-center">
+              <div class="text-[10.5px] text-[#7D6048]">空三平差精度 RMSE</div>
+              <div id="metricRmse" class="font-bold font-mono text-sm text-[#C25943] mt-0.5">0.32 px</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Pipeline Stage Checklist -->
+        <div class="sketch-box p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-hand text-lg sm:text-xl text-[#3B281B]">实景三维生产链路速查</h3>
+            <span class="text-[11px] text-[#7D6048]">ContextCapture / 大疆智图</span>
+          </div>
+          <div class="space-y-1.5 text-xs" id="pipeList">
+            <div data-pstep="0" class="pipe-row flex justify-between px-2.5 py-1.5 rounded-lg border border-[#E3D4BC] bg-[#FFFDF8]">
+              <span class="font-bold text-[#3B281B]">1. 倾斜影像 + POS</span><span class="text-[#7D6048]">5视角影像 + 粗略经纬高</span>
+            </div>
+            <div data-pstep="1" class="pipe-row flex justify-between px-2.5 py-1.5 rounded-lg border border-[#E3D4BC] bg-[#FFFDF8]">
+              <span class="font-bold text-[#3B281B]">2. 特征提取匹配</span><span class="text-[#7D6048]">SIFT 关键点 + RANSAC 去噪</span>
+            </div>
+            <div data-pstep="2" class="pipe-row flex justify-between px-2.5 py-1.5 rounded-lg border border-[#E3D4BC] bg-[#FFFDF8]">
+              <span class="font-bold text-[#C25943]">3. 空三光束法平差</span><span class="text-[#7D6048]">反算精准位姿 + 稀疏点云</span>
+            </div>
+            <div data-pstep="3" class="pipe-row flex justify-between px-2.5 py-1.5 rounded-lg border border-[#E3D4BC] bg-[#FFFDF8]">
+              <span class="font-bold text-[#3B281B]">4. MVS 密集与网格</span><span class="text-[#7D6048]">深度图融合 → TIN 白模</span>
+            </div>
+            <div data-pstep="4" class="pipe-row flex justify-between px-2.5 py-1.5 rounded-lg border border-[#E3D4BC] bg-[#FFFDF8]">
+              <span class="font-bold text-[#5C8253]">5. 自动纹理映射</span><span class="text-[#7D6048]">择优贴图 → OSGB/3D Tiles</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="mt-6 pt-3 border-t border-dashed border-[#D6C3A8] text-[11.5px] text-[#8A735B] flex flex-wrap justify-between gap-2">
+      <span>拖动 3D 画布可 360° 观察航带、光线束交会与三维建筑白模/实景纹理；滚轮可缩放。</span>
+      <span>由 interactive-journal-animator 技能生成 · 零 WebGL 纯 Canvas 2D 软件三维引擎</span>
+    </footer>
+  </div>
+
+<script>
+/* ============================================================
+   1. INK3D —— Zero-WebGL Hand-Drawn 3D Engine
+   ============================================================ */
+(function (global) {
+  'use strict';
+  var NEAR = 0.06;
+  var INK = '#3B281B', PAPER = '#FFFDF8';
+  var HAND = '"ZCOOL XiaoWei","Kaiti SC","STKaiti","Noto Serif SC",serif';
+
+  function V(x, y, z) { return { x: x, y: y, z: z }; }
+  function add(a, b) { return V(a.x + b.x, a.y + b.y, a.z + b.z); }
+  function sub(a, b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+  function mul(a, s) { return V(a.x * s, a.y * s, a.z * s); }
+  function dot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+  function cross(a, b) { return V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function norm(a) { var l = len(a); return l > 1e-9 ? V(a.x / l, a.y / l, a.z / l) : V(0, 0, 1); }
+
+  function rng(seed) {
+    var x = (seed >>> 0) || 1;
+    return function () {
+      x ^= x << 13; x >>>= 0;
+      x ^= x >> 17; x >>>= 0;
+      x ^= x << 5;  x >>>= 0;
+      return x / 4294967296;
+    };
+  }
+
+  function Camera(o) {
+    o = o || {};
+    this.yaw = o.yaw !== undefined ? o.yaw : 0.62;
+    this.pitch = o.pitch !== undefined ? o.pitch : 0.42;
+    this.dist = o.dist !== undefined ? o.dist : 9.2;
+    this.tx = o.tx || 0; this.ty = o.ty || 1.1; this.tz = o.tz || 0;
+    this.fov = o.fov !== undefined ? o.fov : 0.56;
+  }
+  Camera.prototype.eye = function () {
+    var cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return V(this.tx + this.dist * cp * Math.sin(this.yaw), this.ty + this.dist * sp, this.tz + this.dist * cp * Math.cos(this.yaw));
+  };
+  Camera.prototype.basis = function () {
+    var e = this.eye();
+    var f = norm(sub(V(this.tx, this.ty, this.tz), e));
+    var r = norm(cross(f, V(0, 1, 0)));
+    var u = cross(r, f);
+    return { e: e, f: f, r: r, u: u };
+  };
+  Camera.prototype.focal = function (H) { return (H / 2) / Math.tan(this.fov / 2); };
+
+  function stroke(pts, o) {
+    o = o || {};
+    return { t: 'stroke', pts: pts, closed: !!o.closed, color: o.color || INK, width: o.width || 1.3, taper: o.taper !== false, seed: o.seed || 1, dash: o.dash || null, alpha: o.alpha === undefined ? 1 : o.alpha, backdrop: !!o.backdrop, zBias: o.zBias || 0 };
+  }
+  function fill(pts, o) {
+    o = o || {};
+    return { t: 'fill', pts: pts, color: o.color || PAPER, alpha: o.alpha === undefined ? 1 : o.alpha, edge: o.edge || null, edgeWidth: o.edgeWidth || 1.2, seed: o.seed || 7, backdrop: !!o.backdrop, zBias: o.zBias || 0 };
+  }
+  function point(pos, o) {
+    o = o || {};
+    return { t: 'point', pos: pos, r: o.r || 3.5, color: o.color || '#C25943', edge: o.edge || '#FFFDF8', alpha: o.alpha === undefined ? 1 : o.alpha, zBias: o.zBias || -0.3 };
+  }
+  function label(pos, text, o) {
+    o = o || {};
+    return { t: 'label', pos: pos, text: text, color: o.color || INK, size: o.size || 12, anchor: (o.anchor === 'middle' ? 'center' : (o.anchor || 'center')), bg: o.bg || null, weight: o.weight || '700', family: o.family || HAND, zBias: o.zBias || -0.5 };
+  }
+
+  function inkPath(ctx, pts, color, width, seed, taper, alpha) {
+    if (!pts || pts.length < 2) return;
+    var n = pts.length, rnd = rng(seed), i;
+    var p = new Array(n);
+    for (i = 0; i < n; i++) p[i] = { x: pts[i].x, y: pts[i].y };
+    for (i = 1; i < n - 1; i++) {
+      var dx = p[i + 1].x - p[i - 1].x, dy = p[i + 1].y - p[i - 1].y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+      var amp = n > 12 ? 0.6 : 0.85;
+      p[i].x += (-dy / l) * (rnd() - 0.5) * amp;
+      p[i].y += ( dx / l) * (rnd() - 0.5) * amp;
+    }
+    var L = [], Rr = [];
+    for (i = 0; i < n; i++) {
+      var t = n === 1 ? 0.5 : i / (n - 1);
+      var prof = taper ? (0.3 + 0.7 * Math.sin(Math.PI * Math.min(0.999, Math.max(0.001, t)))) : 1;
+      var w = Math.max(0.35, width * prof);
+      var a = i === 0 ? p[0] : p[i - 1], b = i === n - 1 ? p[n - 1] : p[i + 1];
+      var ddx = b.x - a.x, ddy = b.y - a.y, ll = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+      var nx = -ddy / ll, ny = ddx / ll;
+      L.push({ x: p[i].x + nx * w / 2, y: p[i].y + ny * w / 2 });
+      Rr.push({ x: p[i].x - nx * w / 2, y: p[i].y - ny * w / 2 });
+    }
+    ctx.beginPath();
+    ctx.moveTo(L[0].x, L[0].y);
+    for (i = 1; i < n; i++) ctx.lineTo(L[i].x, L[i].y);
+    for (i = n - 1; i >= 0; i--) ctx.lineTo(Rr[i].x, Rr[i].y);
+    ctx.closePath();
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function render(ctx, W, H, cam, items) {
+    var B = cam.basis(), focal = cam.focal(H);
+    var prepared = [], i, j;
+
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || it.alpha === 0) continue;
+      if (it.t === 'label' || it.t === 'point') {
+        var vz = dot(sub(it.pos, B.e), B.f);
+        if (vz < NEAR) continue;
+        prepared.push({ z: vz + (it.zBias || 0), it: it, kind: it.t });
+        continue;
+      }
+      var src = it.pts;
+      if (!src || src.length < 2) continue;
+      var vp = src.map(function (p) {
+        var d = sub(p, B.e);
+        return V(dot(d, B.r), dot(d, B.u), dot(d, B.f));
+      });
+      var anyFront = false, sum = 0;
+      for (j = 0; j < vp.length; j++) { if (vp[j].z > NEAR) anyFront = true; sum += vp[j].z; }
+      if (!anyFront) continue;
+      prepared.push({ z: it.backdrop ? 1e9 : (sum / vp.length + (it.zBias || 0)), it: it, kind: it.t, vp: vp });
+    }
+
+    prepared.sort(function (a, b) { return b.z - a.z; });
+
+    for (i = 0; i < prepared.length; i++) {
+      var P = prepared[i], it = P.it;
+      if (P.kind === 'point') {
+        var dvp = sub(it.pos, B.e), vzp = dot(dvp, B.f);
+        var px = W / 2 + dot(dvp, B.r) * focal / vzp, py = H / 2 - dot(dvp, B.u) * focal / vzp;
+        ctx.globalAlpha = it.alpha;
+        ctx.beginPath(); ctx.arc(px, py, it.r, 0, Math.PI * 2);
+        ctx.fillStyle = it.color; ctx.fill();
+        if (it.edge) { ctx.strokeStyle = it.edge; ctx.lineWidth = 1.2; ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (P.kind === 'label') {
+        var dv = sub(it.pos, B.e), vzl = dot(dv, B.f);
+        var lx = W / 2 + dot(dv, B.r) * focal / vzl, ly = H / 2 - dot(dv, B.u) * focal / vzl;
+        ctx.font = it.weight + ' ' + it.size + 'px ' + it.family;
+        ctx.textAlign = it.anchor; ctx.textBaseline = 'middle';
+        if (it.bg) {
+          var tw = ctx.measureText(it.text).width;
+          ctx.fillStyle = it.bg; ctx.globalAlpha = 0.9;
+          ctx.fillRect(lx - tw / 2 - 5, ly - it.size / 2 - 3, tw + 10, it.size + 6);
+          ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = it.color;
+        ctx.fillText(it.text, lx, ly);
+        continue;
+      }
+      var sp = [], vp2 = P.vp;
+      for (j = 0; j < vp2.length; j++) {
+        var q = vp2[j];
+        if (q.z >= NEAR) sp.push({ x: W / 2 + q.x * focal / q.z, y: H / 2 - q.y * focal / q.z });
+        else if (sp.length > 0) {
+          var prev = vp2[j - 1], t = (NEAR - prev.z) / (q.z - prev.z);
+          sp.push({ x: W / 2 + (prev.x + (q.x - prev.x) * t) * focal / NEAR, y: H / 2 - (prev.y + (q.y - prev.y) * t) * focal / NEAR });
+        }
+      }
+      if (sp.length < 2) continue;
+      if (P.kind === 'fill') {
+        ctx.beginPath(); ctx.moveTo(sp[0].x, sp[0].y);
+        for (j = 1; j < sp.length; j++) ctx.lineTo(sp[j].x, sp[j].y);
+        ctx.closePath();
+        ctx.globalAlpha = it.alpha; ctx.fillStyle = it.color; ctx.fill(); ctx.globalAlpha = 1;
+        if (it.edge) { var loop = sp.slice(); loop.push(sp[0]); inkPath(ctx, loop, it.edge, it.edgeWidth, it.seed, false, it.alpha); }
+        continue;
+      }
+      if (it.dash) {
+        var segLen = it.dash[0], acc = 0, runPts = [], draw = [];
+        for (j = 0; j < sp.length; j++) {
+          if (j > 0) { var ddx = sp[j].x - sp[j - 1].x, ddy = sp[j].y - sp[j - 1].y; acc += Math.sqrt(ddx * ddx + ddy * ddy); }
+          runPts.push(sp[j]);
+          if (acc >= segLen) { draw.push(runPts); runPts = [sp[j]]; acc = 0; }
+        }
+        if (runPts.length > 1) draw.push(runPts);
+        for (j = 0; j < draw.length; j++) inkPath(ctx, draw[j], it.color, it.width, it.seed * 131 + j, it.taper, it.alpha);
+        continue;
+      }
+      inkPath(ctx, sp, it.color, it.width, it.seed, it.taper && !it.closed, it.alpha);
+    }
+  }
+
+  global.INK3D = { V: V, add: add, sub: sub, mul: mul, Camera: Camera, stroke: stroke, fill: fill, point: point, label: label, render: render };
+})(window);
+
+/* ============================================================
+   2. OBLIQUE PHOTOGRAMMETRY AT & 3D RENDERING SIMULATION
+   ============================================================ */
+(function () {
+  'use strict';
+  const K = window.INK3D, V = K.V;
+  const $ = (id) => document.getElementById(id);
+
+  const STEPS = [
+    {
+      short: '五镜头航拍', sub: '下视+4向倾斜',
+      badge: 'STEP 01',
+      title: '五镜头倾斜航拍 · 屋顶与立面全覆盖',
+      noteTitle: '01 多视角影像采集与重叠度设计',
+      tag: '外业采集',
+      summary: '无人机搭载 1 个垂直下视镜头 + 4 个 45° 倾斜镜头沿规划航线飞行，同时记录粗略 GPS/IMU（POS）位姿，既拍屋顶又拍建筑四周立面。',
+      bullets: [
+        '为什么倾斜 45°：传统正射航拍只能看到屋顶，倾斜镜头能完整捕捉建筑墙面、窗户与屋檐纹理。',
+        '高重叠度保障：通常设置 80% 航向重叠与 70% 旁向重叠，确保地面每个点被 4–6 张以上照片同时拍到。',
+        '初始 POS 误差：机载 GPS/IMU 存在米级位置误差与度级姿态误差，必须靠下一步“空三运算”精密纠偏。'
+      ],
+      tip: '拖动右侧“相对航高”和“倾斜角”滑块，可以实时观察视锥覆盖范围与下视/侧视地面采样距离（GSD）的变化！',
+      duration: 7.0
+    },
+    {
+      short: '特征匹配', sub: 'SIFT 同名像点',
+      badge: 'STEP 02',
+      title: '特征点提取与多视同名像点匹配',
+      noteTitle: '02 寻找不同照片里的“同一个角点”',
+      tag: '影像匹配',
+      summary: '空三软件使用 SIFT/SURF 等算法在每张照片中自动提取数万个显著角点（屋脊、塔尖、窗角），再通过极线几何与 RANSAC 剔除误匹配，建立跨视角的同名点对。',
+      bullets: [
+        '尺度与旋转不变性：即便无人机从不同角度、不同距离拍摄同一屋角，特征描述子依然能认出它是同一个点。',
+        '连接点（Tie Points）：同名点就像把散落照片缝合在一起的“铆钉”，重叠度越高，铆钉越牢固。',
+        'RANSAC 净化：自动过滤飘动的云影、行驶车辆或水面反光造成的错误匹配。'
+      ],
+      tip: '注意观察 3D 场景中从多架摄站发射出的彩色匹配射线，它们共同锁定了建筑屋脊与塔尖的同名特征点！',
+      duration: 6.8
+    },
+    {
+      short: '空三平差', sub: '共线方程·光束法',
+      badge: 'STEP 03',
+      title: '空中三角测量 · 光束法区域网平差',
+      noteTitle: '03 空三核心：光线交会与迭代平差',
+      tag: '核心算法',
+      summary: '利用“像点—摄影中心—地面点三点共线”的共线方程，把所有照片的光线束捆在一起做光束法平差（Bundle Adjustment），同步解算精准相机位姿与稀疏三维点云！',
+      bullets: [
+        '初始错位：平差前受 GPS 粗差影响，多条光线在空中“擦肩而过”，重投影残差高达 2.85 像素。',
+        '非线性迭代优化：通过 Levenberg-Marquardt 算法反复微调每张相片的外方位元素与三维点坐标。',
+        '收敛达标：迭代完成后光线精准交会于一点，重投影误差 RMSE 收敛至亚像素级（约 0.32 px）！'
+      ],
+      tip: '紧盯 3D 画面中的橙/蓝光线束和上方 RMSE 徽章：你可以亲眼看到光线从“偏离失焦”一步步收束到精准交会！',
+      duration: 7.8
+    },
+    {
+      short: '网格建模', sub: '密集点云·TIN白模',
+      badge: 'STEP 04',
+      title: '多视密集匹配（MVS）与 TIN 三角网格',
+      noteTitle: '04 从稀疏点到百万级密集点云与白模',
+      tag: '几何重建',
+      summary: '拿到空三算出的精准相机位姿后，算法进入多视立体密集匹配（MVS），逐像素恢复深度图，再经泊松重建或 Delaunay 三角剖分编织出连续的 3D 三角网格（白模）。',
+      bullets: [
+        '密集点云：由空三稀疏点加密数百倍，建筑墙面、屋顶坡度与树木轮廓全部立体浮现。',
+        'TIN 空间三角网：把离散三维点连接成无数小三角形面片，形成封闭、可计算的 3D 表面模型。',
+        'LOD 多细节层次：为后续流畅渲染，系统会按距离自动生成由粗到细的多级网格金字塔。'
+      ],
+      tip: '可以点击画布右下方的“仅三角网”按钮，随时切换到纯粹的几何白模线框视角观察三角面片结构！',
+      duration: 7.0
+    },
+    {
+      short: '实景渲染', sub: '纹理映射·3D Tiles',
+      badge: 'STEP 05',
+      title: '多视角纹理自动映射与实景三维渲染',
+      noteTitle: '05 择优贴图，点亮逼真实景三维模型',
+      tag: '成果渲染',
+      summary: '最后一步，系统根据每个三角面片的法向量，自动挑选拍摄角度最正、最清晰的原始影像（屋顶用下视片、墙面用倾斜片）进行 UV 纹理映射与匀光匀色，输出可交互的实景三维场景。',
+      bullets: [
+        '视角择优：避免拉花变形，建筑立面优先调用 45° 倾斜照片，地面与屋顶优先调用垂直下视照片。',
+        '接缝匀色：通过泊松融合消除不同航带光照差异，让整座城市模型色彩自然统一。',
+        '轻量化发布：导出 OSGB / 3D Tiles 格式，供 GIS 平台、数字孪生和智慧城市实时浏览量测。'
+      ],
+      tip: '恭喜走完全流程！拖动 3D 画布 360° 环视重建完成的实景建筑群，并试试切换“仅三角网”与“实景纹理”对比效果！',
+      duration: 7.5
+    }
+  ];
+
+  // Camera stations along an aerial flight strip
+  const CAM_STATIONS = [
+    V(-2.4, 3.3, -1.1),
+    V(-0.8, 3.35, -0.9),
+    V( 0.8, 3.3, -1.0),
+    V( 2.4, 3.35, -0.8)
+  ];
+
+  // Key architectural tie points in the mini 3D city
+  const TIE_POINTS = [
+    V(-1.4, 1.35,  0.2),  // House 1 roof peak
+    V( 0.0, 2.05,  0.0),  // Central tower spire
+    V( 1.5, 1.15,  0.3),  // House 2 roof corner
+    V(-0.4, 1.55,  0.55), // Tower front facade corner
+    V( 0.55, 1.2, -0.45)  // Tower side corner
+  ];
+
+  const st = {
+    stepIdx: 0,
+    stepTime: 0,
+    playing: true,
+    autoContinue: true,
+    altM: 100,       // Relative flight altitude (m)
+    obliqueDeg: 45,  // Oblique lens angle (deg)
+    overlapPct: 80,  // Forward overlap (%)
+    layerMode: 'auto', // 'auto' | 'mesh' | 'tex'
+    baProgress: 1,   // 0..1 bundle adjustment convergence
+    lastTs: null,
+    orbit: null,
+    time: 0
+  };
+
+  const cam = new K.Camera({ yaw: 0.58, pitch: 0.42, dist: 9.0, ty: 1.15, fov: 0.56 });
+
+  // Helper: Draw a 3D building with optional wireframe TIN triangles & textured shading
+  function addBuilding(items, cx, cz, wx, h, wz, roofH, palette, showTex, showMesh, seed) {
+    const x0 = cx - wx / 2, x1 = cx + wx / 2;
+    const z0 = cz - wz / 2, z1 = cz + wz / 2;
+    const base = [V(x0, 0, z0), V(x1, 0, z0), V(x1, 0, z1), V(x0, 0, z1)];
+    const top  = [V(x0, h, z0), V(x1, h, z0), V(x1, h, z1), V(x0, h, z1)];
+    const apex = V(cx, h + roofH, cz);
+
+    const wallFill = showTex ? palette.front : '#EFE8DA';
+    const sideFill = showTex ? palette.side  : '#E5DCCB';
+    const roofFill = showTex ? palette.roof  : '#F5EFE2';
+    const alpha = showTex ? 0.96 : (showMesh ? 0.72 : 0.22);
+    const edgeCol = showMesh && !showTex ? '#4A7282' : '#3B281B';
+    const edgeW = showMesh && !showTex ? 1.15 : 1.35;
+
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      const col = i % 2 === 0 ? wallFill : sideFill;
+      items.push(K.fill([base[i], base[j], top[j], top[i]], { color: col, alpha, edge: edgeCol, edgeWidth: edgeW, seed: seed + i }));
+      // TIN diagonal triangulation lines visible in mesh mode!
+      if (showMesh) {
+        items.push(K.stroke([base[i], top[j]], { color: '#4A7282', width: 0.9, alpha: showTex ? 0.22 : 0.75, seed: seed + 20 + i, taper: false }));
+      }
+      if (roofH > 0.05) {
+        items.push(K.fill([top[i], top[j], apex], { color: roofFill, alpha, edge: edgeCol, edgeWidth: edgeW, seed: seed + 10 + i }));
+      }
+    }
+    if (roofH <= 0.05) {
+      items.push(K.fill(top, { color: roofFill, alpha, edge: edgeCol, edgeWidth: edgeW, seed: seed + 15 }));
+      if (showMesh) {
+        items.push(K.stroke([top[0], top[2]], { color: '#4A7282', width: 0.9, alpha: showTex ? 0.22 : 0.75, seed: seed + 30, taper: false }));
+      }
+    }
+
+    // Facade window details when real-scene texture is mapped!
+    if (showTex) {
+      const wy = h * 0.45;
+      items.push(K.fill([V(cx - wx * 0.22, wy, z1 + 0.01), V(cx + wx * 0.22, wy, z1 + 0.01), V(cx + wx * 0.22, wy + 0.24, z1 + 0.01), V(cx - wx * 0.22, wy + 0.24, z1 + 0.01)], { color: '#6E95A6', alpha: 0.88, edge: '#3B281B', edgeWidth: 0.9, seed: seed + 40 }));
+    }
+  }
+
+  function build3DScene() {
+    const items = [];
+    const ink = '#3B281B';
+    const altScale = 2.6 + ((st.altM - 50) / 150) * 1.4; // visual altitude 2.6..4.0
+    const obRad = (st.obliqueDeg * Math.PI) / 180;
+
+    // Determine surface rendering mode
+    let showTex = false, showMesh = false, showDense = false;
+    if (st.layerMode === 'tex') { showTex = true; }
+    else if (st.layerMode === 'mesh') { showMesh = true; }
+    else {
+      if (st.stepIdx === 0 || st.stepIdx === 1) { showTex = true; }
+      else if (st.stepIdx === 2) { showTex = false; showMesh = false; } // Ghost buildings to spotlight AT rays!
+      else if (st.stepIdx === 3) { showMesh = true; showDense = true; }
+      else if (st.stepIdx === 4) { showTex = true; showMesh = st.stepTime < 2.0; }
+    }
+
+    // 1. Ground Terrain Grid (backdrop)
+    items.push(K.fill([V(-3.4, 0, -2.2), V(3.4, 0, -2.2), V(3.4, 0, 2.2), V(-3.4, 0, 2.2)], { color: '#F4EBD7', alpha: 0.92, edge: '#C9B597', edgeWidth: 1.4, seed: 1, backdrop: true }));
+    for (let x = -3; x <= 3; x++) {
+      items.push(K.stroke([V(x, 0.005, -2.1), V(x, 0.005, 2.1)], { color: '#DFCBB0', width: 0.75, alpha: 0.55, seed: 10 + x, taper: false, backdrop: true }));
+    }
+    for (let z = -2; z <= 2; z++) {
+      items.push(K.stroke([V(-3.3, 0.005, z), V(3.3, 0.005, z)], { color: '#DFCBB0', width: 0.75, alpha: 0.55, seed: 20 + z, taper: false, backdrop: true }));
+    }
+
+    // 2. Mini 3D City Block (3 Architectural Landmarks)
+    addBuilding(items, -1.45, 0.2, 1.05, 0.85, 0.95, 0.52, { front: '#FFFDF8', side: '#EFE0C4', roof: '#C97D3D' }, showTex, showMesh, 100);
+    addBuilding(items,  0.0,  0.0, 1.15, 1.55, 1.05, 0.50, { front: '#FAF3E6', side: '#E5D3B3', roof: '#C25943' }, showTex, showMesh, 200);
+    addBuilding(items,  1.5,  0.25, 0.95, 1.12, 0.9,  0.04, { front: '#FFFDF8', side: '#EADAC0', roof: '#7E9A74' }, showTex, showMesh, 300);
+
+    // 3. Flight Strip Path & Aerial Camera Stations
+    const stations = CAM_STATIONS.map((p, idx) => {
+      // Simulate initial GPS/IMU pose jitter in Step 2 (AT) before Bundle Adjustment converges!
+      const errAmp = (st.stepIdx === 2) ? (1 - st.baProgress) * 0.34 : 0;
+      const ex = errAmp * Math.sin(idx * 2.3 + 1);
+      const ey = errAmp * Math.cos(idx * 1.7) * 0.6;
+      const ez = errAmp * Math.sin(idx * 3.1) * 0.8;
+      return V(p.x + ex, altScale + ey, p.z + ez);
+    });
+
+    items.push(K.stroke(stations, { color: '#4A7282', width: 1.8, dash: [6, 5], alpha: 0.75, seed: 400, taper: false }));
+
+    // Step 1: Flying Drone with 5-Camera Oblique Frustums!
+    if (st.stepIdx === 0) {
+      const u = (st.time * 0.22) % 1;
+      const uavPos = V(-2.5 + u * 5.0, altScale, -0.95 + Math.sin(u * Math.PI * 2) * 0.25);
+      // Draw mini UAV frame
+      items.push(K.stroke([V(uavPos.x - 0.32, uavPos.y, uavPos.z - 0.22), V(uavPos.x + 0.32, uavPos.y, uavPos.z + 0.22)], { color: ink, width: 2.6, seed: 410, taper: false }));
+      items.push(K.stroke([V(uavPos.x + 0.32, uavPos.y, uavPos.z - 0.22), V(uavPos.x - 0.32, uavPos.y, uavPos.z + 0.22)], { color: ink, width: 2.6, seed: 411, taper: false }));
+      items.push(K.point(uavPos, { r: 5.5, color: '#C25943', edge: '#FFFDF8' }));
+
+      // 1 Nadir Frustum + 2 Side Oblique Frustums (using obliqueDeg)
+      const spread = 0.65;
+      const obShift = Math.tan(obRad) * 1.15;
+      // Nadir pyramid edges
+      const nCorners = [
+        V(uavPos.x - spread, 0.05, uavPos.z - spread),
+        V(uavPos.x + spread, 0.05, uavPos.z - spread),
+        V(uavPos.x + spread, 0.05, uavPos.z + spread),
+        V(uavPos.x - spread, 0.05, uavPos.z + spread)
+      ];
+      items.push(K.fill(nCorners, { color: '#6E8F64', alpha: 0.14, edge: '#5C8253', edgeWidth: 1.1, seed: 420 }));
+      nCorners.forEach((c, ci) => items.push(K.stroke([uavPos, c], { color: '#5C8253', width: 1.1, dash: [4, 4], alpha: 0.65, seed: 421 + ci, taper: false })));
+
+      // Front/Side Oblique Frustum targeting building facade!
+      const oCorners = [
+        V(uavPos.x - spread * 0.8, 0.05, uavPos.z + obShift - 0.45),
+        V(uavPos.x + spread * 0.8, 0.05, uavPos.z + obShift - 0.45),
+        V(uavPos.x + spread * 0.8, 0.05, uavPos.z + obShift + 0.55),
+        V(uavPos.x - spread * 0.8, 0.05, uavPos.z + obShift + 0.55)
+      ];
+      items.push(K.fill(oCorners, { color: '#C97D3D', alpha: 0.16, edge: '#C97D3D', edgeWidth: 1.2, seed: 430 }));
+      oCorners.forEach((c, ci) => items.push(K.stroke([uavPos, c], { color: '#C97D3D', width: 1.2, alpha: 0.72, seed: 431 + ci, taper: false })));
+
+      items.push(K.label(V(uavPos.x, uavPos.y + 0.36, uavPos.z), '✈ 五镜头倾斜无人机', { color: '#3B281B', size: 12, bg: '#FFFDF8' }));
+    }
+
+    // Draw Camera Station Pyramid Icons (Steps 1..4)
+    if (st.stepIdx >= 1) {
+      stations.forEach((s, idx) => {
+        items.push(K.point(s, { r: 5, color: '#4A7282', edge: '#FFFDF8' }));
+        items.push(K.label(V(s.x, s.y + 0.28, s.z), 'Cam ' + (idx + 1), { color: '#4A7282', size: 10.5, bg: '#FFFDF8' }));
+      });
+    }
+
+    // Step 2 (Feature Matching) & Step 3 (Bundle Adjustment Rays)
+    if (st.stepIdx === 1 || st.stepIdx === 2) {
+      const errScale = st.stepIdx === 2 ? (1 - st.baProgress) * 0.36 : 0;
+      TIE_POINTS.forEach((tp, ti) => {
+        // Show tie point
+        items.push(K.point(tp, { r: 4.5, color: '#C25943', edge: '#FFFDF8' }));
+        // Connect 3 cameras to each tie point (Bundle of Rays)
+        const camIndices = ti % 2 === 0 ? [0, 1, 2] : [1, 2, 3];
+        camIndices.forEach((ci, k) => {
+          const miss = errScale > 0.01 ? V(Math.cos(ti + k * 2) * errScale, Math.sin(ti + k) * errScale * 0.7, Math.sin(k * 3) * errScale) : V(0, 0, 0);
+          const target = K.add(tp, miss);
+          const rayCol = k === 0 ? '#C97D3D' : (k === 1 ? '#4A7282' : '#6E8F64');
+          items.push(K.stroke([stations[ci], target], { color: rayCol, width: st.stepIdx === 2 ? 1.5 : 1.15, dash: st.stepIdx === 1 ? [5, 5] : null, alpha: 0.78, seed: 500 + ti * 10 + k, taper: false }));
+          if (errScale > 0.04) {
+            items.push(K.point(target, { r: 2.8, color: '#C97D3D', edge: null, alpha: 0.8 }));
+          }
+        });
+      });
+
+      if (st.stepIdx === 2) {
+        const baText = st.baProgress < 0.85 ? '⚡ 光束法平差迭代收敛中...' : '✓ 光线束精准交会 · 空三完成';
+        items.push(K.label(V(0, 2.55, 0.2), baText, { color: st.baProgress < 0.85 ? '#C25943' : '#45643B', size: 12.5, bg: '#FFFDF8' }));
+      }
+    }
+
+    // Step 4: Dense Point Cloud Dots over buildings
+    if (showDense) {
+      const pts = [
+        V(-1.9,0.4,0.6), V(-1.4,0.6,0.68), V(-1.0,0.45,0.6), V(-1.45,1.25,0.2),
+        V(-0.5,0.5,0.55), V(0.0,0.8,0.55), V(0.45,1.2,0.55), V(0.0,1.95,0.0),
+        V(0.55,0.7,-0.4), V(-0.5,1.3,-0.4), V(1.1,0.5,0.7), V(1.5,0.9,0.7), V(1.9,0.6,0.3)
+      ];
+      pts.forEach((p) => items.push(K.point(p, { r: 2.8, color: '#4A7282', edge: '#FFFDF8', alpha: 0.9 })));
+    }
+
+    // Step 5: Real-Scene Render Stamp Label
+    if (st.stepIdx === 4 && st.layerMode !== 'mesh') {
+      items.push(K.label(V(0, 2.45, 0.1), '★ 实景三维纹理渲染完成 (OSGB / 3D Tiles)', { color: '#45643B', size: 12.5, bg: '#FFFDF8' }));
+    }
+
+    return items;
+  }
+
+  // -------------------- UI & LIVE MATH UPDATES --------------------
+  const stepBtns = [];
+
+  function buildUI() {
+    const bar = $('stepbar');
+    STEPS.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'step-tab px-2.5 py-2 text-left flex items-center gap-2';
+      b.innerHTML =
+        `<span class="step-badge w-6 h-6 rounded-full border border-[#8A6D53] text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>` +
+        `<div class="min-w-0"><div class="font-hand text-sm sm:text-base leading-none truncate">${s.short}</div>` +
+        `<div class="text-[10.5px] text-[#7D6048] truncate mt-1">${s.sub}</div></div>`;
+      b.addEventListener('click', () => goToStep(i));
+      bar.appendChild(b);
+      stepBtns.push(b);
+    });
+  }
+
+  function syncStepUI() {
+    const s = STEPS[st.stepIdx];
+    $('stageBadge').textContent = s.badge;
+    $('stageTitle').textContent = s.title;
+    $('noteTitle').textContent = s.noteTitle;
+    $('noteTag').textContent = s.tag;
+    $('noteSummary').textContent = s.summary;
+    $('noteTip').textContent = s.tip;
+    $('noteBullets').innerHTML = s.bullets
+      .map((b) => `<li class="flex items-start gap-1.5"><span class="text-[#C25943] font-bold">•</span><span>${b}</span></li>`)
+      .join('');
+
+    stepBtns.forEach((b, i) => {
+      b.classList.toggle('active', i === st.stepIdx);
+      b.classList.toggle('done', i < st.stepIdx);
+    });
+
+    document.querySelectorAll('.pipe-row').forEach((row) => {
+      const active = Number(row.dataset.pstep) === st.stepIdx;
+      row.style.backgroundColor = active ? '#FFF2D9' : '#FFFDF8';
+      row.style.borderColor = active ? '#C25943' : '#E3D4BC';
+    });
+  }
+
+  function refreshMathAndMetrics() {
+    // Camera constants: f = 35mm, pixel size d_px = 4.5 um = 0.0045 mm
+    const fMm = 35.0;
+    const dPxMm = 0.0045;
+    const cosA = Math.cos((st.obliqueDeg * Math.PI) / 180);
+    const gsdNadirCm = (st.altM * 100 * dPxMm) / fMm;
+    const gsdObliqueCm = gsdNadirCm / cosA;
+    const avgRays = 1 / (1 - st.overlapPct / 100); // e.g. 80% overlap -> 5 rays
+
+    // Bundle Adjustment RMSE convergence (2.85 px -> 0.32 px in Step 3)
+    const baseRmse = 0.32 * (80 / st.overlapPct);
+    const curRmse = st.stepIdx === 2
+      ? baseRmse + (2.85 - baseRmse) * Math.pow(1 - st.baProgress, 1.8)
+      : (st.stepIdx < 2 ? 2.85 : baseRmse);
+    const iterNum = st.stepIdx === 2 ? Math.max(1, Math.round(st.baProgress * 10)) : (st.stepIdx < 2 ? 0 : 10);
+
+    $('valAlt').textContent = `${st.altM} m`;
+    $('valAngle').textContent = `${st.obliqueDeg}°`;
+    $('valOverlap').textContent = `${st.overlapPct}%`;
+
+    $('metricGsdNadir').textContent = `${gsdNadirCm.toFixed(2)} cm`;
+    $('metricGsdOblique').textContent = `${gsdObliqueCm.toFixed(2)} cm`;
+    $('metricRays').textContent = `${avgRays.toFixed(1)} 条`;
+    $('metricRmse').textContent = `${curRmse.toFixed(2)} px`;
+
+    $('rmseBadge').textContent = `Iter ${iterNum}/10 · RMSE: ${curRmse.toFixed(2)} px`;
+    $('hud3d').textContent = `航高 ${st.altM}m · 倾角 ${st.obliqueDeg}° · GSD ${gsdNadirCm.toFixed(2)}cm`;
+
+    // Live Math Substitutions
+    const dX = (12.4 * Math.cos(st.time * 0.4)).toFixed(1);
+    const dZ = (-st.altM).toFixed(1);
+    const projX = (-fMm * (Number(dX) / Number(dZ))).toFixed(2);
+
+    $('mathCollinear').innerHTML =
+      `示例同名点 P 相对摄站 ΔX=${dX}m, ΔZ=${dZ}m, f=${fMm}mm → 理论像平面坐标 x = <b>${projX} mm</b>`;
+
+    $('mathBA').innerHTML =
+      `当前第 <b>${iterNum}</b> 次平差迭代 ｜ 平均交会光线 <b>${avgRays.toFixed(1)} 条/点</b> ｜ 重投影误差 RMSE = <b style="color:${curRmse < 0.8 ? '#45643B' : '#C25943'};">${curRmse.toFixed(2)} px</b>`;
+
+    $('mathGSD').innerHTML =
+      `下视：(${st.altM}m × 4.5μm) / 35mm = <b>${gsdNadirCm.toFixed(2)} cm/px</b> ｜ 倾斜(${st.obliqueDeg}°, cosα=${cosA.toFixed(3)})：<b>${gsdObliqueCm.toFixed(2)} cm/px</b>`;
+  }
+
+  function goToStep(idx) {
+    st.stepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+    st.stepTime = 0;
+    st.baProgress = st.stepIdx === 2 ? 0 : 1;
+    syncStepUI();
+    refreshMathAndMetrics();
+  }
+
+  function updatePlayBtn() {
+    $('btnPlay').textContent = st.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+  }
+
+  // -------------------- RENDER LOOP --------------------
+  function setupCanvas(cv) {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(240, Math.round(r.width)), h = Math.max(160, Math.round(r.height));
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    return { w, h, dpr };
+  }
+
+  function frame(ts) {
+    if (st.lastTs === null) st.lastTs = ts;
+    const dt = Math.min(0.05, (ts - st.lastTs) / 1000);
+    st.lastTs = ts;
+    st.time += dt;
+
+    if (st.playing) {
+      const curDur = STEPS[st.stepIdx].duration;
+      st.stepTime += dt;
+      if (st.stepIdx === 2) {
+        st.baProgress = Math.min(1, st.stepTime / (curDur * 0.78));
+      }
+      if (st.stepTime >= curDur) {
+        st.stepTime = 0;
+        if (st.autoContinue) {
+          if (st.stepIdx < STEPS.length - 1) goToStep(st.stepIdx + 1);
+          else { st.stepTime = curDur; st.playing = false; updatePlayBtn(); }
+        }
+      }
+    }
+
+    const curDur = STEPS[st.stepIdx].duration;
+    const pct = ((st.stepIdx + Math.min(1, st.stepTime / curDur)) / STEPS.length) * 100;
+    $('scrubberFill').style.width = pct.toFixed(2) + '%';
+    $('scrubberTrack').setAttribute('aria-valuenow', String(Math.round(pct)));
+
+    refreshMathAndMetrics();
+
+    const cv = $('cv3d'), sz = setupCanvas(cv), ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0);
+    K.render(ctx, sz.w, sz.h, cam, build3DScene());
+
+    requestAnimationFrame(frame);
+  }
+
+  // -------------------- EVENTS --------------------
+  function bindEvents() {
+    const cv = $('cv3d');
+    cv.addEventListener('pointerdown', (e) => {
+      st.orbit = { x: e.clientX, y: e.clientY };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      cv.style.cursor = 'grabbing';
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!st.orbit) return;
+      cam.yaw -= (e.clientX - st.orbit.x) * 0.008;
+      cam.pitch = Math.max(0.1, Math.min(1.25, cam.pitch + (e.clientY - st.orbit.y) * 0.006));
+      st.orbit.x = e.clientX; st.orbit.y = e.clientY;
+    });
+    function endOrbit() { st.orbit = null; cv.style.cursor = 'grab'; }
+    cv.addEventListener('pointerup', endOrbit);
+    cv.addEventListener('pointercancel', endOrbit);
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.dist = Math.max(5.5, Math.min(14.5, cam.dist * (e.deltaY > 0 ? 1.07 : 0.93)));
+    }, { passive: false });
+
+    $('btnPrev').addEventListener('click', () => goToStep(st.stepIdx - 1));
+    $('btnNext').addEventListener('click', () => goToStep(st.stepIdx + 1));
+    $('btnReset').addEventListener('click', () => { st.playing = true; updatePlayBtn(); goToStep(0); });
+    $('btnPlay').addEventListener('click', () => {
+      if (!st.playing && st.stepIdx === STEPS.length - 1 && st.stepTime >= STEPS[st.stepIdx].duration) {
+        st.playing = true; goToStep(0);
+      } else {
+        st.playing = !st.playing;
+      }
+      updatePlayBtn();
+    });
+
+    $('btnAuto').addEventListener('click', () => {
+      st.autoContinue = !st.autoContinue;
+      $('btnAuto').textContent = '自动连播: ' + (st.autoContinue ? '开' : '关');
+      $('btnAuto').classList.toggle('ink-btn-active', st.autoContinue);
+      $('btnAuto').classList.toggle('ink-btn-secondary', !st.autoContinue);
+    });
+
+    document.querySelectorAll('[data-layer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        st.layerMode = btn.dataset.layer;
+        document.querySelectorAll('[data-layer]').forEach((b) => {
+          b.classList.toggle('ink-btn-active', b.dataset.layer === st.layerMode);
+          b.classList.toggle('ink-btn-secondary', b.dataset.layer !== st.layerMode);
+        });
+      });
+    });
+
+    $('inputAlt').addEventListener('input', (e) => { st.altM = Number(e.target.value); refreshMathAndMetrics(); });
+    $('inputAngle').addEventListener('input', (e) => { st.obliqueDeg = Number(e.target.value); refreshMathAndMetrics(); });
+    $('inputOverlap').addEventListener('input', (e) => { st.overlapPct = Number(e.target.value); refreshMathAndMetrics(); });
+
+    // Scrubber
+    let scrubbing = false;
+    const track = $('scrubberTrack');
+    function scrubAt(clientX) {
+      const r = track.getBoundingClientRect();
+      if (r.width <= 0) return;
+      const pct = Math.max(0, Math.min(0.999, (clientX - r.left) / r.width));
+      const idx = Math.floor(pct * STEPS.length);
+      const frac = pct * STEPS.length - idx;
+      if (idx !== st.stepIdx) goToStep(idx);
+      st.stepTime = frac * STEPS[st.stepIdx].duration;
+      if (st.stepIdx === 2) st.baProgress = Math.min(1, frac / 0.78);
+    }
+    track.addEventListener('pointerdown', (e) => {
+      scrubbing = true;
+      try { track.setPointerCapture(e.pointerId); } catch (err) {}
+      scrubAt(e.clientX);
+    });
+    track.addEventListener('pointermove', (e) => { if (scrubbing) scrubAt(e.clientX); });
+    track.addEventListener('pointerup', () => { scrubbing = false; });
+  }
+
+  buildUI();
+  bindEvents();
+  goToStep(0);
+  updatePlayBtn();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

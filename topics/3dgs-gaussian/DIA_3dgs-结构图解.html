@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D高斯泼溅 (3D Gaussian Splatting) · 实景三维渲染原理图解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+QingKe+HuangYou&family=LXGW+WenKai&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+:root{
+  --blue:#3B82F6;--blue-deep:#2563EB;--blue-dark:#1D4ED8;--blue-navy:#1E3A5F;
+  --blue-text:#1E40AF;--blue-50:#EFF6FF;--blue-100:#DBEAFE;--blue-200:#BFDBFE;
+  --green:#10B981;--green-50:#D1FAE5;--green-100:#A7F3D0;
+  --orange:#F59E0B;--orange-50:#FEF3C7;--orange-100:#FDE68A;
+  --red:#EF4444;--red-50:#FEE2E2;--red-100:#FECACA;
+  --purple:#8B5CF6;--purple-50:#EDE9FE;--purple-100:#DDD6FE;
+  --ink:#1E293B;--muted:#64748B;--bg:#F4F8FF;--surface:#FFFFFF;
+  --line:#E2E8F0;--line-2:#CBD5E1;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-pill:999px;
+  --sh-xs:0 1px 2px rgba(15,23,42,.05);
+  --sh-sm:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --sh-blue:0 4px 14px rgba(37,99,235,.25);
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;min-height:100dvh;}
+button{font-family:inherit;}
+.katex{font-size:1.04em;}
+
+/* ===== Header ===== */
+.app-header{position:relative;overflow:hidden;background:linear-gradient(135deg,#1E3A5F 0%,#2563EB 55%,#0EA5E9 100%);color:#fff;}
+.header-inner{position:relative;max-width:1200px;margin:0 auto;padding:30px 24px 26px;}
+.app-header h1{font-family:"Noto Serif SC",serif;font-size:2rem;font-weight:900;letter-spacing:1px;}
+.app-header .en{font-family:"Noto Sans SC",sans-serif;font-size:.95rem;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.app-header .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:var(--r-pill);font-size:.8rem;font-weight:700;backdrop-filter:blur(4px);}
+.header-inner .deco{position:absolute;right:-40px;top:-30px;width:220px;height:220px;opacity:.18;pointer-events:none;}
+
+/* ===== Nav ===== */
+.nav-bar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--sh-xs);position:sticky;top:0;z-index:50;}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 18px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;}
+.nav-inner::-webkit-scrollbar{display:none;}
+.nav-btn{border:none;background:transparent;color:var(--muted);cursor:pointer;font-weight:700;font-size:.85rem;padding:14px 13px;white-space:nowrap;border-bottom:3px solid transparent;transition:color .16s,border-color .16s;}
+.nav-btn:hover{color:var(--blue-text);}
+.nav-btn.active{color:var(--blue-deep);border-bottom-color:var(--blue-deep);}
+
+/* ===== Layout ===== */
+.app{display:flex;gap:20px;max-width:1200px;margin:20px auto;padding:0 24px;align-items:flex-start;}
+.side-nav{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;position:sticky;top:58px;max-height:calc(100dvh - 76px);overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:var(--r-md);padding:10px 12px;font-size:.83rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:var(--sh-xs);transition:all .16s;}
+.nav-item:active{transform:scale(.97);}
+.nav-item.active{background:var(--blue-deep);border-color:var(--blue-dark);color:#fff;box-shadow:var(--sh-blue);}
+.nav-num{display:inline-flex;width:22px;height:22px;border-radius:50%;flex-shrink:0;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;background:var(--blue-100);color:var(--blue-text);}
+.nav-item.active .nav-num{background:rgba(255,255,255,.24);color:#fff;}
+.content{flex:1;min-width:0;}
+.module{display:none;}
+.module.active{display:block;animation:modIn .26s var(--ease);}
+@keyframes modIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module h2{font-family:"Noto Serif SC",serif;font-size:1.4rem;font-weight:900;margin:0 0 6px;display:flex;align-items:center;gap:10px;color:var(--blue-navy);}
+.sec-num{display:inline-flex;width:32px;height:32px;border-radius:10px;flex-shrink:0;align-items:center;justify-content:center;font-size:1rem;font-weight:800;background:var(--blue-deep);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px;}
+.hook{font-weight:700;font-size:.92rem;color:var(--blue-text);margin:0 0 16px;padding:10px 16px;background:var(--blue-50);border-radius:var(--r-md);border-left:4px solid var(--blue);}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--sh-sm);margin-bottom:16px;}
+.card-title{font-weight:800;margin-bottom:12px;font-size:.98rem;color:var(--blue-navy);display:flex;align-items:center;gap:8px;}
+.golden{background:linear-gradient(135deg,#1E3A5F,#2563EB);color:#fff;border-radius:var(--r-lg);padding:18px 22px;margin-bottom:16px;box-shadow:var(--sh-blue);}
+.golden .gt{font-family:"LXGW WenKai",serif;font-size:1.15rem;line-height:1.7;}
+
+/* formula box */
+.formula{background:#FEF9C3;border:1px solid #FDE68A;border-radius:var(--r-md);padding:14px 18px;margin:12px 0;text-align:center;overflow-x:auto;}
+.formula .cap{display:block;font-size:.8rem;color:#92660A;font-weight:700;margin-top:8px;}
+
+/* grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:880px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+/* hero img */
+.hero-img{width:100%;border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--sh-sm);display:block;margin:6px 0 4px;}
+.hero-cap{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px;}
+
+/* steps */
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);margin-bottom:12px;box-shadow:var(--sh-xs);}
+.step-no{flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--blue-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.step-h{font-weight:800;font-size:.95rem;color:var(--blue-navy);}
+.step-p{font-size:.87rem;color:#475569;margin-top:3px;}
+.step-p code{background:var(--blue-50);color:var(--blue-text);padding:1px 6px;border-radius:5px;font-size:.82rem;}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px;overflow:hidden;border-radius:var(--r-md);}
+.tbl th,.tbl td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+.tbl thead th{background:var(--blue-navy);color:#fff;font-weight:700;font-size:.82rem;}
+.tbl tbody th{background:var(--blue-50);font-weight:700;color:var(--blue-text);white-space:nowrap;}
+.tbl tbody tr:nth-child(even) td{background:#F8FAFC;}
+.tag-y{color:#047857;font-weight:700;background:var(--green-50);padding:2px 8px;border-radius:var(--r-pill);font-size:.78rem;}
+.tag-r{color:#B91C1C;font-weight:700;background:var(--red-50);padding:2px 8px;border-radius:var(--r-pill);font-size:.78rem;}
+.tag-o{color:#B45309;font-weight:700;background:var(--orange-50);padding:2px 8px;border-radius:var(--r-pill);font-size:.78rem;}
+
+/* pros cons */
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:880px){.pc{grid-template-columns:1fr;}}
+.pc-pro{background:var(--green-50);border:1px solid var(--green-100);border-radius:var(--r-lg);padding:16px 18px;}
+.pc-con{background:var(--orange-50);border:1px solid var(--orange-100);border-radius:var(--r-lg);padding:16px 18px;}
+.pc h3{font-weight:800;margin-bottom:10px;font-size:.95rem;}
+.pc ul{list-style:none;}
+.pc li{font-size:.86rem;padding:5px 0 5px 22px;position:relative;}
+.pc-pro li::before{content:"✅";position:absolute;left:0;}
+.pc-con li::before{content:"⚠️";position:absolute;left:0;}
+
+/* canvas demo */
+.demo-wrap{background:#0B1220;border-radius:var(--r-lg);padding:16px;margin-top:6px;}
+.demo-canvas{width:100%;display:block;border-radius:var(--r-md);background:#0B1220;cursor:grab;}
+.demo-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
+.btn{border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:var(--r-md);padding:7px 16px;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .16s;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff;box-shadow:var(--sh-blue);}
+.btn-primary:hover{background:var(--blue-dark);}
+
+/* app cards */
+.app-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:880px){.app-grid{grid-template-columns:1fr;}}
+.app-card{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;background:var(--surface);box-shadow:var(--sh-xs);}
+.app-card .ac-t{font-weight:800;color:var(--blue-navy);font-size:.92rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+
+svg text{font-family:"Noto Sans SC",sans-serif;}
+.fade{opacity:0;transform:translateY(14px);transition:all .6s var(--ease);}
+.fade.in{opacity:1;transform:none;}
+footer{max-width:1200px;margin:10px auto 40px;padding:18px 24px;color:var(--muted);font-size:.8rem;text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <svg class="deco" viewBox="0 0 100 100"><g fill="#fff"><circle cx="20" cy="25" r="6"/><circle cx="55" cy="18" r="4"/><circle cx="78" cy="40" r="7"/><circle cx="35" cy="60" r="5"/><circle cx="70" cy="70" r="4"/><circle cx="48" cy="45" r="3"/></g></svg>
+    <h1>3D 高斯泼溅</h1>
+    <div class="en">3D Gaussian Splatting · 实景三维渲染原理图解</div>
+    <div class="tag">🏆 2023 SIGGRAPH 最佳论文 · 实时照片级三维重建</div>
+  </div>
+</header>
+
+<nav class="nav-bar"><div class="nav-inner" id="topnav"></div></nav>
+
+<div class="app">
+  <aside class="side-nav" id="sidenav"></aside>
+  <main class="content">
+
+    <!-- 0 封面 -->
+    <section class="module active" data-id="cover">
+      <h2><span class="sec-num">★</span>一图读懂 3DGS</h2>
+      <div class="sub">把世界拆成无数半透明的发光"小棉花糖"，从任意角度看都拼成清晰照片。</div>
+      <img class="hero-img" src="A_stunning_scientific_visualiz_2026-07-25T22-01-53.png" alt="3D Gaussian Splatting 概念可视化">
+      <div class="hero-cap">概念可视化：一个由数百万彩色高斯点"泼溅"重建而成的三维场景</div>
+
+      <div class="card">
+        <div class="card-title">🔁 核心闭环：训练即"渲染—比较—修正"</div>
+        <svg viewBox="0 0 1000 250" width="100%" style="max-height:260px">
+          <defs>
+            <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2563EB"/></marker>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E3A5F"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+          </defs>
+          <!-- boxes -->
+          <g font-size="15" font-weight="700" text-anchor="middle">
+            <rect x="20" y="95" width="180" height="60" rx="12" fill="url(#g1)" stroke="#1D4ED8"/>
+            <text x="110" y="120" fill="#fff">3D 高斯场景</text><text x="110" y="140" fill="#DBEAFE" font-size="12">数百万个椭球参数</text>
+
+            <rect x="270" y="95" width="180" height="60" rx="12" fill="#0EA5E9" stroke="#0284C7"/>
+            <text x="360" y="120" fill="#fff">可微分泼溅渲染</text><text x="360" y="140" fill="#E0F2FE" font-size="12">投影→排序→α混合</text>
+
+            <rect x="520" y="95" width="180" height="60" rx="12" fill="#10B981" stroke="#059669"/>
+            <text x="610" y="120" fill="#fff">与真实照片比对</text><text x="610" y="140" fill="#D1FAE5" font-size="12">L1 + SSIM 损失</text>
+
+            <rect x="770" y="95" width="200" height="60" rx="12" fill="#F59E0B" stroke="#D97706"/>
+            <text x="870" y="120" fill="#fff">反向传播优化</text><text x="870" y="140" fill="#FEF3C7" font-size="12">更新 μ·Σ·α·颜色</text>
+          </g>
+          <!-- forward arrows -->
+          <line x1="200" y1="125" x2="265" y2="125" stroke="#2563EB" stroke-width="3" marker-end="url(#ar)"/>
+          <line x1="450" y1="125" x2="515" y2="125" stroke="#2563EB" stroke-width="3" marker-end="url(#ar)"/>
+          <line x1="700" y1="125" x2="765" y2="125" stroke="#2563EB" stroke-width="3" marker-end="url(#ar)"/>
+          <!-- backward arrow -->
+          <path d="M870,60 C870,30 110,30 110,60" fill="none" stroke="#EF4444" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+          <text x="500" y="22" fill="#EF4444" font-size="13" font-weight="700" text-anchor="middle">↩ 梯度回传 · 自适应密度控制（克隆/分裂/剪枝）</text>
+        </svg>
+        <div class="golden" style="margin-top:14px"><span class="gt">💡 一句话理解：3DGS 把"重建三维"变成了"调一堆会发光的半透明椭球的参数"，让普通照片几分钟内炼成可实时漫游的逼真场景。</span></div>
+      </div>
+    </section>
+
+    <!-- 1 定义 -->
+    <section class="module" data-id="def">
+      <h2><span class="sec-num">1</span>什么是 3D 高斯泼溅</h2>
+      <div class="sub">一种用"显式高斯图元"表示并实时渲染三维场景的新范式</div>
+      <div class="hook">不再用三角网格，也不再用神经网络隐式场，而是用一堆<strong>可学习的半透明高斯椭球</strong>直接"泼"到屏幕上成像。</div>
+
+      <div class="card">
+        <div class="card-title">📌 定义</div>
+        <p style="font-size:.9rem;color:#334155">3D Gaussian Splatting（3DGS，2023，Inria / 马普所）是一种<strong>显式辐射场</strong>表示方法：用大量带位置、形状、不透明度和颜色的各向异性 3D 高斯分布，显式地表示场景几何与外观，并通过<strong>可微分光栅化（泼溅）</strong>实现实时、照片级新视角合成。</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card"><div class="card-title">🧊 Mesh？</div><p style="font-size:.85rem;color:#475569">传统网格靠三角面近似表面，需建模、拓扑难、细节靠贴图，难自动从照片生成。</p></div>
+        <div class="card"><div class="card-title">🧠 NeRF？</div><p style="font-size:.85rem;color:#475569">用 MLP 隐式存场景，画质高但渲染要逐射线查网络，<strong>极慢（秒/帧）</strong>、训练久。</p></div>
+        <div class="card"><div class="card-title">✨ 3DGS</div><p style="font-size:.85rem;color:#475569">用高斯椭球做<strong>显式</strong>图元，GPU 直接光栅化，<strong>实时（100+ FPS）</strong>、训练仅几分钟。</p></div>
+      </div>
+
+      <div class="golden"><span class="gt">🎯 核心比喻：把世界拆成无数个半透明的发光"棉花糖/水滴"，每一团记录自己在哪里、朝哪歪、多大、什么颜色、透不透——从任意角度看，它们叠在一起就是一张清晰的照片。</span></div>
+    </section>
+
+    <!-- 2 数学 -->
+    <section class="module" data-id="math">
+      <h2><span class="sec-num">2</span>数学基础：一个高斯 = 一团"发光棉花糖"</h2>
+      <div class="sub">每个 3D 高斯由位置、协方差、不透明度、颜色四组参数定义</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">① 3D 高斯函数</div>
+          <div class="formula">
+            $$G(\mathbf{x})=e^{-\frac{1}{2}(\mathbf{x}-\boldsymbol{\mu})^\top \Sigma^{-1}(\mathbf{x}-\boldsymbol{\mu})}$$
+            <span class="cap">$\boldsymbol{\mu}$ = 中心位置（3维）｜ $\Sigma$ = 3×3 协方差矩阵</span>
+          </div>
+          <p style="font-size:.85rem;color:#475569">值从中心 1 向四周指数衰减，自然形成一团柔和的"云雾"。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">② 协方差分解（保证半正定 & 可微）</div>
+          <div class="formula">
+            $$\Sigma=\mathbf{R}\mathbf{S}\mathbf{S}^{\top}\mathbf{R}^{\top}$$
+            <span class="cap">$\mathbf{R}$ = 旋转（四元数）→ 朝向｜ $\mathbf{S}$ = 对角缩放 → 3 个轴长</span>
+          </div>
+          <p style="font-size:.85rem;color:#475569">不直接优化 $\Sigma$，而是优化 $\mathbf{R},\mathbf{S}$，得到任意<strong>各向异性椭球</strong>（可扁可长）。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">③ 不透明度 α</div>
+          <div class="formula">$$\alpha = \sigma\big(\text{opacity}\big)\in(0,1)$$<span class="cap">用 sigmoid 约束在 0~1，表示这团高斯"有多实"</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">④ 视角相关颜色（球谐 SH）</div>
+          <div class="formula">$$\mathbf{c}(\mathbf{d})=\sum_{l,m} c_{l}^{m}\,Y_{l}^{m}(\mathbf{d})$$<span class="cap">用 ≤3 阶球谐（每通道 16 系数）表达高光/反光等视角变化</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📐 渲染时的 2D 投影（屏幕上的"泼溅"形状）</div>
+        <div class="formula">
+          $$\Sigma'=\mathbf{J}\,\mathbf{W}\,\Sigma\,\mathbf{W}^{\top}\mathbf{J}^{\top}$$
+          <span class="cap">$\mathbf{W}$ = 视图变换｜ $\mathbf{J}$ = 投影雅可比｜ 得到 2D 屏幕协方差 → 椭圆"斑"</span>
+        </div>
+        <p style="font-size:.85rem;color:#475569">这就是"泼溅（Splatting）"——把 3D 椭球沿视线压扁成 2D 高斯斑，再画到像素上。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧭 协方差 = 椭球的"身材"</div>
+        <svg viewBox="0 0 1000 200" width="100%">
+          <g font-size="13" font-weight="700" text-anchor="middle">
+            <!-- isotropic -->
+            <ellipse cx="150" cy="110" rx="55" ry="55" fill="#2563EB" opacity=".22" stroke="#2563EB"/>
+            <line x1="95" y1="110" x2="205" y2="110" stroke="#2563EB" stroke-width="2" stroke-dasharray="4 3"/>
+            <line x1="150" y1="55" x2="150" y2="165" stroke="#2563EB" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="150" y="190" fill="#1E40AF">各向同性（球体）</text><text x="150" y="22" fill="#64748B" font-size="11">3 轴等长 S 对角</text>
+            <!-- anisotropic long -->
+            <ellipse cx="420" cy="110" rx="90" ry="32" fill="#10B981" opacity=".22" stroke="#10B981"/>
+            <line x1="330" y1="110" x2="510" y2="110" stroke="#10B981" stroke-width="2" stroke-dasharray="4 3"/>
+            <line x1="420" y1="78" x2="420" y2="142" stroke="#10B981" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="420" y="190" fill="#047857">各向异性（长椭球）</text><text x="420" y="22" fill="#64748B" font-size="11">R 旋转 + 非均匀 S</text>
+            <!-- rotated -->
+            <ellipse cx="700" cy="110" rx="80" ry="35" fill="#F59E0B" opacity=".22" stroke="#F59E0B" transform="rotate(-30 700 110)"/>
+            <text x="700" y="190" fill="#B45309">旋转后的椭球</text><text x="700" y="22" fill="#64748B" font-size="11">R 决定朝向</text>
+            <!-- small detail -->
+            <ellipse cx="900" cy="110" rx="20" ry="20" fill="#8B5CF6" opacity=".25" stroke="#8B5CF6"/>
+            <text x="900" y="190" fill="#6D28D9">小高斯=细节</text><text x="900" y="22" fill="#64748B" font-size="11">S 小→高频</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3 流水线 -->
+    <section class="module" data-id="pipe">
+      <h2><span class="sec-num">3</span>渲染流水线：从照片到可漫游场景</h2>
+      <div class="sub">六步闭环，关键在"可微分泼溅 + 反向优化"</div>
+
+      <div class="step"><div class="step-no">①</div><div><div class="step-h">多视角图像采集</div><div class="step-p">围绕物体/场景拍几十~几百张照片（手机、单反、无人机均可），需有一定视角覆盖与重叠。</div></div></div>
+      <div class="step"><div class="step-no">②</div><div><div class="step-h">运动恢复结构 SfM（如 COLMAP）</div><div class="step-p">自动算出每张照片的<strong>相机位姿（内外参）</strong>与场景的<strong>稀疏点云</strong>——这是高斯的"种子位置"。</div></div></div>
+      <div class="step"><div class="step-no">③</div><div><div class="step-h">初始化 3D 高斯</div><div class="step-p">每个 SfM 点生成一个<strong>各向异性高斯</strong>：用邻近点距离估尺度，赋初值不透明度 α 与球谐颜色，得到初始椭球云。</div></div></div>
+      <div class="step"><div class="step-no">④</div><div><div class="step-h">可微分光栅化（Splatting）</div><div class="step-p">把 3D 高斯投影成 2D 屏幕椭圆，<code>tile</code> 分块、按深度排序，准备"泼"到画面上。</div></div></div>
+      <div class="step"><div class="step-no">⑤</div><div><div class="step-h">α 混合前向渲染</div><div class="step-p">从前到后叠加：<code>C = Σ cᵢ αᵢ ∏(1−αⱼ)</code>，输出一张合成图；与真实照片算损失，<strong>反向传播</strong>更新所有参数。</div></div></div>
+      <div class="step"><div class="step-no">⑥</div><div><div class="step-h">自适应密度控制 + 实时渲染</div><div class="step-p">梯度大的区域<strong>克隆/分裂</strong>高斯、过透的<strong>剪枝</strong>；几分钟内收敛，渲染器可达 <strong>100+ FPS</strong> 自由漫游。</div></div></div>
+
+      <div class="card">
+        <div class="card-title">🎨 交互演示：看"高斯泼溅"如何成像</div>
+        <p style="font-size:.85rem;color:#475569;margin-bottom:8px">下方画布里每一团彩色光斑就是一个 3D 高斯，沿视线投影到屏幕并 α 混合——拖动可旋转视角，直观感受 3DGS 的"泼溅"成像。</p>
+        <div class="demo-wrap">
+          <canvas id="splatCanvas" class="demo-canvas" width="760" height="440"></canvas>
+          <div class="demo-bar">
+            <button class="btn btn-primary" id="btnRotate">⏸ 暂停旋转</button>
+            <button class="btn" id="btnReset">↺ 重置视角</button>
+            <span style="color:#94A3B8;font-size:.8rem">提示：在高斯点上按住拖动可手动旋转</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 关键技术 -->
+    <section class="module" data-id="tech">
+      <h2><span class="sec-num">4</span>三大关键技术拆解</h2>
+      <div class="sub">泼溅渲染 · 自适应密度控制 · 球谐颜色</div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">🌟 Splatting 泼溅</div>
+          <p style="font-size:.85rem;color:#475569">将 3D 高斯沿视线投影为 2D 屏幕高斯斑，用 <strong>tile-based 光栅化</strong>高效绘制——避开 NeRF 的逐射线网络查询，是实时性的根本来源。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🌱 自适应密度控制 ADC</div>
+          <p style="font-size:.85rem;color:#475569">每 100~3000 迭代：位置梯度大的高斯<strong>克隆</strong>（小区域）或<strong>分裂</strong>（过大），α 过低则<strong>剪枝</strong>——细节自动"长"出来。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">🌈 球谐颜色 SH</div>
+          <p style="font-size:.85rem;color:#475569">用球谐系数表达<strong>视角相关</strong>颜色（高光、反光随角度看而变），兼顾真实感与可微优化。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔢 α 混合（从前到后叠加）</div>
+        <div class="formula">
+          $$C=\sum_{i=1}^{N}\mathbf{c}_i\,\alpha_i\prod_{j=1}^{i-1}(1-\alpha_j)$$
+          <span class="cap">已按深度排序；越靠前的高斯贡献越大，后面被逐步"遮住"——与高斯雾的画法一致</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ 为什么这么快？</div>
+        <svg viewBox="0 0 1000 150" width="100%">
+          <g font-size="14" font-weight="700" text-anchor="middle">
+            <rect x="30" y="50" width="200" height="55" rx="10" fill="#EF4444" opacity=".9"/><text x="130" y="83" fill="#fff">NeRF：逐射线查 MLP</text>
+            <text x="130" y="120" fill="#B91C1C" font-size="12">渲染 ~秒/帧</text>
+            <text x="300" y="80" fill="#64748B" font-size="30">→</text>
+            <rect x="350" y="50" width="230" height="55" rx="10" fill="#10B981" opacity=".92"/><text x="465" y="83" fill="#fff">3DGS：GPU 光栅化</text>
+            <text x="465" y="120" fill="#047857" font-size="12">渲染 100+ FPS</text>
+            <text x="640" y="80" fill="#64748B" font-size="30">→</text>
+            <rect x="670" y="50" width="300" height="55" rx="10" fill="#2563EB" opacity=".92"/><text x="820" y="83" fill="#fff">显式参数·免网络推理</text>
+            <text x="820" y="120" fill="#DBEAFE" font-size="12">训练仅几分钟</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 5 对比 -->
+    <section class="module" data-id="cmp">
+      <h2><span class="sec-num">5</span>三大三维重建方法对比</h2>
+      <div class="sub">Mesh（网格） vs NeRF（隐式神经场） vs 3DGS（显式高斯）</div>
+      <div class="card">
+        <table class="tbl">
+          <thead><tr><th>对比维度</th><th>传统 Mesh 网格</th><th>NeRF 隐式神经场</th><th>3DGS 高斯泼溅</th></tr></thead>
+          <tbody>
+            <tr><th>渲染速度</th><td><span class="tag-y">快</span></td><td><span class="tag-r">极慢（秒/帧）</span></td><td><span class="tag-y">实时 100+ FPS</span></td></tr>
+            <tr><th>场景表示</th><td>三角面 + 贴图</td><td>MLP 网络权重</td><td>高斯参数集（μ/Σ/α/颜色）</td></tr>
+            <tr><th>训练耗时</th><td>—（靠建模）</td><td><span class="tag-r">慢（小时~天）</span></td><td><span class="tag-y">快（几分钟~半小时）</span></td></tr>
+            <tr><th>重建质量</th><td>依赖建模精度</td><td><span class="tag-y">极高</span></td><td><span class="tag-y">极高（略锐利）</span></td></tr>
+            <tr><th>可编辑性</th><td><span class="tag-y">易</span></td><td><span class="tag-r">难</span></td><td><span class="tag-o">较易（可点选编辑）</span></td></tr>
+            <tr><th>存储开销</th><td><span class="tag-y">小</span></td><td><span class="tag-y">小</span></td><td><span class="tag-r">较大（百 MB~GB）</span></td></tr>
+            <tr><th>输入要求</th><td>需建模/扫描</td><td>多视角照片</td><td>多视角照片（门槛最低）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="golden"><span class="gt">📊 结论：3DGS 在"画质接近 NeRF"的同时，拿到了"接近 Mesh 的实时性"，且只需普通照片——这正是它引爆实景三维的原因。</span></div>
+    </section>
+
+    <!-- 6 应用 -->
+    <section class="module" data-id="app">
+      <h2><span class="sec-num">6</span>应用场景：从实景三维到数字孪生</h2>
+      <div class="sub">消费级照片 → 可交互的三维世界</div>
+      <div class="app-grid">
+        <div class="app-card"><div class="ac-t">🏙️ 实景三维 / 数字孪生</div><p style="font-size:.85rem;color:#475569">城市、景区、历史建筑的高保真三维底座，支撑 CIM、文保存档。</p></div>
+        <div class="app-card"><div class="ac-t">🛰️ 测绘与 GIS</div><p style="font-size:.85rem;color:#475569">升级倾斜摄影，用众源影像快速三维化，融入地理信息体系。</p></div>
+        <div class="app-card"><div class="ac-t">🥽 VR / AR / 元宇宙</div><p style="font-size:.85rem;color:#475569">轻量、可自由漫游的场景资产，虚实融合体验。</p></div>
+        <div class="app-card"><div class="ac-t">🎬 影视 / 游戏</div><p style="font-size:.85rem;color:#475569">真实场景快速重建为虚拟制景与可复用资产。</p></div>
+        <div class="app-card"><div class="ac-t">🤖 机器人 / 自动驾驶</div><p style="font-size:.85rem;color:#475569">可微分三维仿真环境，用于训练与合成数据。</p></div>
+        <div class="app-card"><div class="ac-t">🏛️ 文化遗产保护</div><p style="font-size:.85rem;color:#475569">文物、遗址的毫米级数字化留存与线上展览。</p></div>
+      </div>
+    </section>
+
+    <!-- 7 优劣 -->
+    <section class="module" data-id="pros">
+      <h2><span class="sec-num">7</span>优势与挑战</h2>
+      <div class="sub">看清能做什么、暂不能做什么</div>
+      <div class="pc">
+        <div class="pc-pro"><h3>✅ 核心优势</h3><ul>
+          <li>实时照片级渲染（100+ FPS）</li>
+          <li>训练快，几分钟出结果</li>
+          <li>显式表示，可点选编辑/局部修改</li>
+          <li>输入门槛低：普通多视角照片即可</li>
+          <li>天然支持视角相关外观（SH）</li>
+        </ul></div>
+        <div class="pc-con"><h3>⚠️ 主要挑战</h3><ul>
+          <li>存储大（百 MB~GB 级）</li>
+          <li>无严格表面，不适 CAD/CAM/打印</li>
+          <li>动态场景需扩展（4DGS / 动态高斯）</li>
+          <li>大规模场景需分块与 LOD</li>
+          <li>光照依赖视角，跨光照需神经场补充</li>
+        </ul></div>
+      </div>
+      <div class="golden" style="margin-top:16px"><span class="gt">🚀 一句话收尾：3DGS 把"重建三维世界"从科研奢侈品变成了人人可玩的工具——它是实景三维与空间智能时代的关键拼图。</span></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  🦞 知识点图解 · 3D Gaussian Splatting 原理 | 风格 A 深蓝学术信息图 | 公式 KaTeX 渲染 · 配图由 AI 生成 | 适配《动画原理讲解》系列
+</footer>
+
+<script>
+// ===== Nav build =====
+const sections=[
+  {id:'cover',n:'★',t:'一图读懂'},
+  {id:'def',n:'1',t:'什么是3DGS'},
+  {id:'math',n:'2',t:'数学基础'},
+  {id:'pipe',n:'3',t:'渲染流水线'},
+  {id:'tech',n:'4',t:'关键技术'},
+  {id:'cmp',n:'5',t:'方法对比'},
+  {id:'app',n:'6',t:'应用场景'},
+  {id:'pros',n:'7',t:'优势与挑战'},
+];
+const topnav=document.getElementById('topnav');
+const sidenav=document.getElementById('sidenav');
+sections.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='nav-btn'+(i===0?' active':'');b.textContent=s.t;
+  b.onclick=()=>show(s.id);topnav.appendChild(b);
+  const it=document.createElement('button');it.className='nav-item'+(i===0?' active':'');
+  it.innerHTML=`<span class="nav-num">${s.n}</span>${s.t}`;
+  it.onclick=()=>show(s.id);sidenav.appendChild(it);
+});
+function show(id){
+  document.querySelectorAll('.module').forEach(m=>m.classList.toggle('active',m.dataset.id===id));
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',sections[i].id===id));
+  document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',sections[i].id===id));
+  document.querySelector('.content').scrollIntoView({behavior:'smooth',block:'start'});
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+// sync topnav highlight on manual scroll
+const obs=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){
+    const id=e.target.dataset.id;
+    document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',sections[i].id===id));
+    document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',sections[i].id===id));
+  }});
+},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('.module').forEach(m=>obs.observe(m));
+
+// ===== Canvas splatting demo =====
+const cv=document.getElementById('splatCanvas');
+const ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+// build gaussians on a "bust-like" cluster: sphere shell + a bit of variation
+const N=520, pts=[];
+function hsl(h,s,l,a){return `hsla(${h},${s}%,${l}%,${a})`;}
+for(let i=0;i<N;i++){
+  const u=Math.random(),v=Math.random();
+  const theta=u*Math.PI*2, phi=Math.acos(2*v-1);
+  const r=1+(Math.random()*0.12-0.06);
+  const x=r*Math.sin(phi)*Math.cos(theta);
+  const y=r*Math.cos(phi)*0.92;
+  const z=r*Math.sin(phi)*Math.sin(theta);
+  const hue=200+ (y*40) + (Math.random()*30-15); // blue-ish, warmer on top
+  const sat=70+Math.random()*20;
+  const lig=55+Math.random()*15;
+  pts.push({x,y,z,hue,sat,lig,r:0.04+Math.random()*0.05});
+}
+let ang=0.6, auto=true, drag=false, lx=0, ly=0;
+function project(p){
+  const ca=Math.cos(ang),sa=Math.sin(ang);
+  const xr=p.x*ca - p.z*sa;
+  const zr=p.x*sa + p.z*ca;
+  const yr=p.y*0.9;
+  const depth=zr+3.2;
+  const f=2.0;
+  const sx=cx + (xr/depth)*f*150;
+  const sy=cy - (yr/depth)*f*150;
+  const size=Math.max(3,(p.r/depth)*f*150*2.6);
+  return {sx,sy,depth,size};
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // subtle bg grid
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;
+  for(let gx=0;gx<W;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+  for(let gy=0;gy<H;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+  const list=pts.map(p=>{const q=project(p);return {...q,p};}).sort((a,b)=>b.depth-a.depth);
+  ctx.globalCompositeOperation='lighter';
+  for(const o of list){
+    const a=0.20;
+    const g=ctx.createRadialGradient(o.sx,o.sy,0,o.sx,o.sy,o.size);
+    g.addColorStop(0,hsl(o.hue,o.sat,o.lig,a));
+    g.addColorStop(1,hsl(o.hue,o.sat,o.lig,0));
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(o.sx,o.sy,o.size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalCompositeOperation='source-over';
+}
+function loop(){if(auto&&!drag)ang+=0.006;draw();requestAnimationFrame(loop);}
+loop();
+document.getElementById('btnRotate').onclick=function(){auto=!auto;this.textContent=auto?'⏸ 暂停旋转':'▶ 继续旋转';};
+document.getElementById('btnReset').onclick=()=>{ang=0.6;};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.offsetX;ly=e.offsetY;cv.style.cursor='grabbing';});
+window.addEventListener('pointerup',()=>{drag=false;cv.style.cursor='grab';});
+cv.addEventListener('pointermove',e=>{if(!drag)return;ang+=(e.offsetX-lx)*0.01;ly=e.offsetY;lx=e.offsetX;});
+</script>
+</body>
+</html>

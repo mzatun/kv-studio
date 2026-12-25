@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地图学中的投影 · 线稿绘本</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; }
+  body{
+    font-family:"Georgia","Songti SC","SimSun",serif;
+    background:#e8e2d4;
+    color:#2b3a4a;
+    user-select:none; -webkit-user-select:none;
+  }
+  /* ===== 场景：墙面 + 斜射阳光 ===== */
+  .wall{ position:fixed; inset:0;
+    background:linear-gradient(180deg,#efe9da 0%,#e6dfcc 55%,#d8cfb8 100%); }
+  .sun{ position:fixed; top:-12%; left:-8%; width:70%; height:60%;
+    background:radial-gradient(ellipse at 30% 20%, rgba(255,248,220,.95), rgba(255,240,200,.35) 45%, transparent 70%);
+    pointer-events:none; }
+  /* ===== 桌面 ===== */
+  .desk{ position:fixed; left:0; right:0; bottom:0; height:26%;
+    background:linear-gradient(180deg,#9aa89c 0%,#8a9a8e 100%);
+    box-shadow:inset 0 6px 12px rgba(0,0,0,.08); }
+  /* ===== 3D 画布（浮在书页上方） ===== */
+  #stage{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:5; }
+  /* ===== 打开的书（45° 斜俯视） ===== */
+  .book-wrap{ position:fixed; left:50%; bottom:6%; transform:translateX(-50%);
+    width:min(960px,94vw); height:58%; z-index:4; pointer-events:none;
+    perspective:1400px; }
+  .book{ position:relative; width:100%; height:100%;
+    display:flex; transform:rotateX(28deg) rotateZ(0deg); transform-origin:center bottom;
+    filter:drop-shadow(0 30px 30px rgba(60,50,30,.3)); }
+  .page{ flex:1; background:linear-gradient(180deg,#fdfaf1 0%,#f7f2e3 100%);
+    position:relative; padding:3% 5%; }
+  .page.left{ border-radius:12px 3px 3px 12px;
+    box-shadow:inset -20px 0 28px -16px rgba(90,70,40,.4), inset -4px 0 0 rgba(255,255,255,.6);
+    border-right:2px solid rgba(120,95,60,.25); }
+  .page.right{ border-radius:3px 12px 12px 3px;
+    box-shadow:inset 20px 0 28px -16px rgba(90,70,40,.4), inset 4px 0 0 rgba(255,255,255,.6);
+    border-left:2px solid rgba(120,95,60,.25); }
+  /* 书口（黄色书边） */
+  .page::after{ content:""; position:absolute; bottom:-6px; left:0; right:0; height:6px;
+    background:linear-gradient(180deg,#e8d9a0,#d4c078); border-radius:0 0 6px 6px; }
+  .spine{ position:absolute; left:50%; top:0; bottom:0; width:16px; transform:translateX(-50%);
+    background:linear-gradient(90deg,#5a3d26,#8a6142 50%,#5a3d26); z-index:2; border-radius:3px;
+    box-shadow:0 4px 8px rgba(0,0,0,.2); }
+  .page-label{ position:absolute; bottom:2.5%; left:50%; transform:translateX(-50%);
+    font-size:13px; color:#9a8f78; letter-spacing:1px; font-style:italic; z-index:3; }
+  .bookmark{ position:absolute; left:50%; bottom:-52px; width:22px; height:68px; transform:translateX(-50%);
+    background:#b8442f; z-index:3; clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); }
+  /* 书页上的印刷文字（只在左页） */
+  .print{ position:absolute; top:6%; left:7%; right:7%; }
+  .print .figno{ font-size:13px; color:#8a7f68; font-style:italic; margin-bottom:6px; }
+  .print h2{ font-size:clamp(20px,2.4vw,28px); color:#2b3a4a; margin-bottom:10px; font-weight:700; letter-spacing:.5px; }
+  .print p{ font-size:clamp(13px,1.35vw,16px); line-height:1.8; color:#4a5568; }
+  .print .hint{ margin-top:12px; font-size:13px; color:#b8442f; font-style:italic; }
+  .print .formula{ margin-top:14px; padding:10px 14px; background:rgba(245,166,35,.08);
+    border-left:3px solid #f5a623; font-family:"Cambria","Georgia",serif; font-style:italic;
+    font-size:clamp(13px,1.3vw,16px); color:#6b4a1a; line-height:1.6; }
+  .print .formula b{ font-style:normal; color:#8a6142; font-size:12px; display:block; margin-bottom:3px; }
+  /* ===== 底部导航 ===== */
+  .dock{ position:fixed; left:50%; bottom:3.5%; transform:translateX(-50%); z-index:20;
+    display:flex; align-items:center; gap:14px;
+    background:rgba(253,250,241,.92); backdrop-filter:blur(8px);
+    border:1px solid rgba(90,70,40,.15); border-radius:999px; padding:10px 18px;
+    box-shadow:0 10px 24px rgba(60,50,30,.18); }
+  .dock button{ border:none; background:#2b3a4a; color:#fff; width:38px; height:38px; border-radius:50%;
+    font-size:16px; cursor:pointer; font-family:inherit; transition:background .15s; }
+  .dock button:hover{ background:#40586e; }
+  .dock button:disabled{ background:#c8c0ad; cursor:default; }
+  .dock .title{ font-size:15px; color:#2b3a4a; font-weight:700; min-width:150px; text-align:center; }
+  .dock .title small{ display:block; font-size:11px; color:#8a7f68; font-weight:400; font-style:italic; }
+  /* ===== 底部字幕条 ===== */
+  .subtitle{ position:fixed; left:50%; bottom:13%; transform:translateX(-50%); z-index:25;
+    width:min(880px,90vw); text-align:center; pointer-events:none;
+    padding:14px 28px; background:rgba(253,250,241,.95);
+    border:1px solid rgba(90,70,40,.2); border-radius:12px;
+    box-shadow:0 8px 20px rgba(60,50,30,.15);
+    font-size:clamp(15px,1.8vw,20px); color:#2b3a4a; line-height:1.6;
+    min-height:56px; display:flex; align-items:center; justify-content:center;
+    transition:opacity .4s; }
+  .subtitle b{ color:#b8442f; }
+  /* 章节点 */
+  .dots{ position:fixed; right:22px; top:50%; transform:translateY(-50%); z-index:20;
+    display:flex; flex-direction:column; gap:10px; }
+  .dots i{ width:9px; height:9px; border-radius:50%; background:rgba(43,58,74,.25); cursor:pointer; transition:all .2s; }
+  @media (max-width:640px){
+    .subtitle{ bottom:12%; font-size:14px; padding:10px 16px; }
+  }
+  .dots i{ width:9px; height:9px; border-radius:50%; background:rgba(43,58,74,.25); cursor:pointer; transition:all .2s; }
+  .dots i.on{ background:#b8442f; transform:scale(1.3); }
+  @media (max-width:640px){
+    .print h2{ font-size:18px; } .print p{ font-size:13px; }
+    .book{ height:50%; bottom:9%; }
+    .dock .title{ min-width:110px; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wall"></div>
+<div class="sun"></div>
+<div class="desk"></div>
+
+<div class="book-wrap">
+ <div class="book">
+  <div class="page left">
+    <div class="print">
+      <div class="figno" id="figno">Fig. 1</div>
+      <h2 id="chTitle">地图学中的投影</h2>
+      <p id="chBody">地球是球面，地图是平面。把球面变成平面的数学法则，就是地图投影。</p>
+      <div class="formula" id="chFormula"></div>
+      <div class="hint" id="chHint"></div>
+    </div>
+    <div class="page-label" id="pageLabel">1 / 8</div>
+  </div>
+  <div class="page right"></div>
+  <div class="bookmark"></div>
+ </div>
+</div>
+
+<canvas id="stage"></canvas>
+
+<div class="subtitle" id="subtitle">地球是圆的，但地图是平的——怎么把球面变成平面？</div>
+
+<div class="dock">
+  <button id="prev" title="上一页">‹</button>
+  <div class="title"><span id="dockTitle">封面</span><small id="dockSub">Map Projection</small></div>
+  <button id="next" title="下一页">›</button>
+</div>
+<div class="dots" id="dots"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+/* ============================================================
+ *  线稿绘本 · 地图学中的投影
+ *  风格：写实书影 × 墨水线稿 3D × 暖橙辉光
+ * ============================================================ */
+const INK = 0x2b3a4a, GLOW = 0xf5a623, PAPER = 0xfdfaf1;
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .1, 100);
+camera.position.set(0, 2.6, 5.0);
+camera.lookAt(0, -0.2, 0);
+
+/* ---------- 线稿物体工厂 ---------- */
+const inkMat = new THREE.LineBasicMaterial({ color:INK });
+const inkMatSoft = new THREE.LineBasicMaterial({ color:INK, transparent:true, opacity:.45 });
+const fillMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.07 });
+const glowMat = new THREE.LineBasicMaterial({ color:GLOW });
+const glowFill = new THREE.MeshBasicMaterial({ color:GLOW, transparent:true, opacity:.14 });
+
+function lineLoop(points, mat=inkMat){
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  return new THREE.LineLoop(g, mat);
+}
+function lineSeg(points, mat=inkMat){
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  return new THREE.LineSegments(g, mat);
+}
+/* 纬线（水平圆） */
+function parallel(r, lat){
+  const rr = r*Math.cos(lat), yy = r*Math.sin(lat), pts=[];
+  for(let i=0;i<=64;i++){ const a=i/64*Math.PI*2; pts.push(new THREE.Vector3(rr*Math.cos(a), yy, rr*Math.sin(a))); }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lat===0?inkMat:inkMatSoft);
+}
+/* 经线（过极圆） */
+function meridian(r, lon){
+  const pts=[];
+  for(let i=0;i<=64;i++){ const t=i/64*Math.PI;
+    pts.push(new THREE.Vector3(r*Math.sin(t)*Math.cos(lon), r*Math.cos(t), r*Math.sin(t)*Math.sin(lon))); }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lon===0?inkMat:inkMatSoft);
+}
+/* 线稿地球 */
+function globe(r=0.8){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), fillMat));
+  for(let i=-3;i<=3;i++) g.add(parallel(r, i*Math.PI/8));
+  for(let j=0;j<6;j++) g.add(meridian(r, j*Math.PI/6));
+  return g;
+}
+/* 线稿平面网格 */
+function sheet(w=2.2, h=1.5, cols=6, rows=4){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), fillMat));
+  const v=[];
+  for(let i=0;i<=cols;i++){ const x=-w/2+i*w/cols; v.push(new THREE.Vector3(x,-h/2,0), new THREE.Vector3(x,h/2,0)); }
+  for(let j=0;j<=rows;j++){ const y=-h/2+j*h/rows; v.push(new THREE.Vector3(-w/2,y,0), new THREE.Vector3(w/2,y,0)); }
+  const edge=[]; const c=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2],[-w/2,-h/2]];
+  for(let k=0;k<4;k++) edge.push(new THREE.Vector3(c[k][0],c[k][1],0), new THREE.Vector3(c[k+1][0],c[k+1][1],0));
+  g.add(lineSeg(v, inkMatSoft));
+  g.add(lineSeg(edge, inkMat));
+  return g;
+}
+/* 从点到点组的光线 */
+function rays(from, to, n=7){
+  const g = new THREE.Group();
+  for(let i=0;i<n;i++){
+    const off = (i-(n-1)/2)*0.18;
+    const a = new THREE.Vector3(from.x, from.y+off, from.z);
+    const b = new THREE.Vector3(to.x, to.y+off, to.z);
+    g.add(lineSeg([a,b], glowMat));
+  }
+  // 球心光点
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.05,12,10), new THREE.MeshBasicMaterial({color:GLOW}));
+  dot.position.copy(from); g.add(dot);
+  return g;
+}
+/* 圆柱线框 */
+function cylinderWire(r=0.55, h=1.3){
+  const g = new THREE.Group();
+  const edges = new THREE.EdgesGeometry(new THREE.CylinderGeometry(r,r,h,28,1,true));
+  g.add(new THREE.LineSegments(edges, inkMatSoft));
+  // 上下椭圆边
+  [-h/2, h/2].forEach(y=>{
+    const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2; pts.push(new THREE.Vector3(r*Math.cos(a), y, r*Math.sin(a))); }
+    g.add(lineLoop(pts, inkMat));
+  });
+  return g;
+}
+/* 圆锥线框 */
+function coneWire(r=0.6, h=1.2){
+  const g = new THREE.Group();
+  const edges = new THREE.EdgesGeometry(new THREE.ConeGeometry(r,h,28,1,true));
+  g.add(new THREE.LineSegments(edges, inkMatSoft));
+  const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2; pts.push(new THREE.Vector3(r*Math.cos(a), -h/2, r*Math.sin(a))); }
+  g.add(lineLoop(pts, inkMat));
+  return g;
+}
+/* 方位圆盘线框 */
+function azimuthDisk(r=0.7){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 40), fillMat));
+  const pts=[]; for(let i=0;i<=64;i++){ const a=i/64*Math.PI*2; pts.push(new THREE.Vector3(r*Math.cos(a),0,r*Math.sin(a))); }
+  g.add(lineLoop(pts, inkMat));
+  for(let k=1;k<=3;k++){ const p=[]; for(let i=0;i<=32;i++){ const a=i/32*Math.PI*2; p.push(new THREE.Vector3(r*k/4*Math.cos(a),0,r*k/4*Math.sin(a)));} g.add(lineLoop(p, inkMatSoft)); }
+  return g;
+}
+/* 蒂索指示圆（正圆→椭圆） */
+function tissot(r=0.18, rx=1, ry=1){
+  const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2; pts.push(new THREE.Vector3(r*rx*Math.cos(a), r*ry*Math.sin(a), 0)); }
+  return lineLoop(pts, glowMat);
+}
+/* 箭头（简单） */
+function arrow(from, to, mat=glowMat){
+  return lineSeg([new THREE.Vector3(...from), new THREE.Vector3(...to)], mat);
+}
+
+/* ============================================================
+ *  八个章节
+ * ============================================================ */
+const chapters = [
+  { dock:["封面","Map Projection"],
+    fig:"Fig. 1 · Cover", title:"地图学中的投影",
+    body:"地球是球面，地图是平面——把球面变成平面的数学法则，就是地图投影。",
+    body2:"一本打开的课本，八种变形方式，一页一页讲给你听。",
+    hint:"观察：地球自转，光线把经纬网「印」到平面上",
+    build(){ const g=new THREE.Group();
+      const gl=globe(0.48); gl.position.set(-0.6,0.1,0); g.add(gl);
+      const sh=sheet(1.0,0.75,6,4); sh.position.set(0.55,0.05,0); g.add(sh);
+      // 平面交点（发光小点，依次亮起）
+      const dots=new THREE.Group();
+      for(let i=0;i<=6;i++) for(let j=0;j<=4;j++){
+        const d=new THREE.Mesh(new THREE.CircleGeometry(0.018,10),
+          new THREE.MeshBasicMaterial({color:GLOW, transparent:true, opacity:0}));
+        d.position.set(0.55-0.5+i*1.0/6, 0.05-0.375+j*0.75/4, 0.01);
+        dots.add(d);
+      }
+      g.add(dots);
+      g.add(arrow([-0.25,0.1,0],[0.15,0.05,0]));
+      g.userData.dots = dots.children;
+      return g; },
+    animate(g,t){
+      g.children[0].rotation.y += 0.004;
+      // 平面交点依次亮起
+      g.userData.dots.forEach((d,i)=>{
+        const phase = (t*0.8 + i*0.05) % 2;
+        d.material.opacity = phase < 1 ? phase : (2-phase);
+      });
+    }
+  },
+  { dock:["① 什么是投影","Definition"],
+    fig:"Fig. 2 · 定义", title:"把光源放进球心",
+    body:"光源置于球心，光线穿过经纬网，落到平面上——这就是投影的物理直觉。本质是建立球面坐标与平面坐标的一一对应。",
+    body2:"代价是：球面无法无变形地铺开成平面，投影后必然产生变形。",
+    hint:"观察：光线流动，平面上对应点逐个亮起",
+    build(){ const g=new THREE.Group();
+      const gl=globe(0.42); gl.position.set(-0.7,0.1,0); g.add(gl);
+      const sh=sheet(1.05,0.75,6,4); sh.position.set(0.6,0,0); g.add(sh);
+      const rs=rays(new THREE.Vector3(-0.7,0.1,0), new THREE.Vector3(0.6,0,0), 5); g.add(rs);
+      // 平面交点
+      const dots=new THREE.Group();
+      for(let i=0;i<=6;i++) for(let j=0;j<=4;j++){
+        const d=new THREE.Mesh(new THREE.CircleGeometry(0.018,10),
+          new THREE.MeshBasicMaterial({color:GLOW, transparent:true, opacity:0}));
+        d.position.set(0.6-0.525+i*1.05/6, -0.375+j*0.75/4, 0.01);
+        dots.add(d);
+      }
+      g.add(dots); g.userData.dots = dots.children;
+      return g; },
+    animate(g,t){
+      g.children[0].rotation.y += 0.005;
+      // 光线流动
+      const rs=g.children[2];
+      rs.children.forEach((ln,i)=>{ if(ln.material) ln.material.opacity = 0.4+0.5*Math.sin(t*4 - i*0.5); });
+      // 平面交点波浪式亮起
+      g.userData.dots.forEach((d,i)=>{
+        const phase = (t*1.2 + i*0.04) % 2;
+        d.material.opacity = phase < 1 ? phase*0.9 : (2-phase)*0.9;
+      });
+    }
+  },
+  { dock:["② 三大几何投影","Developable surfaces"],
+    fig:"Fig. 3 · 可展面", title:"卷纸 · 罩纸 · 贴纸",
+    body:"把平面卷成圆柱包住地球（圆柱投影）、罩成圆锥套在极区（圆锥投影）、或直接贴在极点（方位投影）——三种可展面，展开后就是三种地图。",
+    body2:"卷纸成筒 → 展开成矩形；罩纸成锥 → 展开成扇形；贴纸成盘 → 展开成圆。",
+    hint:"观察：三个几何体做「展开—卷回」呼吸",
+    build(){ const g=new THREE.Group();
+      const cy=cylinderWire(0.3,0.8); cy.position.set(-0.75,0,0); g.add(cy);
+      const co=coneWire(0.34,0.7); co.position.set(0,0.05,0); g.add(co);
+      const az=azimuthDisk(0.32); az.position.set(0.75,0,0); az.rotation.x=-Math.PI/2; g.add(az);
+      return g; },
+    animate(g,t){
+      // 圆柱：半径呼吸（卷→展开）
+      const cy=g.children[0]; const s1=1+0.12*Math.sin(t*1.5);
+      cy.scale.set(s1, 1, s1);
+      // 圆锥：高度呼吸
+      const co=g.children[1]; const s2=1+0.1*Math.sin(t*1.5+1);
+      co.scale.set(1, s2, 1);
+      // 方位盘：缩放呼吸
+      const az=g.children[2]; const s3=1+0.12*Math.sin(t*1.5+2);
+      az.scale.set(s3, s3, s3);
+    }
+  },
+  { dock:["③ 变形三兄弟","Conformal / Equal-area / Equidistant"],
+    fig:"Fig. 4 · 变形分类", title:"等角 · 等积 · 等距",
+    body:"等角投影保角度与形状，面积被拉伸；等积投影保面积，形状被压扁；等距投影只在特定方向上保持距离。",
+    body2:"没有投影能同时保住角、积、距——选你最在意的那一项。",
+    hint:"观察：三个网格按不同方向拉伸",
+    build(){ const g=new THREE.Group();
+      const xs=[-0.75, 0, 0.75];
+      xs.forEach((x,i)=>{
+        const gl=globe(0.26); gl.position.set(x,0.25,0); g.add(gl);
+        const sh=sheet(0.55,0.4,4,3); sh.position.set(x,-0.25,0); sh.userData.idx=i; g.add(sh);
+      });
+      return g; },
+    animate(g,t){
+      // 三个地球自转
+      g.children.forEach((o,i)=>{ if(i%2===0) o.rotation.y += 0.005; });
+      // 三个网格：等角=均匀脉动，等积=横向压扁，等距=纵向拉伸
+      const sheets=[g.children[1], g.children[3], g.children[5]];
+      sheets.forEach((sh,i)=>{
+        const s=1+0.1*Math.sin(t*2+i*1);
+        if(i===0) sh.scale.set(s, s, 1);        // 等角：均匀
+        else if(i===1) sh.scale.set(s, 2-s, 1); // 等积：横向拉纵向压
+        else sh.scale.set(2-s, s, 1);           // 等距：纵向拉横向压
+      });
+    }
+  },
+  { dock:["④ 蒂索指示圆","Tissot indicatrix"],
+    fig:"Fig. 5 · 变形可视化", title:"把变形画出来",
+    body:"在地球上放一个小正圆，投影到地图上它会变成什么形状？蒂索指示圆就是变形的放大镜。",
+    body2:"等角：圆仍是圆，越靠高纬越大；等积：变成扁椭圆，面积不变；等距：特定方向距离不变。",
+    hint:"观察：四个椭圆依次脉动，展示变形方向",
+    build(){ const g=new THREE.Group();
+      const src=tissot(0.1,1,1); src.position.set(-0.75,0.15,0); g.add(src);
+      const c1=tissot(0.1,1.6,1.6); c1.position.set(-0.25,0.2,0); g.add(c1);
+      const c2=tissot(0.1,1.8,0.6); c2.position.set(0.25,0.05,0); g.add(c2);
+      const c3=tissot(0.1,1.0,1.0); c3.position.set(0.75,0.15,0); g.add(c3);
+      return g; },
+    animate(g,t){
+      // 四个椭圆依次脉动
+      g.children.forEach((o,i)=>{
+        const s=1+0.15*Math.sin(t*2.5+i*0.8);
+        o.scale.set(s, s, 1);
+        o.material.opacity = 0.6+0.4*Math.sin(t*2.5+i*0.8);
+      });
+    }
+  },
+  { dock:["⑤ 常见投影","Named projections"],
+    fig:"Fig. 6 · 用途", title:"墨卡托 · 高斯 · 兰勃特",
+    body:"墨卡托：等角圆柱，恒向线为直线，航海图首选。高斯-克吕格：等角横切椭圆柱，分带高精度，国家地形图。兰勃特：等角圆锥，中纬度航线直，航空图常用。",
+    body2:"选投影不是选最美的，是选最不亏的。",
+    hint:"观察：三张地图的网格形态各有不同",
+    build(){ const g=new THREE.Group();
+      const s1=sheet(0.5,0.4,5,4); s1.position.set(-0.75,0.1,0); g.add(s1);
+      const s2=sheet(0.5,0.4,5,4); s2.position.set(0,0.1,0); s2.rotation.z=0.05; g.add(s2);
+      const co=coneWire(0.26,0.38); co.position.set(0.75,0.1,0); g.add(co);
+      return g; },
+    animate(g,t){
+      // 网格缓慢"呼吸"
+      g.children.forEach((o,i)=>{
+        const s=1+0.06*Math.sin(t*1.5+i);
+        o.scale.set(s, s, 1);
+      });
+      g.children[2].rotation.y += 0.003; // 圆锥自转
+    }
+  },
+  { dock:["⑥ 冷知识","Great circle"],
+    fig:"Fig. 7 · 反直觉", title:"最短航线是弯的",
+    body:"在墨卡托地图上，地球表面最短的大圆航线，画出来竟是一条向上凸的弧线——等角投影保住了方向，却让距离和面积付出代价。",
+    body2:"沿着恒向线（直线）走，并不是最短；最短的大圆航线，在地图上是弯的。",
+    hint:"观察：红弧线从 A 到 B 逐渐画出",
+    build(){ const g=new THREE.Group();
+      const sh=sheet(1.25,0.75,8,5); sh.position.set(0,0.1,0); g.add(sh);
+      g.add(arrow([-0.45,-0.15,0.02],[0.45,-0.05,0.02], inkMat));
+      const pts=[]; for(let i=0;i<=40;i++){ const t=i/40;
+        pts.push(new THREE.Vector3(-0.45+0.9*t, -0.15+0.1*t + 0.28*Math.sin(Math.PI*t), 0.04)); }
+      const arc=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({color:0xd94b3a}));
+      g.add(arc);
+      // 移动光点
+      const dot=new THREE.Mesh(new THREE.SphereGeometry(0.025,10,8),
+        new THREE.MeshBasicMaterial({color:0xd94b3a}));
+      g.add(dot); g.userData.arc=arc; g.userData.dot=dot; g.userData.pts=pts;
+      return g; },
+    animate(g,t){
+      // 弧线动态绘制（draw range）
+      const prog=(t*0.5)%1;
+      g.userData.arc.geometry.setDrawRange(0, Math.max(1, Math.floor(41*prog)));
+      // 光点沿弧线移动
+      const idx=Math.min(40, Math.floor(40*prog));
+      g.userData.dot.position.copy(g.userData.pts[idx]);
+    }
+  },
+  { dock:["小结","Take-away"],
+    fig:"Fig. 8 · Summary", title:"没有十全十美的投影",
+    body:"球面到平面，必然有变形。等角、等积、等距各有取舍；墨卡托、高斯、兰勃特各有舞台。",
+    body2:"选对投影，比算对投影更重要。",
+    hint:"翻回任意一页复习",
+    build(){ const g=new THREE.Group();
+      const gl=globe(0.38); gl.position.set(-0.55,0.1,0); g.add(gl);
+      const sh=sheet(0.8,0.6,5,4); sh.position.set(0.55,0,0); g.add(sh);
+      g.add(arrow([-0.2,0.1,0],[0.2,0.05,0]));
+      return g; },
+    animate(g,t){
+      g.children[0].rotation.y += 0.004;
+      g.children[2].material.opacity = 0.5+0.5*Math.sin(t*2);
+    }
+  },
+];
+
+const formulas = [
+  "x = f(λ, φ)　　y = g(λ, φ)",
+  "(λ, φ) 球面坐标 → (x, y) 平面坐标，一一对应",
+  "圆柱：x = R·λ，y = R·φ　｜　圆锥：x = ρ·sinθ　｜　方位：x = R·sin z",
+  "等角：α = 0　｜　等积：S = const　｜　等距：d = const",
+  "dS / dA = a · b　（蒂索椭圆半轴积）",
+  "墨卡托：y = ln|tan(π/4 + φ/2)|",
+  "cos σ = sinφ₁·sinφ₂ + cosφ₁·cosφ₂·cosΔλ",
+  "—— 没有十全十美的投影 ——"
+];
+/* 每章步骤字幕（大白话，跟动画节奏走） */
+const steps = [
+  ["地球是个<b>球面</b>，但地图是<b>平面</b>",
+   "怎么把球面「摊」成平面？",
+   "答案：<b>投影</b>——用数学法则建立对应关系"],
+  ["在地球中心<b>放一盏灯</b>",
+   "光线穿过<b>经纬网</b>",
+   "投到后面的<b>平面</b>上",
+   "每一个球面点，都对应一个平面点——这就是投影"],
+  ["把纸<b>卷成圆筒</b>，包住地球 → 展开成矩形",
+   "把纸<b>罩成圆锥</b>，盖住极区 → 展开成扇形",
+   "把纸<b>贴在极点</b> → 展开成圆",
+   "三种可展面，三种地图"],
+  ["<b>等角</b>：角度不变，形状不变，但面积被拉大",
+   "<b>等积</b>：面积不变，但形状被压扁",
+   "<b>等距</b>：特定方向距离不变",
+   "没有投影能同时保住角、积、距"],
+  ["在地球上画一个<b>小正圆</b>",
+   "投影到地图上，它变成<b>椭圆</b>",
+   "椭圆形状 = 变形的放大镜：哪里变形了，一眼看出"],
+  ["<b>墨卡托</b>：等角圆柱，方向直 → 航海图",
+   "<b>高斯-克吕格</b>：分带高精度 → 国家地形图",
+   "<b>兰勃特</b>：等角圆锥，航线直 → 航空图"],
+  ["地球表面最短路径是<b>大圆</b>",
+   "画在墨卡托地图上却是<b>向上凸的弧线</b>",
+   "直线不是最短，弧线才是——这是等角投影的代价"],
+  ["球面到平面，<b>必然有变形</b>",
+   "等角、等积、等距各有取舍",
+   "<b>选对投影，比算对投影更重要</b>"]
+];
+let cur = 0, currentGroup = null;
+const $ = id => document.getElementById(id);
+
+function showChapter(i){
+  cur = Math.max(0, Math.min(chapters.length-1, i));
+  if(currentGroup){ scene.remove(currentGroup); currentGroup.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
+  const ch = chapters[cur];
+  currentGroup = ch.build();
+  // 物体组落位到右页上方（不压左页文字）
+  currentGroup.position.set(0.85, 0.0, 0);
+  applyFit();
+  scene.add(currentGroup);
+  // 重置字幕
+  clock.getDelta(); lastStepIdx = -1;
+  document.getElementById('subtitle').innerHTML = steps[cur][0];
+  // 书页文字（左页）
+  $('figno').textContent = ch.fig;
+  $('chTitle').textContent = ch.title;
+  $('chBody').textContent = ch.body;
+  $('chFormula').innerHTML = "<b>数学表达</b>" + formulas[cur];
+  $('chHint').textContent = ch.hint;
+  $('pageLabel').textContent = (cur+1)+' / '+chapters.length;
+  $('dockTitle').textContent = ch.dock[0];
+  $('dockSub').textContent = ch.dock[1];
+  $('prev').disabled = cur===0;
+  $('next').disabled = cur===chapters.length-1;
+  // 章节点
+  [...$('dots').children].forEach((d,k)=> d.classList.toggle('on', k===cur));
+}
+/* 生成章节点 */
+chapters.forEach((_,i)=>{ const d=document.createElement('i'); d.onclick=()=>showChapter(i); $('dots').appendChild(d); });
+
+$('prev').onclick = ()=>showChapter(cur-1);
+$('next').onclick = ()=>showChapter(cur+1);
+addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') showChapter(cur+1);
+  if(e.key==='ArrowLeft') showChapter(cur-1);
+});
+
+/* ============================================================
+ *  渲染循环
+ * ============================================================ */
+function applyFit(){
+  if(!currentGroup) return;
+  const a = innerWidth/innerHeight;
+  let s = 1, x = 0.7, y = -0.55;
+  if(a < 0.7){ s = 0.45; x = 0.35; y = -0.65; }
+  else if(a < 1.1){ s = 0.62; x = 0.55; y = -0.6; }
+  else if(a < 1.6){ s = 0.82; x = 0.65; y = -0.55; }
+  currentGroup.scale.setScalar(s);
+  currentGroup.position.x = x;
+  currentGroup.position.y = y;
+}
+function resize(){
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  applyFit();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock();
+let lastStepIdx = -1;
+function loop(){
+  requestAnimationFrame(loop);
+  const t = clock.getElapsedTime();
+  if(currentGroup && chapters[cur].animate) chapters[cur].animate(currentGroup, t);
+  // 字幕：每句停留 3 秒，循环
+  const st = steps[cur];
+  const idx = Math.floor(t / 3) % st.length;
+  if(idx !== lastStepIdx){
+    lastStepIdx = idx;
+    document.getElementById('subtitle').innerHTML = st[idx];
+  }
+  renderer.render(scene, camera);
+}
+showChapter(0);
+loop();
+</script>
+</body>
+</html>

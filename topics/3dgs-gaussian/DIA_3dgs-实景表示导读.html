@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3DGS 对实景的表示 · 动静结合认知法</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;color:#1F1E1A;font-family:"Microsoft YaHei",sans-serif;line-height:1.75;font-size:15px}
+.page{max-width:920px;margin:0 auto;padding:0 20px 80px}
+.hero{padding:52px 0 26px;border-bottom:1px solid #ECEAE2}
+.hero .kicker{font-size:13px;color:#C46A0A;font-weight:500;letter-spacing:2px}
+.hero h1{font-size:29px;font-weight:600;margin:8px 0 10px;line-height:1.4}
+.hero p{color:#6B695F;margin:0;max-width:680px}
+.method-chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.method-chain .mnode{background:#1F1E1A;color:#F5F4EF;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:500}
+.method-chain .marr{color:#C46A0A;font-weight:600}
+.lab{background:#ffffff;padding:12px 0 10px;border-bottom:1px solid #ECEAE2}
+.lab .frame{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:14px;padding:6px 10px 2px}
+svg{width:100%;height:auto;display:block}
+.th{font-size:15px;font-weight:500;fill:#1F1E1A}
+.ts{font-size:12px;fill:#6B695F}
+.tb{font-size:12px;fill:#3B3A34}
+.ctrl{display:flex;align-items:center;gap:14px;margin:6px 4px 2px;font-size:13px;color:#6B695F;flex-wrap:wrap}
+.btn{padding:5px 16px;border-radius:8px;border:1px solid #D3D1C7;background:#ffffff;color:#1F1E1A;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#888780}
+.btn.warn{background:#FFF6E8;border-color:#EF9F27;color:#854F0B}
+.spd{display:flex;align-items:center;gap:8px}
+.spd input{width:100px;accent-color:#C46A0A}
+.rpm{margin-left:auto;font-variant-numeric:tabular-nums}
+.stepbar{display:flex;align-items:center;gap:0;margin:8px 4px 0}
+.stepnode{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;background:none;border:none;font-family:inherit;padding:0}
+.stepnode .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid #B4B2A9;background:#fff;color:#6B695F;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:2}
+.stepnode .lab2{font-size:11px;color:#8A877C;margin-top:4px;white-space:nowrap}
+.stepnode:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 14px);right:calc(-50% + 14px);height:1.5px;background:#D3D1C7;z-index:1}
+.stepnode.on .dot{background:#EF9F27;border-color:#D97E06;color:#1F1E1A;font-weight:600}
+.stepnode.on .lab2{color:#854F0B;font-weight:600}
+.steppanel{display:flex;align-items:center;gap:12px;margin:8px 4px 2px;background:#FFF6E8;border:1px solid #F2D9A7;border-radius:10px;padding:8px 14px;font-size:13px}
+.steppanel .st{flex:none;font-weight:600;color:#854F0B;white-space:nowrap}
+.steppanel .sx{color:#3B3A34}
+.steppanel .snav{margin-left:auto;flex:none;display:flex;gap:8px}
+.steppanel .snav button{padding:3px 12px;font-size:12px}
+section{padding:36px 0 6px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-num{flex:none;width:30px;height:30px;border-radius:50%;background:#1F1E1A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.sec-head h2{font-size:21px;font-weight:600;margin:0}
+.sec-sub{color:#6B695F;font-size:14px;margin:0 0 16px 42px}
+.quote{border-left:3px solid #EF9F27;background:#FBFAF6;padding:10px 16px;margin:0 0 18px 42px;font-size:13px;color:#6B695F;border-radius:0 8px 8px 0}
+.quote i{font-style:normal;color:#8A877C}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:16px}
+.flow .node{background:#fff;border:1px solid #D3D1C7;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:500}
+.flow .arr{color:#C46A0A;font-weight:600}
+.partgroup{margin-bottom:16px}
+.partgroup .gname{font-size:13px;font-weight:600;color:#854F0B;margin-bottom:8px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.part{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s;text-align:left;font-family:inherit;font-size:14px}
+.part:hover{border-color:#C46A0A}
+.part b{display:block;font-weight:600;margin-bottom:2px}
+.part span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.hint{font-size:13px;color:#C46A0A;margin:10px 0 0}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+table.grid td,table.grid th{border:1px solid #ECEAE2;padding:9px 10px;text-align:center}
+table.grid th{background:#FBFAF6;font-weight:600}
+table.grid td:first-child{font-weight:600;text-align:left;background:#FBFAF6}
+table.grid td.hot{background:#FFF1D6;color:#854F0B;font-weight:600}
+table.grid td.act{background:#FAEEDA}
+.envcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.env{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;background:#fff}
+.env b{display:block;font-weight:600;margin-bottom:2px;font-size:14px}
+.env span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.q{border:1px solid #ECEAE2;border-radius:12px;padding:16px;margin-bottom:14px;background:#fff}
+.q .qt{font-weight:600;margin-bottom:10px}
+.q .opt{display:block;width:100%;text-align:left;border:1px solid #ECEAE2;background:#FBFAF6;border-radius:8px;padding:9px 14px;margin:6px 0;cursor:pointer;font-size:14px;font-family:inherit}
+.q .opt:hover{border-color:#888780}
+.q .opt.right{background:#EAF3DE;border-color:#639922}
+.q .opt.wrong{background:#FCEBEB;border-color:#E24B4A}
+.q .exp{display:none;font-size:13px;color:#6B695F;margin-top:8px;border-top:1px dashed #ECEAE2;padding-top:8px}
+.q.done .exp{display:block}
+.summary{background:#1F1E1A;color:#F5F4EF;border-radius:14px;padding:26px 28px;margin-top:40px}
+.summary h2{margin:0 0 10px;font-size:19px}
+.summary p{margin:6px 0;color:#D3D1C7;font-size:14px}
+.summary .chant{font-size:17px;color:#FAC775;font-weight:600;letter-spacing:1px}
+.backtop{position:fixed;right:22px;bottom:22px;z-index:20}
+#eng .hl,#eng .hl *{stroke:#D96C06 !important}
+/* 参数实验台 */
+.bench{display:flex;gap:18px;flex-wrap:wrap;background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:16px;margin:0 0 8px 42px}
+.bench .bsvg{flex:none;width:300px}
+.bench .bctrl{flex:1;min-width:240px;font-size:13px;color:#3B3A34}
+.bench .bctrl label{display:flex;align-items:center;gap:10px;margin:7px 0}
+.bench .bctrl input{flex:1;accent-color:#C46A0A}
+.bench .bctrl .bv{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:#6B695F}
+.bench .bread{margin-top:8px;background:#fff;border:1px dashed #ECEAE2;border-radius:8px;padding:8px 12px;font-size:13px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+<div class="kicker">INTERACTIVE LESSON · 动静结合认知法</div>
+<h1>3DGS 对实景的表示：数百万个椭球，怎样既"看着好"又"能算"</h1>
+<p>3D Gaussian Splatting 把实景表示成一堆带颜色、带朝向、带透明度的有体积椭球。本页沿两条线拆解它：静态看一个高斯基元里装了什么（59 个 float32、5 组参数），动态看一条视线如何穿过椭球群、用 α 混合算出一个像素的颜色。动画支持自动运转与分步定格。素材与术语对齐《实景三维在三维 GIS 中的应用》教程手册 1.3–1.5 节。</p>
+<div class="method-chain">
+<span class="mnode">① 表象观察</span><span class="marr">→</span>
+<span class="mnode">② 静态分解</span><span class="marr">→</span>
+<span class="mnode">③ 动态分析</span><span class="marr">→</span>
+<span class="mnode">④ 动静融合</span><span class="marr">→</span>
+<span class="mnode">⑤ 环境场景</span><span class="marr">→</span>
+<span class="mnode">⑥ 复盘自测</span>
+</div>
+</header>
+
+<div class="lab" id="lab">
+<div class="frame">
+<svg id="eng" viewBox="0 0 1000 560" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>3DGS 表示实景 · 渲染剖面动画</title>
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="8" stroke="#B4B2A9" stroke-width="0.7"/>
+</pattern>
+<marker id="arrA" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+<path d="M0,0 L0,7 L7,3.5 z" fill="#D96C06"/>
+</marker>
+</defs>
+<text class="th" x="500" y="24" text-anchor="middle">3DGS 表示实景 · 渲染剖面示意（椭球 = 一个高斯基元的 1σ 截面）</text>
+
+<!-- ===== 顶部左：基元参数检视 ===== -->
+<g id="insG">
+<rect x="55" y="38" width="560" height="112" rx="10" fill="#ffffff" stroke="#ECEAE2"/>
+<text class="ts" x="70" y="60">正在命中的高斯基元 · 59 个 float32 中的这一组</text>
+<rect x="70" y="72" width="112" height="40" rx="6" fill="#FBFAF6" stroke="#ECEAE2"/>
+<text class="tb" x="80" y="88">μ 位置 (x,y)</text><text class="tb" x="80" y="104" font-weight="700" id="vMu">—</text>
+<rect x="190" y="72" width="112" height="40" rx="6" fill="#FBFAF6" stroke="#ECEAE2"/>
+<text class="tb" x="200" y="88">s 三轴尺度</text><text class="tb" x="200" y="104" font-weight="700" id="vS">—</text>
+<rect x="310" y="72" width="96" height="40" rx="6" fill="#FBFAF6" stroke="#ECEAE2"/>
+<text class="tb" x="320" y="88">θ 朝向</text><text class="tb" x="320" y="104" font-weight="700" id="vR">—</text>
+<rect x="414" y="72" width="96" height="40" rx="6" fill="#FBFAF6" stroke="#ECEAE2"/>
+<text class="tb" x="424" y="88">α 不透明度</text><text class="tb" x="424" y="104" font-weight="700" id="vA">—</text>
+<rect x="518" y="72" width="82" height="40" rx="6" fill="#FBFAF6" stroke="#ECEAE2"/>
+<rect x="526" y="80" width="26" height="24" rx="4" fill="#EDEBE3" stroke="#3B3A34" stroke-width="0.8" id="cCol"/>
+<text class="tb" x="560" y="96">SH 基色</text>
+<text class="ts" x="70" y="138" id="vCat">光线未命中时这里显示空。</text>
+</g>
+
+<!-- ===== 顶部右：α 混合成像 ===== -->
+<g id="pixPanelG">
+<rect x="632" y="38" width="348" height="112" rx="10" fill="#ffffff" stroke="#ECEAE2"/>
+<text class="ts" x="647" y="60">成像 · 一条光线的 α 混合</text>
+<circle cx="664" cy="108" r="22" fill="#EDEDF2" stroke="#3B3A34" stroke-width="1.2" id="pixSw"/>
+<rect x="700" y="96" width="190" height="24" fill="#EFEEE7" stroke="#D3D1C7" stroke-width="0.8" id="accBg"/>
+<g id="accSegs"></g>
+<text class="ts" x="898" y="112" id="vT">T=1.00</text>
+<text class="tb" x="647" y="142">C = Σ cᵢ·αᵢ·∏ⱼ&lt;ᵢ(1−αⱼ) + T·背景</text>
+<text class="ts" x="700" y="86" id="vNote">光线未发射</text>
+</g>
+
+<!-- ===== 场景：真实轮廓（虚线） ===== -->
+<g id="sil" fill="none" stroke="#B4B2A9" stroke-width="1.2" stroke-dasharray="4,3">
+<rect x="376" y="170" width="90" height="270"/>
+<circle cx="644" cy="302" r="84"/>
+<line x1="655" y1="388" x2="655" y2="438"/>
+<rect x="760" y="250" width="104" height="190"/>
+</g>
+<text class="ts" x="378" y="162">虚线：真实轮廓（训练要贴合的目标）</text>
+
+<!-- ===== 场景：地面 ===== -->
+<rect x="320" y="440" width="640" height="52" fill="url(#hatch)" opacity="0.35"/>
+<line x1="320" y1="440" x2="960" y2="440" stroke="#3B3A34" stroke-width="1.5"/>
+
+<!-- ===== 场景：高斯椭球群（JS 生成） ===== -->
+<g id="gaussians"></g>
+
+<!-- ===== 相机与光线 ===== -->
+<g id="camG">
+<rect x="40" y="286" width="38" height="28" rx="4" fill="#1F1E1A"/>
+<path d="M78,286 L100,300 L78,314 Z" fill="#C46A0A"/>
+<text class="ts" x="38" y="332">相机（视线来源）</text>
+</g>
+<line id="rayLine" x1="100" y1="300" x2="940" y2="300" stroke="#D96C06" stroke-width="2.5" marker-end="url(#arrA)" opacity="0"/>
+<g id="hitMarks"></g>
+
+<text class="ts" x="500" y="540" text-anchor="middle">剖面示意：光线逐个穿过椭球，颜色按 α 混合累积成一个像素——数百万条光线并行，就拼出整幅实景图像</text>
+</svg>
+<div class="ctrl">
+<button class="btn" id="engBtn">暂停</button>
+<span class="spd"><span>速度</span><input type="range" id="engSpd" min="0.25" max="2.5" step="0.25" value="1"><span id="engSpdV">1×</span></span>
+<span class="rpm">一个循环 = 光线从左到右扫过整景（约 9 s）</span>
+</div>
+<div class="stepbar" id="stepBar"></div>
+<div class="steppanel">
+<span class="st" id="stepT">自动运转模式</span>
+<span class="sx" id="stepX">点下方步骤点可切换到分步演示，随你点击定格。</span>
+<span class="snav">
+<button class="btn" onclick="goStep(stepIdx-1)">‹ 上一步</button>
+<button class="btn warn" onclick="goStep(stepIdx+1)">下一步 ›</button>
+</span>
+</div>
+</div>
+</div>
+
+<section>
+<div class="sec-head"><span class="sec-num">1</span><h2>表象观察：先把它当黑盒</h2></div>
+<p class="sec-sub">第一步不拆解，只看它对外表现出什么行为。</p>
+<div class="quote">「对事物的观察包括了静态结构 + 动态生命周期 + 环境场景三个方面的内容。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="flow">
+<span class="node">输入：实景多视角照片 + SfM 稀疏点云</span><span class="arr">→</span>
+<span class="node">黑盒：3DGS 训练</span><span class="arr">→</span>
+<span class="node">主产物：.ply 高斯基元集合（可渲染、可计算）</span>
+<span class="node">副产物：被剪枝的冗余椭球</span>
+</div>
+<p>黑盒的输出不是网格、不是神经网络，而是一个参数表：几百万个独立椭球，每个 59 个 float32。给它一个相机位姿，它用 α 混合在 30 ms 内还原图像；给它两个坐标，它能算表面距离。3DGS 表示实景的本质：<b>把"场景"存成"参数"，把"看"变成"算"</b>。现在打开黑盒。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">2</span><h2>静态分解：一个高斯基元由什么组成</h2></div>
+<p class="sec-sub">沿数据维度拆解。点部件卡片，动画中对应部分会高亮。</p>
+<div class="quote">「它由什么构成？核心方法是分解、分类、结构化——分解需符合 MECE 法则，同层必须粒度一致。」<i>—— 人月聊IT · 思维系列</i></div>
+
+<div class="partgroup">
+<div class="gname">几何组 · 决定"长在哪、什么形状"（合成协方差 Σ = R·diag(s²)·Rᵀ）</div>
+<div class="parts">
+<button class="part" data-part="mu"><b>μ 位置（3 × float32）</b><span>椭球中心的 xyz 世界坐标，"世界"由训练时定义</span></button>
+<button class="part" data-part="sigma"><b>scale 三轴尺度（3）＋ rot 四元数（4）</b><span>scale 存 log 空间要 exp() 还原，rot 未归一化要先归一化</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">外观组 · 决定"什么颜色、多透明"</div>
+<div class="parts">
+<button class="part" data-part="opacity"><b>opacity 不透明度（1）</b><span>logit 空间存储，sigmoid() 还原到 0~1，管遮挡与柔边</span></button>
+<button class="part" data-part="sh"><b>SH 球谐颜色（f_dc 3 ＋ f_rest 45）</b><span>f_dc 是基础色：RGB = 0.5 + C₀×f_dc；f_rest 管视角高光</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">表达方式组 · 同一实景的两种存法</div>
+<div class="parts">
+<button class="part" data-part="silhouette"><b>3DGS：显式表达</b><span>参数直存、逐个可寻址，所以能测量、剖切、算体积</span></button>
+<button class="part" data-part="camera"><b>NeRF：隐式表达（对照）</b><span>颜色藏在神经网络里，要查询才能得到——"看着好"但难算</span></button>
+</div>
+</div>
+
+<div class="bench">
+<div class="bsvg">
+<svg viewBox="0 0 300 220" role="img">
+<title>参数实验台：scale 与 rot 如何决定椭球形状</title>
+<line x1="150" y1="12" x2="150" y2="208" stroke="#ECEAE2" stroke-dasharray="3,3"/>
+<line x1="16" y1="120" x2="284" y2="120" stroke="#ECEAE2" stroke-dasharray="3,3"/>
+<path id="tbPath" d="" fill="#EF9F27" fill-opacity="0.35" stroke="#C46A0A" stroke-width="1.6"/>
+<circle cx="150" cy="120" r="2.5" fill="#1F1E1A"/>
+<text class="ts" x="150" y="215" text-anchor="middle">μ 固定，动 s 与 θ：Σ = R·diag(s²)·Rᵀ 的 1σ 截面</text>
+</svg>
+</div>
+<div class="bctrl">
+<label>scale_x <input type="range" id="tbSx" min="4" max="110" value="72"><span class="bv" id="tbSxV">72</span></label>
+<label>scale_y <input type="range" id="tbSy" min="4" max="110" value="22"><span class="bv" id="tbSyV">22</span></label>
+<label>旋转 θ <input type="range" id="tbRot" min="0" max="180" value="28"><span class="bv" id="tbRotV">28°</span></label>
+<label>opacity <input type="range" id="tbA" min="5" max="100" value="70"><span class="bv" id="tbAV">0.70</span></label>
+<div class="bread" id="tbRead"></div>
+</div>
+</div>
+
+<p class="hint">五个参数都定下来了，可"实景"是几百万个椭球一起表示的——一条视线穿过它们时，颜色怎么合成一个像素？进入动态分析。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">3</span><h2>动态分析：一条光线如何穿景成像</h2></div>
+<p class="sec-sub">用动画下方的步骤点逐帧走完一次完整扫描（约 9 秒一循环）。</p>
+<div class="quote">「它如何演变与运作？关注时间轴上的发展规律、行为模式和内部流程。核心方法是流程分析、行为追溯。」<i>—— 人月聊IT · 思维系列</i></div>
+<p><b>操作：</b>点步骤条逐帧走。第一遍只看右上角<b>像素色块和透明度余量条</b>（它就是 α 混合的实时结果）；第二遍同时看左上角<b>基元参数检视</b>——每次命中的是哪种椭球、α 多大。</p>
+<table class="grid">
+<tr><th>阶段（相位）</th><th>光线指向</th><th>命中对象</th><th>α 混合状态</th><th>这一步在干什么</th></tr>
+<tr><td>① 0°</td><td>未发射</td><td>—</td><td>—</td><td>看清"椭球群＝实景"：虚线轮廓内全是基元</td></tr>
+<tr><td>② 80°</td><td>左上</td><td>建筑墙面</td><td>单层高 α</td><td class="hot">扁椭球（一轴大、一轴小）拼出平整墙面</td></tr>
+<tr><td>③ 170°</td><td>右上</td><td>树冠顶部</td><td>开始多层累加</td><td>进入半透明区，透明余量 T 开始下降</td></tr>
+<tr><td>④ 280°</td><td>正右</td><td>树冠核心</td><td>3~4 层叠加</td><td class="hot">C = Σ cᵢαᵢ∏(1−αⱼ) 逐层生效</td></tr>
+<tr><td>⑤ 380°</td><td>右偏下</td><td>树冠边缘 → 远处墙面</td><td>先亮后暗</td><td>边缘 α 小，后面颜色透出：柔边的来历</td></tr>
+<tr><td>⑥ 470°</td><td>右下</td><td>树干 → 远处墙面</td><td>近处先混合</td><td class="hot">按深度排序，近处 α 把远处压暗：遮挡</td></tr>
+<tr><td>⑦ 560°</td><td>右下</td><td>稀疏小椭球</td><td>几乎透明</td><td>没高斯的地方像素保留背景：密度＝质量</td></tr>
+<tr><td>⑧ 660°</td><td>贴地</td><td>地面薄层</td><td>扫完收尾</td><td>一条光线＝一个像素；数百万条并行＝整幅图</td></tr>
+</table>
+<p><b>容易错过的两处：</b>一是第⑥步——远处墙面颜色明明更深，却因为排在近处树干之后被压暗，这是<b>深度排序</b>在起作用；二是右上角余量条最右端的浅色段，它就是剩下的透明度 T，最终混进背景色。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">4</span><h2>动静融合：部件如何协同出"既好看又能算"</h2></div>
+<p class="sec-sub">把数据结构与渲染流程叠在一起——这才是理解的完成态。</p>
+<div class="quote">「动静融合的关键是建立映射：将组成部件与操作步骤一一对应，理解各部件如何协同产生外在行为。」<i>—— 人月聊IT · 思维系列</i></div>
+<table class="grid">
+<tr><th>部件 ＼ 阶段</th><th>初始化（点云起步）</th><th>训练优化（调参贴形）</th><th>投影·排序</th><th>α 混合成像</th></tr>
+<tr><td>μ 位置群</td><td class="hot">SfM 稀疏点当初值</td><td class="act">梯度微挪 + 致密化补点</td><td>决定与视线的交点次序</td><td class="act">决定混合顺序</td></tr>
+<tr><td>Σ 形状（scale＋rot）</td><td>各向同性小球起步</td><td class="act">贴着物体表面拉扁、转向</td><td class="hot">Σ′ = J·W·Σ·Wᵀ·Jᵀ 投影到屏幕</td><td>决定每个像素的覆盖</td></tr>
+<tr><td>opacity</td><td>统一初值</td><td class="hot">该透明的压到 0（剪枝）</td><td>参与排序截断</td><td class="hot">逐层折算权重 αᵢ·T</td></tr>
+<tr><td>SH 颜色</td><td>按邻点颜色初始化</td><td class="act">f_dc 调基础色、f_rest 调高光</td><td>不参与几何</td><td class="hot">提供被混合的颜色 cᵢ</td></tr>
+<tr><td>渲染器（排序＋混合）</td><td>—</td><td>—</td><td class="act">深度排序</td><td class="hot">输出像素，与照片比差异回传梯度</td></tr>
+</table>
+<svg viewBox="0 0 880 88" role="img" style="margin:14px 0 4px">
+<title>表示与能力的接力：从照片到可计算的实景</title>
+<g font-size="12" font-family="Microsoft YaHei">
+<rect x="6" y="24" width="104" height="40" rx="8" fill="#FBFAF6" stroke="#D3D1C7"/><text x="58" y="48" text-anchor="middle" fill="#1F1E1A">多视角照片</text>
+<rect x="128" y="24" width="104" height="40" rx="8" fill="#FBFAF6" stroke="#D3D1C7"/><text x="180" y="48" text-anchor="middle" fill="#1F1E1A">SfM 位姿+点云</text>
+<rect x="250" y="24" width="118" height="40" rx="8" fill="#FFF1D6" stroke="#EF9F27"/><text x="309" y="48" text-anchor="middle" fill="#854F0B" font-weight="600">训练：调 59 个参数</text>
+<rect x="386" y="24" width="112" height="40" rx="8" fill="#FFF1D6" stroke="#EF9F27"/><text x="442" y="48" text-anchor="middle" fill="#854F0B" font-weight="600">.ply 椭球集合</text>
+<rect x="516" y="24" width="112" height="40" rx="8" fill="#FBFAF6" stroke="#D3D1C7"/><text x="572" y="48" text-anchor="middle" fill="#1F1E1A">α 混合渲染：看着好</text>
+<rect x="646" y="24" width="112" height="40" rx="8" fill="#FBFAF6" stroke="#D3D1C7"/><text x="702" y="48" text-anchor="middle" fill="#1F1E1A">几何量：测·切·算</text>
+<rect x="776" y="24" width="98" height="40" rx="8" fill="#1F1E1A"/><text x="825" y="48" text-anchor="middle" fill="#FAC775">能算的实景</text>
+<g stroke="#C46A0A" stroke-width="1.6" fill="none">
+<line x1="110" y1="44" x2="124" y2="44"/><line x1="232" y1="44" x2="246" y2="44"/><line x1="368" y1="44" x2="382" y2="44"/><line x1="498" y1="44" x2="512" y2="44"/><line x1="628" y1="44" x2="642" y2="44"/><line x1="758" y1="44" x2="772" y2="44"/>
+</g>
+</g>
+</svg>
+<p>"看着好"与"能算"不是两个功能，是同一份显式参数的两面：渲染消费 α 与 SH，几何能力消费 μ 与 Σ。换成 NeRF 的隐式表达，前半条链还在，后半条链就断了。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">5</span><h2>环境场景：它依赖什么才能工作</h2></div>
+<p class="sec-sub">主体之外，还有一圈支撑系统。</p>
+<div class="quote">「对事物的认识 = 空间属性 + 时间属性 + 环境属性（外在关系和依赖）。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="envcards">
+<div class="env"><b>多视角照片 ＋ SfM</b><span>提供训练信号和相机位姿，并给出点云初值——没有它，椭球群无从初始化</span></div>
+<div class="env"><b>可微光栅化训练器</b><span>梯度下降调 59 个参数，配合克隆、分裂、剪枝控制椭球数量与分布</span></div>
+<div class="env"><b>GPU 并行渲染</b><span>数百万基元排序与 α 混合必须在显卡上并行完成，才撑得起实时成像</span></div>
+<div class="env"><b>PLY 存储 ＋ 地理配准 ＋ 3D Tiles</b><span>把局部坐标的参数表配准到真实坐标系并流式加载，成果才能进入 GIS（手册第 4 章）</span></div>
+<div class="env"><b>GIS 下游能力约定</b><span>测量、剖切、体积三类能力都建立在"基元是显式几何"这一约定上</span></div>
+</div>
+<p>拆掉任何一个支撑系统，"看着好、能算"的行为立即消失：没有照片就没有训练信号，没有配准坐标就没有意义，没有显式参数就没有几何能力——这是画系统边界的原因。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">6</span><h2>复盘自测：学习-实践-复盘的闭环</h2></div>
+<p class="sec-sub">用自己的话能讲清楚，才算真的懂。</p>
+<div id="quiz"></div>
+</section>
+
+<div class="summary">
+<h2>一页带走</h2>
+<p class="chant">点云起步，椭球铺景；五组参数，一表写尽；投影排序，α 混合成像；显式可算，实景可量。</p>
+<p>· 方法：静态拆参数（59 个 float32 分 5 组），动态拆流程（发射→求交→排序→混合）。</p>
+<p>· 结构：几何组（μ、scale、rot → Σ）管形状，外观组（opacity、SH）管颜色与透明。</p>
+<p>· 行为：一条光线穿过椭球群，C = Σ cᵢαᵢ∏(1−αⱼ) 算出一个像素。</p>
+<p>· 协同："看着好"（渲染消费 α、SH）与"能算"（几何消费 μ、Σ）是同一份显式参数的两面。</p>
+</div>
+
+</div>
+<a class="btn backtop" href="#lab">↑ 回到动画</a>
+
+<script>
+(function(){
+// ============ [C] 主题专属数据 ============
+var PERIOD=9000;
+var PHASE_MAX=720;
+var STEPS=[
+{d:0,t:'高斯群＝实景',x:'虚线是真实轮廓，彩色椭球是 3DGS 的基元——实景被表示成几十万个这样的椭球。'},
+{d:80,t:'视线出发',x:'渲染＝从相机发出一条光线，求它依次穿过哪些高斯。此刻光线还没碰到任何椭球。'},
+{d:170,t:'命中墙面高斯',x:'墙是压扁的椭球（一轴大、一轴小），α 高达 0.9，像素颜色几乎就是它。'},
+{d:280,t:'穿过树冠',x:'多个半透明椭球重叠：颜色按 α·T 逐层累加，透明余量 T 一路变小。'},
+{d:380,t:'边缘半透明混合',x:'树冠边缘 α 小，后面椭球的颜色透出来——3DGS 的柔边就是这样混合出来的。'},
+{d:470,t:'排序：近处先混合',x:'先穿树干、再到远处墙面：远处的颜色被近处的透明度压暗——深度排序的意义。'},
+{d:560,t:'稀疏区：没高斯就透',x:'椭球稀疏的地方贡献很小，像素大量保留背景——表示密度决定成像质量。'},
+{d:660,t:'扫完一行像素',x:'一条光线＝一个像素；数百万条光线并行求交＋混合，就拼出整幅实景图像。'}
+];
+var PARTS={
+'mu':['camG','rayLine'],
+'sigma':['g0','g8','g11'],
+'opacity':['g13','g14','g21'],
+'sh':['g8','g20'],
+'silhouette':['sil'],
+'camera':['camG','rayLine']
+};
+var QUIZ=[
+{q:'用"动静结合"观察一个事物，正确的是哪三条线？',opts:['外观、性能、价格','静态结构、动态生命周期、环境场景','输入、输出、反馈'],a:1,exp:'方法论原文：静态看构成，动态看流程，环境看依赖。本页六节正是按这条链组织的。'},
+{q:'一个高斯基元（3 阶球谐，59 个 float32）里【不】包含哪一项？',opts:['三轴尺度 scale','顶点连接关系（面片）','球谐颜色系数 SH'],a:1,exp:'3DGS 没有网格连接——它是独立椭球的参数集合，这是它区别于 Mesh 的根本点。'},
+{q:'scale 为什么存成 log 空间、用前必须 exp() 还原？',opts:['尺度跨越多个数量级，对数域优化更稳','为了加密数据','为了节省一半存储'],a:0,exp:'细到毫米电线、大到整面墙，尺度跨数量级；log 域梯度均衡且不会越界。忘了还原会"大几个数量级"。'},
+{q:'一条光线先穿过 α=0.5 的红椭球，再穿过 α=0.8 的蓝椭球，像素大约是什么颜色？',opts:['几乎纯蓝','红约占一半、蓝被削弱后透出一部分','几乎纯红'],a:1,exp:'近处先混合：红贡献 0.5；透明余量 T 剩 0.5，蓝再贡献 0.8×0.5=0.4，最后剩 0.1 给背景。'},
+{q:'为什么 3DGS 既"看着好"又能"测量、剖切、算体积"？',opts:['因为照片分辨率足够高','因为参数是显式的：渲染消费 α 与 SH，几何能力直接从 μ 与 Σ 计算','因为它内部还训练了一个神经网络'],a:1,exp:'显式表达是关键——同一份参数，渲染和几何两条能力链都能直接读。NeRF 隐式表达就断了后半条链。'}
+];
+// ============ 场景数据：26 个高斯基元（2D 剖面） ============
+var GAUSS=[
+/* 建筑墙面 g0-g7 */
+{id:'g0',cx:405,cy:210,rx:16,ry:50,rot:-2,a:0.90,c:[122,138,160],cat:'建筑墙面'},
+{id:'g1',cx:445,cy:210,rx:16,ry:50,rot:2,a:0.88,c:[139,155,176],cat:'建筑墙面'},
+{id:'g2',cx:405,cy:272,rx:16,ry:52,rot:-2,a:0.92,c:[122,138,160],cat:'建筑墙面'},
+{id:'g3',cx:445,cy:272,rx:16,ry:52,rot:2,a:0.90,c:[139,155,176],cat:'建筑墙面'},
+{id:'g4',cx:405,cy:334,rx:16,ry:52,rot:-2,a:0.92,c:[122,138,160],cat:'建筑墙面'},
+{id:'g5',cx:445,cy:334,rx:16,ry:52,rot:2,a:0.90,c:[139,155,176],cat:'建筑墙面'},
+{id:'g6',cx:405,cy:394,rx:16,ry:50,rot:-2,a:0.92,c:[122,138,160],cat:'建筑墙面'},
+{id:'g7',cx:445,cy:394,rx:16,ry:50,rot:2,a:0.90,c:[139,155,176],cat:'建筑墙面'},
+/* 屋檐 g8 */
+{id:'g8',cx:424,cy:178,rx:80,ry:15,rot:-1,a:0.92,c:[166,91,59],cat:'屋檐'},
+/* 建筑与树之间低矮灌木 g9-g10 */
+{id:'g9',cx:520,cy:420,rx:26,ry:10,rot:-4,a:0.50,c:[107,142,78],cat:'低矮灌木'},
+{id:'g10',cx:548,cy:427,rx:22,ry:9,rot:3,a:0.45,c:[107,142,78],cat:'低矮灌木'},
+/* 树冠 g11-g15 */
+{id:'g11',cx:600,cy:285,rx:44,ry:30,rot:-15,a:0.60,c:[94,140,74],cat:'树冠'},
+{id:'g12',cx:652,cy:268,rx:46,ry:32,rot:12,a:0.72,c:[110,156,80],cat:'树冠'},
+{id:'g13',cx:692,cy:302,rx:40,ry:28,rot:28,a:0.50,c:[123,170,92],cat:'树冠边缘'},
+{id:'g14',cx:622,cy:338,rx:38,ry:26,rot:-6,a:0.66,c:[85,127,65],cat:'树冠'},
+{id:'g15',cx:668,cy:346,rx:30,ry:20,rot:15,a:0.50,c:[110,156,80],cat:'树冠边缘'},
+/* 树干 g16 */
+{id:'g16',cx:655,cy:388,rx:9,ry:46,rot:3,a:0.92,c:[122,82,50],cat:'树干'},
+/* 远处建筑 g17-g20 */
+{id:'g17',cx:790,cy:300,rx:14,ry:60,rot:0,a:0.80,c:[154,163,181],cat:'远处墙面'},
+{id:'g18',cx:820,cy:310,rx:14,ry:55,rot:2,a:0.75,c:[154,163,181],cat:'远处墙面'},
+{id:'g19',cx:848,cy:320,rx:13,ry:50,rot:-2,a:0.70,c:[139,155,176],cat:'远处墙面'},
+{id:'g20',cx:820,cy:258,rx:58,ry:12,rot:1,a:0.78,c:[168,127,99],cat:'远处屋檐'},
+/* 远处灌木 g21-g22 */
+{id:'g21',cx:800,cy:412,rx:32,ry:12,rot:-4,a:0.50,c:[123,139,87],cat:'远处灌木'},
+{id:'g22',cx:856,cy:424,rx:34,ry:11,rot:3,a:0.45,c:[123,139,87],cat:'远处灌木'},
+/* 地面薄层 g23-g25 */
+{id:'g23',cx:700,cy:433,rx:48,ry:9,rot:-1,a:0.50,c:[138,155,107],cat:'地面薄层'},
+{id:'g24',cx:768,cy:437,rx:52,ry:8,rot:2,a:0.45,c:[138,155,107],cat:'地面薄层'},
+{id:'g25',cx:836,cy:433,rx:42,ry:9,rot:-2,a:0.50,c:[138,155,107],cat:'地面薄层'}
+];
+// ============ 通用脚手架 ============
+var btn=document.getElementById('engBtn'),spd=document.getElementById('engSpd'),
+spdV=document.getElementById('engSpdV');
+var stepBar=document.getElementById('stepBar'),
+stepT=document.getElementById('stepT'),stepX=document.getElementById('stepX');
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mode='auto',run=!reduced,speed=1,phase=0,last=performance.now();
+var dots=[];
+for(var s=0;s<STEPS.length;s++){
+(function(n){
+var b=document.createElement('button');
+b.className='stepnode';
+b.innerHTML='<span class="dot">'+(n+1)+'</span><span class="lab2">'+STEPS[n].t+'</span>';
+b.onclick=function(){goStep(n);};
+stepBar.appendChild(b);dots.push(b);
+})(s);
+}
+window.stepIdx=-1;   /* 挂到 window：HTML 内联 onclick="goStep(stepIdx±1)" 需要全局可读 */
+function setAuto(on){
+mode='auto';run=on;
+btn.textContent=on?'暂停':'播放';
+if(on){
+stepIdx=-1;
+dots.forEach(function(d){d.classList.remove('on');});
+stepT.textContent='自动运转模式';
+stepX.textContent='点下方步骤点可切换到分步演示，随你点击定格。';
+}
+}
+window.goStep=function(i){
+stepIdx=(i+STEPS.length)%STEPS.length;
+mode='step';run=false;
+phase=STEPS[stepIdx].d/PHASE_MAX*PERIOD;
+btn.textContent='继续自动运转';
+dots.forEach(function(d,n){d.classList.toggle('on',n===stepIdx);});
+stepT.textContent='第 '+(stepIdx+1)+'/'+STEPS.length+' 步 · 相位 '+STEPS[stepIdx].d+'° · '+STEPS[stepIdx].t;
+stepX.textContent=STEPS[stepIdx].x;
+};
+btn.textContent=run?'暂停':'播放';
+btn.onclick=function(){
+if(mode==='step'){setAuto(true);return;}
+setAuto(!run);
+};
+spd.oninput=function(){speed=parseFloat(spd.value);spdV.textContent=speed+'×';};
+
+// ============ [A] 生成高斯椭球 ============
+var NS='http://www.w3.org/2000/svg';
+var gRoot=document.getElementById('gaussians');
+GAUSS.forEach(function(g){
+var e=document.createElementNS(NS,'ellipse');
+e.setAttribute('id',g.id);
+e.setAttribute('cx',g.cx);e.setAttribute('cy',g.cy);
+e.setAttribute('rx',g.rx);e.setAttribute('ry',g.ry);
+e.setAttribute('transform','rotate('+g.rot+' '+g.cx+' '+g.cy+')');
+e.setAttribute('fill','rgb('+g.c[0]+','+g.c[1]+','+g.c[2]+')');
+e.setAttribute('fill-opacity',g.a);
+e.setAttribute('stroke','#3B3A34');
+e.setAttribute('stroke-width','0.8');
+e.setAttribute('stroke-opacity','0.45');
+gRoot.appendChild(e);
+});
+// 命中标记 × 10
+var marksG=document.getElementById('hitMarks'),marks=[];
+for(var m=0;m<10;m++){
+var c=document.createElementNS(NS,'circle');
+c.setAttribute('r','4');c.setAttribute('opacity','0');
+c.setAttribute('stroke','#1F1E1A');c.setAttribute('stroke-width','1');
+marksG.appendChild(c);marks.push(c);
+}
+// 混合条 × 10 + 余量
+var accG=document.getElementById('accSegs'),segs=[];
+for(var a2=0;a2<10;a2++){
+var r=document.createElementNS(NS,'rect');
+r.setAttribute('y','97');r.setAttribute('height','22');r.setAttribute('width','0');
+accG.appendChild(r);segs.push(r);
+}
+var accRem=document.createElementNS(NS,'rect');
+accRem.setAttribute('y','97');accRem.setAttribute('height','22');
+accRem.setAttribute('fill','#EFEEE7');
+accG.appendChild(accRem);
+
+// ============ [B] 渲染数学（真实公式，非视觉近似） ============
+var CAMX=100,CAMY=300,BG=[236,239,244];
+var rayLine=document.getElementById('rayLine'),
+pixSw=document.getElementById('pixSw'),vT=document.getElementById('vT'),
+vNote=document.getElementById('vNote'),vMu=document.getElementById('vMu'),
+vS=document.getElementById('vS'),vR=document.getElementById('vR'),
+vA=document.getElementById('vA'),cCol=document.getElementById('cCol'),
+vCat=document.getElementById('vCat');
+function phiOf(th){
+var u=(th-40)/620;u=Math.max(0,Math.min(1,u));
+return (-12+24*u)*Math.PI/180;
+}
+/* 光线(起点 CAM, 方向 d) 与旋转椭球(中心c, 半轴rx/ry, 旋转rot)求交：
+   转到椭球局部系，解 (o'+td')x²/rx² + (o'+td')y²/ry² = 1 */
+function rayHit(g,dx,dy){
+var r=g.rot*Math.PI/180,cr=Math.cos(r),sr=Math.sin(r);
+var ox=CAMX-g.cx,oy=CAMY-g.cy;
+var oxr=ox*cr+oy*sr, oyr=-ox*sr+oy*cr;
+var dxr=dx*cr+dy*sr,  dyr=-dx*sr+dy*cr;
+var A=(dxr*dxr)/(g.rx*g.rx)+(dyr*dyr)/(g.ry*g.ry);
+var B=2*(oxr*dxr/(g.rx*g.rx)+oyr*dyr/(g.ry*g.ry));
+var C=(oxr*oxr)/(g.rx*g.rx)+(oyr*oyr)/(g.ry*g.ry)-1;
+var disc=B*B-4*A*C;
+if(disc<=1e-9||A<=1e-12)return -1;
+var t=(-B-Math.sqrt(disc))/(2*A);
+return t>1?t:-1;
+}
+var lastDominant=null,lastKey='';
+var cache={};
+function setTxt(el,key,v){
+if(cache[key]!==v){cache[key]=v;el.textContent=v;}
+}
+function tick(now){
+var dt=Math.min(50,now-last);last=now;
+if(run&&mode==='auto')phase=(phase+dt*speed)%PERIOD;
+var th=phase/PERIOD*PHASE_MAX;
+var rop=th<40?0:Math.min(1,(th-40)/25);
+var phi=phiOf(th),dx=Math.cos(phi),dy=Math.sin(phi);
+var tmax=(940-CAMX)/dx;
+if(Math.abs(dy)>1e-9){
+var ty=dy>0?(472-CAMY)/dy:(168-CAMY)/dy;
+if(ty>0)tmax=Math.min(tmax,ty);
+}
+rayLine.setAttribute('x2',(CAMX+tmax*dx).toFixed(1));
+rayLine.setAttribute('y2',(CAMY+tmax*dy).toFixed(1));
+rayLine.setAttribute('opacity',rop);
+var hits=[];
+if(rop>0){
+for(var i=0;i<GAUSS.length;i++){
+var t=rayHit(GAUSS[i],dx,dy);
+if(t>0)hits.push({g:GAUSS[i],t:t});
+}
+hits.sort(function(p,q){return p.t-q.t;});
+}
+/* 前向后 α 混合：C += c·α·T ; T *= (1-α) */
+var T=1,CR=0,CG=0,CB=0,dom=null,domW=-1,segsData=[];
+for(var h=0;h<hits.length&&T>0.004;h++){
+var g=hits[h].g,w=g.a*T;
+segsData.push({w:w,c:g.c});
+CR+=w*g.c[0];CG+=w*g.c[1];CB+=w*g.c[2];
+if(w>domW){domW=w;dom=g;}
+T*=(1-g.a);
+}
+/* 命中标记 */
+for(var mk=0;mk<marks.length;mk++){
+if(mk<segsData.length&&rop>0){
+var hpt=hits[mk];
+marks[mk].setAttribute('cx',(CAMX+hpt.t*dx).toFixed(1));
+marks[mk].setAttribute('cy',(CAMY+hpt.t*dy).toFixed(1));
+marks[mk].setAttribute('fill','rgb('+hpt.g.c[0]+','+hpt.g.c[1]+','+hpt.g.c[2]+')');
+marks[mk].setAttribute('opacity','1');
+}else marks[mk].setAttribute('opacity','0');
+}
+/* 混合条：每层宽度 ∝ 权重，剩余宽度 ∝ T */
+var xcur=700,BARW=190;
+for(var sg=0;sg<segs.length;sg++){
+if(sg<segsData.length){
+var wpx=Math.max(1.5,segsData[sg].w*BARW);
+segs[sg].setAttribute('x',xcur.toFixed(1));
+segs[sg].setAttribute('width',wpx.toFixed(1));
+segs[sg].setAttribute('fill','rgb('+segsData[sg].c[0]+','+segsData[sg].c[1]+','+segsData[sg].c[2]+')');
+segs[sg].setAttribute('opacity','0.95');
+xcur+=wpx;
+}else segs[sg].setAttribute('width','0');
+}
+accRem.setAttribute('x',Math.min(xcur,890).toFixed(1));
+accRem.setAttribute('width',Math.max(0,890-xcur).toFixed(1));
+/* 像素 = 混合色 + T·背景 */
+var pr=Math.round(CR+T*BG[0]),pg=Math.round(CG+T*BG[1]),pb=Math.round(CB+T*BG[2]);
+pixSw.setAttribute('fill','rgb('+pr+','+pg+','+pb+')');
+setTxt(vT,'vT','T='+T.toFixed(2));
+setTxt(vNote,'vN','命中 '+segsData.length+' 个 · 按深度从前到后');
+/* 主贡献基元：高亮 + 参数检视（dom 是 GAUSS 数据对象，操作 DOM 需按 id 取元素） */
+if(dom!==lastDominant){
+if(lastDominant){
+var pe=document.getElementById(lastDominant.id);
+if(pe)pe.setAttribute('stroke-width','0.8');
+}
+if(dom){
+var de=document.getElementById(dom.id);
+if(de)de.setAttribute('stroke-width','2.6');
+}
+lastDominant=dom;
+}
+if(dom&&rop>0){
+setTxt(vMu,'mu','(' +dom.cx+', '+dom.cy+')');
+setTxt(vS,'s','('+dom.rx+', '+dom.ry+')');
+setTxt(vR,'r',dom.rot+'°');
+setTxt(vA,'a',dom.a.toFixed(2));
+cCol.setAttribute('fill','rgb('+dom.c[0]+','+dom.c[1]+','+dom.c[2]+')');
+setTxt(vCat,'cat','· 类别：'+dom.cat+' —— 贡献权重 α·T = '+domW.toFixed(2));
+}else{
+setTxt(vMu,'mu','—');setTxt(vS,'s','—');setTxt(vR,'r','—');setTxt(vA,'a','—');
+cCol.setAttribute('fill','#EDEBE3');
+setTxt(vCat,'cat',rop>0?'· 光线未命中任何高斯基元':'· 光线未发射');
+}
+requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+/* 部件点选高亮 */
+document.querySelectorAll('.part').forEach(function(b){
+b.onclick=function(){
+var ids=PARTS[b.getAttribute('data-part')]||[];
+ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.add('hl');});
+document.getElementById('lab').scrollIntoView({behavior:'smooth',block:'start'});
+setTimeout(function(){ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.remove('hl');});},2200);
+};
+});
+/* 自测 */
+var qz=document.getElementById('quiz');
+QUIZ.forEach(function(it,qi){
+var d=document.createElement('div');d.className='q';
+var h='<div class="qt">'+(qi+1)+'. '+it.q+'</div>';
+it.opts.forEach(function(o,oi){h+='<button class="opt" data-qi="'+qi+'" data-oi="'+oi+'">'+o+'</button>';});
+h+='<div class="exp">'+it.exp+'</div>';
+d.innerHTML=h;qz.appendChild(d);
+});
+qz.addEventListener('click',function(e){
+var b=e.target.closest('.opt');if(!b)return;
+var box=b.parentElement;if(box.classList.contains('done'))return;
+box.classList.add('done');
+var qi=+b.getAttribute('data-qi'),oi=+b.getAttribute('data-oi');
+box.querySelectorAll('.opt').forEach(function(x){
+var xi=+x.getAttribute('data-oi');
+if(xi===QUIZ[qi].a)x.classList.add('right');
+else if(x===b)x.classList.add('wrong');
+});
+});
+/* 参数实验台：Σ = R·diag(s²)·Rᵀ 的 1σ 截面，参数式逐点重画 */
+var tbPath=document.getElementById('tbPath'),
+tbSx=document.getElementById('tbSx'),tbSy=document.getElementById('tbSy'),
+tbRot=document.getElementById('tbRot'),tbA=document.getElementById('tbA'),
+tbRead=document.getElementById('tbRead');
+function tbUpdate(){
+var sx=+tbSx.value,sy=+tbSy.value,rot=+tbRot.value,av=+tbA.value/100;
+document.getElementById('tbSxV').textContent=sx;
+document.getElementById('tbSyV').textContent=sy;
+document.getElementById('tbRotV').textContent=rot+'°';
+document.getElementById('tbAV').textContent=av.toFixed(2);
+var th2=rot*Math.PI/180,ct=Math.cos(th2),st=Math.sin(th2),d='';
+for(var k=0;k<=72;k++){
+var t=k/72*2*Math.PI;
+var ex=sx*Math.cos(t),ey=sy*Math.sin(t);
+var x=150+ex*ct-ey*st,y=120+ex*st+ey*ct;
+d+=(k===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
+}
+tbPath.setAttribute('d',d+'Z');
+tbPath.setAttribute('fill-opacity',(av*0.45).toFixed(2));
+var shape=(sx/sy>3||sy/sx>3)?'强各向异性（面片状，适合墙面、地面）':(sx/sy>1.6||sy/sx>1.6)?'中等各向异性（适合树冠、屋檐）':'接近各向同性（球状，常见于初始化起点）';
+tbRead.innerHTML='<b>读法：</b>s=('+sx+','+sy+')，θ='+rot+'°，α='+av.toFixed(2)+' —— '+shape+'。 α 越大颜色越实，越小越透。<br><b>协方差：</b>Σ = R(θ)·diag(s²)·Rᵀ(θ)，投影到屏幕再乘 Σ′ = J·W·Σ·Wᵀ·Jᵀ。';
+}
+tbSx.oninput=tbSy.oninput=tbRot.oninput=tbA.oninput=tbUpdate;
+tbUpdate();
+})();
+</script>
+</body>
+</html>

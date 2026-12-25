@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>最小二乘法完全图解 · 动静结合认知法</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;color:#1F1E1A;font-family:"Microsoft YaHei",sans-serif;line-height:1.75;font-size:15px}
+.page{max-width:920px;margin:0 auto;padding:0 20px 80px}
+.hero{padding:52px 0 26px;border-bottom:1px solid #ECEAE2}
+.hero .kicker{font-size:13px;color:#C46A0A;font-weight:500;letter-spacing:2px}
+.hero h1{font-size:29px;font-weight:600;margin:8px 0 10px;line-height:1.4}
+.hero p{color:#6B695F;margin:0;max-width:680px}
+.method-chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.method-chain .mnode{background:#1F1E1A;color:#F5F4EF;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:500}
+.method-chain .marr{color:#C46A0A;font-weight:600}
+.lab{background:#ffffff;padding:12px 0 10px;border-bottom:1px solid #ECEAE2}
+.lab .frame{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:14px;padding:6px 10px 2px}
+svg{width:100%;height:auto;display:block}
+.th{font-size:15px;font-weight:500;fill:#1F1E1A}
+.ts{font-size:12px;fill:#6B695F}
+.tb{font-size:12px;fill:#3B3A34}
+.tn{font-size:13px;font-weight:500;fill:#1F1E1A}
+.ctrl{display:flex;align-items:center;gap:14px;margin:6px 4px 2px;font-size:13px;color:#6B695F;flex-wrap:wrap}
+.btn{padding:5px 16px;border-radius:8px;border:1px solid #D3D1C7;background:#ffffff;color:#1F1E1A;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#888780}
+.btn.warn{background:#FFF6E8;border-color:#EF9F27;color:#854F0B}
+.spd{display:flex;align-items:center;gap:8px}
+.spd input{width:100px;accent-color:#C46A0A}
+.rpm{margin-left:auto;font-variant-numeric:tabular-nums}
+.stepbar{display:flex;align-items:center;gap:0;margin:8px 4px 0}
+.stepnode{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;background:none;border:none;font-family:inherit;padding:0}
+.stepnode .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid #B4B2A9;background:#fff;color:#6B695F;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:2}
+.stepnode .lab2{font-size:11px;color:#8A877C;margin-top:4px;white-space:nowrap}
+.stepnode:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 14px);right:calc(-50% + 14px);height:1.5px;background:#D3D1C7;z-index:1}
+.stepnode.on .dot{background:#EF9F27;border-color:#D97E06;color:#1F1E1A;font-weight:600}
+.stepnode.on .lab2{color:#854F0B;font-weight:600}
+.steppanel{display:flex;align-items:center;gap:12px;margin:8px 4px 2px;background:#FFF6E8;border:1px solid #F2D9A7;border-radius:10px;padding:8px 14px;font-size:13px}
+.steppanel .st{flex:none;font-weight:600;color:#854F0B;white-space:nowrap}
+.steppanel .sx{color:#3B3A34}
+.steppanel .snav{margin-left:auto;flex:none;display:flex;gap:8px}
+.steppanel .snav button{padding:3px 12px;font-size:12px}
+section{padding:36px 0 6px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-num{flex:none;width:30px;height:30px;border-radius:50%;background:#1F1E1A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.sec-head h2{font-size:21px;font-weight:600;margin:0}
+.sec-sub{color:#6B695F;font-size:14px;margin:0 0 16px 42px}
+.quote{border-left:3px solid #EF9F27;background:#FBFAF6;padding:10px 16px;margin:0 0 18px 42px;font-size:13px;color:#6B695F;border-radius:0 8px 8px 0}
+.quote i{font-style:normal;color:#8A877C}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:16px}
+.flow .node{background:#fff;border:1px solid #D3D1C7;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:500}
+.flow .arr{color:#C46A0A;font-weight:600}
+.partgroup{margin-bottom:16px}
+.partgroup .gname{font-size:13px;font-weight:600;color:#854F0B;margin-bottom:8px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.part{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s;text-align:left;font-family:inherit;font-size:14px}
+.part:hover{border-color:#C46A0A}
+.part b{display:block;font-weight:600;margin-bottom:2px}
+.part span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.hint{font-size:13px;color:#C46A0A;margin:10px 0 0}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+table.grid td,table.grid th{border:1px solid #ECEAE2;padding:9px 10px;text-align:center}
+table.grid th{background:#FBFAF6;font-weight:600}
+table.grid td:first-child{font-weight:600;text-align:left;background:#FBFAF6}
+table.grid td.hot{background:#FFF1D6;color:#854F0B;font-weight:600}
+table.grid td.act{background:#FAEEDA}
+.envcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.env{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;background:#fff}
+.env b{display:block;font-weight:600;margin-bottom:2px;font-size:14px}
+.env span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.q{border:1px solid #ECEAE2;border-radius:12px;padding:16px;margin-bottom:14px;background:#fff}
+.q .qt{font-weight:600;margin-bottom:10px}
+.q .opt{display:block;width:100%;text-align:left;border:1px solid #ECEAE2;background:#FBFAF6;border-radius:8px;padding:9px 14px;margin:6px 0;cursor:pointer;font-size:14px;font-family:inherit}
+.q .opt:hover{border-color:#888780}
+.q .opt.right{background:#EAF3DE;border-color:#639922}
+.q .opt.wrong{background:#FCEBEB;border-color:#E24B4A}
+.q .exp{display:none;font-size:13px;color:#6B695F;margin-top:8px;border-top:1px dashed #ECEAE2;padding-top:8px}
+.q.done .exp{display:block}
+.summary{background:#1F1E1A;color:#F5F4EF;border-radius:14px;padding:26px 28px;margin-top:40px}
+.summary h2{margin:0 0 10px;font-size:19px}
+.summary p{margin:6px 0;color:#D3D1C7;font-size:14px}
+.summary .chant{font-size:17px;color:#FAC775;font-weight:600;letter-spacing:1px}
+.backtop{position:fixed;right:22px;bottom:22px;z-index:20}
+#eng .hl,#eng .hl *{stroke:#D96C06 !important}
+.note{font-size:13px;color:#6B695F;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+<div class="kicker">INTERACTIVE LESSON · 动静结合认知法</div>
+<h1>最小二乘法：从带误差观测到唯一最优解，完整看懂一条准则</h1>
+<p>认识一个准则有两条线：<b>静态要素</b>（观测、权、残差、目标函数）和<b>动态求解</b>（候选值滑动、平方和下降到极小值）。本页按「表象 → 结构 → 流程 → 融合」的认知链组织，动画支持<b>自动运转</b>与<b>分步点击</b>两种模式。算例取自结点水准平差，数字均可复核。</p>
+<div class="method-chain">
+<span class="mnode">① 表象观察（黑盒）</span><span class="marr">→</span>
+<span class="mnode">② 静态分解（结构）</span><span class="marr">→</span>
+<span class="mnode">③ 动态分析（流程）</span><span class="marr">→</span>
+<span class="mnode">④ 动静融合（协同）</span><span class="marr">→</span>
+<span class="mnode">⑤ 环境场景（关系）</span><span class="marr">→</span>
+<span class="mnode">⑥ 复盘自测（闭环）</span>
+</div>
+</header>
+
+<div class="lab" id="lab">
+<div class="frame">
+<svg id="eng" viewBox="0 0 1000 560" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>最小二乘水准平差求解动画</title>
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="8" stroke="#B4B2A9" stroke-width="0.7"/>
+</pattern>
+</defs>
+<text class="th" x="500" y="24" text-anchor="middle">结点水准平差 · 候选高程滑动与加权残差平方和变化</text>
+<text class="ts" x="500" y="44" text-anchor="middle">基准高程 105.000 m · 纵轴单位 mm · 路线①长 4.0 km（权 0.25） · 路线②长 2.0 km（权 0.50）</text>
+
+<!-- 左：水准标尺与残差 -->
+<g id="ruler">
+<line x1="170" y1="90" x2="170" y2="310" stroke="#3B3A34" stroke-width="1.5"/>
+<g stroke="#3B3A34" stroke-width="1">
+<line x1="164" y1="100" x2="176" y2="100"/><line x1="164" y1="150" x2="176" y2="150"/>
+<line x1="164" y1="200" x2="176" y2="200"/><line x1="164" y1="250" x2="176" y2="250"/>
+<line x1="164" y1="300" x2="176" y2="300"/>
+</g>
+<text class="ts" x="156" y="104" text-anchor="end">+8</text>
+<text class="ts" x="156" y="154" text-anchor="end">+6</text>
+<text class="ts" x="156" y="204" text-anchor="end">+4</text>
+<text class="ts" x="156" y="254" text-anchor="end">+2</text>
+<text class="ts" x="156" y="304" text-anchor="end">0</text>
+<text class="ts" x="120" y="78">高程标尺（相对 105.000 m）</text>
+</g>
+
+<!-- 观测点 -->
+<g id="obs1">
+<line id="v1line" x1="150" y1="100" x2="150" y2="100" stroke="#C46A0A" stroke-width="3" stroke-linecap="round"/>
+<rect x="143" y="93" width="14" height="14" rx="3" fill="#1F1E1A"/>
+<text class="tb" x="200" y="98">路线① 观测 105.008 m · p₁=0.25</text>
+<text class="ts" x="200" y="114">4.0 km，精度低，权小</text>
+</g>
+<g id="obs2">
+<line id="v2line" x1="190" y1="300" x2="190" y2="300" stroke="#C46A0A" stroke-width="4.5" stroke-linecap="round"/>
+<rect x="183" y="293" width="14" height="14" rx="3" fill="#1F1E1A" stroke="#3B3A34" stroke-width="1.5"/>
+<text class="tb" x="200" y="296">路线② 观测 105.000 m · p₂=0.50</text>
+<text class="ts" x="200" y="312">2.0 km，精度高，权大</text>
+</g>
+
+<!-- 候选 P 点 -->
+<g id="cand">
+<line id="candLine" x1="130" y1="233" x2="210" y2="233" stroke="#D96C06" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle id="ptP" cx="170" cy="233" r="8" fill="#EF9F27" stroke="#D96C06" stroke-width="1.5"/>
+<text id="ptPlab" class="tn" x="170" y="220" text-anchor="middle">候选 P</text>
+</g>
+
+<!-- 右：目标函数曲线 -->
+<g id="goal">
+<line x1="560" y1="300" x2="910" y2="300" stroke="#3B3A34" stroke-width="1.5"/>
+<line x1="560" y1="100" x2="560" y2="300" stroke="#3B3A34" stroke-width="1.5"/>
+<text class="ts" x="910" y="318" text-anchor="end">候选高程 h（mm）</text>
+<text class="ts" x="556" y="96" text-anchor="end">[pvv]</text>
+<g stroke="#ECEAE2" stroke-width="0.8">
+<line x1="645" y1="100" x2="645" y2="300"/><line x1="730" y1="100" x2="730" y2="300"/>
+<line x1="815" y1="100" x2="815" y2="300"/><line x1="560" y1="241" x2="910" y2="241"/>
+<line x1="560" y1="182" x2="910" y2="182"/><line x1="560" y1="123" x2="910" y2="123"/>
+</g>
+<path id="curvePath" fill="none" stroke="#3B3A34" stroke-width="2"/>
+<line id="dashH" x1="0" y1="0" x2="0" y2="300" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 3"/>
+<circle id="cursor" r="7" fill="#EF9F27" stroke="#D96C06" stroke-width="1.5"/>
+<text id="minMark" class="tb" x="673.6" y="252" text-anchor="middle">碗底 10.67</text>
+</g>
+
+<!-- 读数面板 -->
+<g id="readout" font-family="Microsoft YaHei,sans-serif">
+<rect x="60" y="372" width="250" height="74" rx="10" fill="#fff" stroke="#ECEAE2"/>
+<text class="ts" x="76" y="394">候选高程 ĥ</text>
+<text id="hRead" class="tn" x="76" y="420">—</text>
+<rect x="350" y="372" width="270" height="74" rx="10" fill="#fff" stroke="#ECEAE2"/>
+<text class="ts" x="366" y="394">改正数 v₁ / v₂（mm）</text>
+<text id="vRead" class="tn" x="366" y="420">—</text>
+<rect x="660" y="372" width="280" height="74" rx="10" fill="#FFF6E8" stroke="#F2D9A7"/>
+<text class="ts" x="676" y="394">加权残差平方和 [pvv]</text>
+<text id="sRead" class="tn" x="676" y="420" fill="#854F0B">—</text>
+</g>
+<text class="ts" x="60" y="478">读数口径：v = 平差值 − 观测值；[pvv] = p₁v₁² + p₂v₂²。最优解 = 使 [pvv] 最小的那一组参数。</text>
+</svg>
+<div class="ctrl">
+<button class="btn" id="engBtn">暂停</button>
+<span class="spd"><span>速度</span><input type="range" id="engSpd" min="0.25" max="2.5" step="0.25" value="1"><span id="engSpdV">1×</span></span>
+<span class="rpm" id="engNote">候选值沿可行区间往复滑动（演示速度）</span>
+</div>
+<div class="stepbar" id="stepBar"></div>
+<div class="steppanel">
+<span class="st" id="stepT">自动运转模式</span>
+<span class="sx" id="stepX">点下方步骤点可切换到分步演示：求解过程被切成 8 个关键时刻，随你点击定格。</span>
+<span class="snav">
+<button class="btn" onclick="goStep(stepIdx-1)">‹ 上一步</button>
+<button class="btn warn" onclick="goStep(stepIdx+1)">下一步 ›</button>
+</span>
+</div>
+</div>
+</div>
+
+<section>
+<div class="sec-head"><span class="sec-num">1</span><h2>表象观察：先把它当黑盒</h2></div>
+<p class="sec-sub">第一步不拆准则，只看它对外处理什么、产出什么。</p>
+<div class="quote">「对事物的观察包括了静态结构 + 动态生命周期 + 环境场景三个方面的内容。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>从外部看，最小二乘做的事只有一件：<b>接收一组彼此不完全一致、且各带误差的观测，输出一组唯一的最优成果</b>。测量里的水准/导线平差、回归分析里的直线拟合、摄影测量里的空三加密，入口都是这个形态：</p>
+<div class="flow">
+<span class="node">带误差的多余观测（高差 / 角度 / 坐标 / 像点）</span><span class="arr">→</span>
+<span class="node">最小二乘准则（黑盒）</span><span class="arr">→</span>
+<span class="node">唯一最优平差值 / 拟合参数</span>
+<span class="node">残差 + 精度指标（副产品）</span>
+</div>
+<p>黑盒观察的结论：这是一条<b>从含误差观测中锁定最优解的解算准则</b>。带着这个结论，现在打开黑盒。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">2</span><h2>静态分解：它由什么要素组成</h2></div>
+<p class="sec-sub">打开黑盒，沿空间维度拆解。点要素卡片，动画中对应部分会亮成琥珀色。</p>
+<div class="quote">「它由什么构成？核心方法是分解、分类、结构化——分解需符合 MECE 法则，同层必须粒度一致。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>准则本体可按功能分成<b>三组要素</b>，互不遗漏、互不重叠：</p>
+<div class="partgroup">
+<div class="gname">观测与误差 —— 准则处理的原始材料</div>
+<div class="parts">
+<button class="part" data-part="obs"><b>观测值 lᵢ</b><span>带误差的测量结果。本例两条路线测得的 P 点高程，互差 8 mm。</span></button>
+<button class="part" data-part="res"><b>改正数（残差）vᵢ</b><span>观测值与平差值之差，vᵢ = 平差值 − 观测值，反映观测被修正了多少。</span></button>
+<button class="part" data-part="weight"><b>权 pᵢ</b><span>观测精度的话语权，与观测方差成反比；权大的观测在准则中分量更重。</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">准则与参数 —— 判定"最优"的尺子</div>
+<div class="parts">
+<button class="part" data-part="param"><b>待求参数</b><span>本例是 P 点高程；回归拟合中是直线的截距与斜率；空三中是影像外方位元素与地面点坐标。</span></button>
+<button class="part" data-part="goal"><b>目标函数 [pvv]</b><span>加权残差平方和：[pvv] = Σ pᵢvᵢ²，是被最小化的目标。</span></button>
+<button class="part" data-part="best"><b>最优解</b><span>在所有候选参数中，使 [pvv] 真正取最小值的那一组；不是约定，是可逐点验证的极值。</span></button>
+</div>
+</div>
+<div class="partgroup">
+<div class="gname">解算与评定 —— 求出结果并给出精度</div>
+<div class="parts">
+<button class="part" data-part="normal"><b>极值条件 / 法方程</b><span>目标函数对各待求参数偏导为零，联立得到法方程，解出最优参数。</span></button>
+<button class="part" data-part="redun"><b>多余观测数 r</b><span>观测个数减去未知数个数；r &gt; 0 才有条件评定成果精度。</span></button>
+<button class="part" data-part="mse"><b>精度评定</b><span>单位权中误差 m₀ = √([pvv]/r)，再经协因数传播得到待定点位/高程中误差。</span></button>
+</div>
+</div>
+<p class="hint">静态分解只回答了"有什么"。这些要素如何配合，从一组观测走到唯一最优解？必须切换到时间维度——下一节。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">3</span><h2>动态分析：求解过程如何运转</h2></div>
+<p class="sec-sub">用动画下方的步骤点逐帧走完一次完整求解。</p>
+<div class="quote">「它如何演变与运作？关注时间轴上的发展规律、行为模式和内部流程。核心方法是流程分析、行为追溯。」<i>—— 人月聊IT · 思维系列</i></div>
+<p><b>操作：</b>点击步骤条圆点或"下一步"按钮，画面定格在对应阶段。建议走两遍：第一遍只看左侧标尺上候选 P 的位置与两条残差线长度，第二遍同时看右侧碗形曲线上游标点的高度变化。</p>
+<table class="grid">
+<tr><th>阶段</th><th>候选 h（mm）</th><th>v₁（路线①）</th><th>v₂（路线②）</th><th>[pvv]</th><th>这一步在干什么</th></tr>
+<tr><td>① 观测就位</td><td>待定</td><td>—</td><td>—</td><td>—</td><td>两条路线测同一点，结果相差 8 mm，P 该取多少暂无答案</td></tr>
+<tr><td>② 加权平均候选</td><td>2.67</td><td>−5.3</td><td>+2.7</td><td>10.67</td><td>按权加权平均得 ĥ=105.0027 m，先记下这组残差</td></tr>
+<tr><td>③ 取平方的理由</td><td>2.67</td><td>−5.3</td><td>+2.7</td><td>10.67</td><td>正负残差直接相加会抵消；取平方后不抵消，且重点压制大偏差</td></tr>
+<tr><td>④ 定权分配改正</td><td>2.67</td><td>−5.3</td><td>+2.7</td><td>10.67</td><td>权大的路线②只动 2.7 mm，权小的路线①动 5.3 mm，改正数绝对值与权成反比</td></tr>
+<tr><td>⑤ 候选左移</td><td>0.00</td><td>−8.0</td><td>0.0</td><td class="hot">16.00</td><td>P 挪到 105.000 m，残差平方和升到 16.00，大于最小值</td></tr>
+<tr><td>⑥ 沿目标函数滑动</td><td>2.00</td><td>−6.0</td><td>+2.0</td><td>11.00</td><td>候选每动一点，[pvv] 跟着变；此时游标仍在碗壁上</td></tr>
+<tr><td>⑦ 候选右移</td><td>8.00</td><td>0.0</td><td>+8.0</td><td class="hot">32.00</td><td>P 挪到 105.008 m，残差平方和升到 32.00，更大</td></tr>
+<tr><td>⑧ 回到碗底</td><td>2.67</td><td>−5.3</td><td>+2.7</td><td class="hot">10.67</td><td>左右挪动 [pvv] 都变大，该位置即最小二乘解</td></tr>
+</table>
+<p>两个容易错过、值得分步细看的点：① 第 ③ 步，+5.3 与 −2.7 若直接相加只剩 2.6，看似"误差很小"，实际两个观测都被歪曲；平方正是为了堵住这条抵消通道。② 第 ⑤⑦ 步是<b>当场验证</b>：最优不是"感觉最合适"，而是挪到别处目标函数都上升。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">4</span><h2>动静融合：要素如何协同出唯一最优解</h2></div>
+<p class="sec-sub">把第 2 节的"结构"和第 3 节的"流程"叠在一起——这才是理解的完成态。</p>
+<div class="quote">「动静融合的关键是建立映射：将组成部件与操作步骤一一对应，理解各部件如何协同产生外在行为。系统 = 元素 + 连接 + 目标。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>第一张映射表：<b>每个要素在求解各阶段承担什么角色</b>。读法：竖着看是一个阶段的全体协同，横着看是一个要素的完整职责。</p>
+<table class="grid">
+<tr><th>要素 ＼ 阶段</th><th>① 就位</th><th>② 候选</th><th>③ 平方</th><th>④ 定权</th><th>⑤⑦ 两侧验证</th><th>⑧ 碗底</th></tr>
+<tr><td>观测值 lᵢ</td><td class="act">给出两个高程</td><td>作为残差基准</td><td>作为残差基准</td><td>作为残差基准</td><td class="act">作为残差基准</td><td>作为残差基准</td></tr>
+<tr><td>权 pᵢ</td><td>按路线长度定权</td><td>进入加权平均</td><td>—</td><td class="hot">决定改正分配比例</td><td>进入加权平方和</td><td>进入加权平方和</td></tr>
+<tr><td>残差 vᵢ</td><td>尚未产生</td><td class="act">算出两组差值</td><td class="hot">取平方防抵消</td><td>权小者差值大</td><td class="act">随候选伸缩</td><td>取得最终改正数</td></tr>
+<tr><td>目标函数 [pvv]</td><td>—</td><td>读数 10.67</td><td>被构造出来</td><td>计入权重</td><td class="hot">两侧均上升</td><td class="hot">达到最小值</td></tr>
+<tr><td>待求参数</td><td>空缺</td><td>试值</td><td>试值</td><td>试值</td><td class="act">左右试值</td><td class="hot">锁定唯一最优解</td></tr>
+</table>
+<p>第二张映射：<b>两条水准路线如何汇合到同一个 P 点</b>。A 为已知水准点 100.000 m，两条路线长度不同、精度不同，在 P 点交会：</p>
+<div class="frame" style="background:#FBFAF6;border:1px solid #ECEAE2;border-radius:14px;padding:14px 16px;margin:12px 0">
+<svg viewBox="0 0 760 176" xmlns="http://www.w3.org/2000/svg">
+<circle cx="90" cy="88" r="10" fill="#1F1E1A"/>
+<text class="tb" x="90" y="120" text-anchor="middle">A 100.000 m（已知）</text>
+<path d="M100 84 Q260 30 470 70" fill="none" stroke="#3B3A34" stroke-width="1.5"/>
+<path d="M100 92 Q260 146 470 106" fill="none" stroke="#3B3A34" stroke-width="3"/>
+<circle cx="470" cy="70" r="7" fill="#EF9F27" stroke="#D96C06"/>
+<circle cx="470" cy="106" r="7" fill="#EF9F27" stroke="#D96C06"/>
+<text class="tb" x="280" y="34" text-anchor="middle">路线① 4.0 km · p₁=0.25 · 改正 5.3 mm</text>
+<text class="tb" x="280" y="150" text-anchor="middle">路线② 2.0 km · p₂=0.50 · 改正 2.7 mm</text>
+<line x1="477" y1="70" x2="560" y2="88" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="477" y1="106" x2="560" y2="88" stroke="#B4B2A9" stroke-width="1" stroke-dasharray="3 3"/>
+<circle cx="575" cy="88" r="11" fill="#1F1E1A"/>
+<text class="tb" x="575" y="120" text-anchor="middle">P 平差值 105.0027 m</text>
+<text class="ts" x="640" y="84">权大少动</text>
+<text class="ts" x="640" y="100">权小多动</text>
+</svg>
+</div>
+<p>单个观测都不能单独定 P；两条路线的残差、权与目标函数协同起来，才在无穷多候选值中<b>唯一锁定碗底那一组参数</b>。"权大的观测少改正、权小的多改正"不是人为规定的分配惯例，而是加权平方和最小准则在精度差异上的必然结果——这就是要素协同涌现出的外在行为。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">5</span><h2>环境场景：准则依赖什么才成立</h2></div>
+<p class="sec-sub">准则不是孤立运转的，主体之外还有一圈前提条件与支撑系统。</p>
+<div class="quote">「对事物的认识 = 空间属性 + 时间属性 + 环境属性（外在关系和依赖）。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="envcards">
+<div class="env"><b>函数模型</b><span>观测与待求参数之间的误差方程。模型选错，最小二乘只会在错误模型里求最优。</span></div>
+<div class="env"><b>权阵</b><span>各观测方差的倒数结构；权与真实精度匹配，"方差最小"的结论才站得住。</span></div>
+<div class="env"><b>多余观测</b><span>观测数多于未知数（r&gt;0），残差与单位权方差才有评定基础。</span></div>
+<div class="env"><b>粗差探测</b><span>含粗差的观测会拽偏解；需数据探测法、抗差估计先行过滤。</span></div>
+<div class="env"><b>统计假定</b><span>误差零均值、同方差、互不相关（高斯-马尔可夫假定）；误差服从正态分布时，最小二乘解同时具备极大似然解释。</span></div>
+<div class="env"><b>解算工具</b><span>法方程联立求解：从高斯手算三角网，到平差软件解导线/水准网，再到 GPU 跑百万级空三光束法，内核不变。</span></div>
+</div>
+<p>同一套准则的落地覆盖面：导线与水准网平差、RTK 解算、无人机空三区域网平差、坐标转换、表格软件的 SLOPE / LINEST 回归拟合。拆掉上面任一前提，"最优"都要打折扣——函数模型错、权定得不合理、粗差未探测，三者任一处理不当，最小二乘会把一个错误模型"优化得很漂亮"。高斯-马尔可夫定理保证的方差最小，以权结构正确为边界。</p>
+<p class="note">史实口径：勒让德 1805 年公开发表该方法并命名"最小二乘"；高斯称 1794—1795 年已在使用，1809 年将其与误差正态分布挂钩；1821—1823 年《观测组合理论》补上高斯-马尔可夫假定下的方差最优证明。水准定权 p=C/L 是偶然误差为主导、路线长度适中条件下的近似，严格定权需兼顾偶然误差与系统误差的综合影响。</p>
+</section>
+
+<section>
+<div class="sec-head"><span class="sec-num">6</span><h2>复盘自测：学习-实践-复盘的闭环</h2></div>
+<p class="sec-sub">用自己的话能讲清楚，才算真的懂。先答题，再对照解析。</p>
+<div id="quiz"></div>
+</section>
+
+<div class="summary">
+<h2>一页带走</h2>
+<p class="chant">观测有残差，加权平方和最小；碗底那一解，最优可评定。</p>
+<p>· 方法：表象（输入输出）→ 静态要素 → 求解流程 → 动静映射，顺序不可颠倒。</p>
+<p>· 结构：观测、权、残差、待求参数、目标函数、多余观测与精度评定。</p>
+<p>· 行为：候选值在可行域内滑动，加权残差平方和沿碗形曲线下降，止于极小值点。</p>
+<p>· 协同：权决定改正分配，残差进入目标函数，全体要素协同锁定唯一最优解；前提不成立时，最优结论随之失效。</p>
+</div>
+
+</div>
+<a class="btn backtop" href="#lab">↑ 回到动画</a>
+
+<script>
+(function(){
+// ============ 主题专属数据 ============
+var PERIOD=3200, PHASE_MAX=720;
+// 本例数值（单位 mm，基准 105.000 m）
+var H1=8.0, H2=0.0, P1=0.25, P2=0.50;
+var HAT=(P1*H1+P2*H2)/(P1+P2);            // 2.6667
+function S(h){ var v1=h-H1, v2=h-H2; return P1*v1*v1+P2*v2*v2; }
+var STEPS=[
+{d:0,   h:null, t:'观测就位',   x:'两条路线测同一个 P 点，结果相差 8 mm：路线①105.008 m（4 km，权 0.25），路线②105.000 m（2 km，权 0.50）。P 该取多少，暂时没有答案。'},
+{d:90,  h:2.67, t:'加权候选',   x:'按权加权平均，ĥ=(0.25×105.008+0.50×105.000)/0.75=105.0027 m。路线①改正 −5.3 mm，路线②改正 +2.7 mm。'},
+{d:180, h:2.67, t:'为什么平方', x:'改正数有正有负，直接相加会相互抵消；取平方后正负不再抵消，且偏差翻倍、惩罚变四倍，大偏差被重点压制。'},
+{d:270, h:2.67, t:'权定改正',   x:'权大的观测被改动得少：路线②权 0.50 只动 2.7 mm；路线①权 0.25 动 5.3 mm。改正数绝对值与权成反比。'},
+{d:360, h:0.0,  t:'候选左移',   x:'把 P 挪到 105.000 m：v₁=−8.0 mm、v₂=0，[pvv]=0.25×64+0.50×0=16.00，大于最小值 10.67。'},
+{d:450, h:2.0,  t:'沿曲线滑动', x:'候选值每动一点，加权平方和跟着变；碗形曲线标出当前位置。h=2 mm 时 [pvv]=11.00，仍在碗壁上。'},
+{d:540, h:8.0,  t:'候选右移',   x:'把 P 挪到 105.008 m：v₁=0、v₂=+8.0 mm，[pvv]=0.50×64=32.00，更大。'},
+{d:630, h:2.67, t:'回到碗底',   x:'左右挪动 [pvv] 都变大，105.0027 m 就是让加权改正数平方和真正最小的位置——最小二乘解。'}
+];
+// 标尺视图坐标
+function yRuler(h){ return 300 - h/8*200; }
+// 曲线视图坐标
+function xCurve(h){ return 560 + h/8*340; }
+function yCurve(s){ return 300 - s/34*200; }
+
+// 生成抛物线轨迹
+var dPath='';
+for(var hh=0; hh<=8.001; hh+=0.25){
+  var xx=xCurve(hh).toFixed(2), yy=yCurve(S(hh)).toFixed(2);
+  dPath += (hh===0?'M':'L')+xx+' '+yy+' ';
+}
+document.getElementById('curvePath').setAttribute('d', dPath);
+
+var el={
+ obs1:document.getElementById('obs1'), obs2:document.getElementById('obs2'),
+ v1:document.getElementById('v1line'), v2:document.getElementById('v2line'),
+ cand:document.getElementById('cand'), candLine:document.getElementById('candLine'),
+ ptP:document.getElementById('ptP'), ptPlab:document.getElementById('ptPlab'),
+ cursor:document.getElementById('cursor'), dashH:document.getElementById('dashH'),
+ hRead:document.getElementById('hRead'), vRead:document.getElementById('vRead'),
+ sRead:document.getElementById('sRead')
+};
+var btn=document.getElementById('engBtn'),spd=document.getElementById('engSpd'),
+spdV=document.getElementById('engSpdV');
+var stepBar=document.getElementById('stepBar'),
+stepT=document.getElementById('stepT'),stepX=document.getElementById('stepX');
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mode='auto',run=!reduced,speed=1,phase=0,last=performance.now();
+var curText={h:'',v:'',s:''};
+
+var dots=[];
+for(var s=0;s<STEPS.length;s++){
+(function(n){
+var b=document.createElement('button');
+b.className='stepnode';
+b.innerHTML='<span class="dot">'+(n+1)+'</span><span class="lab2">'+STEPS[n].t+'</span>';
+b.onclick=function(){goStep(n);};
+stepBar.appendChild(b);dots.push(b);
+})(s);
+}
+var stepIdx=-1;
+function setAuto(on){
+mode='auto';run=on;
+btn.textContent=on?'暂停':'播放';
+if(on){
+stepIdx=-1;
+dots.forEach(function(d){d.classList.remove('on');});
+stepT.textContent='自动运转模式';
+stepX.textContent='点下方步骤点可切换到分步演示：求解过程被切成 8 个关键时刻，随你点击定格。';
+}
+}
+window.goStep=function(i){
+stepIdx=(i+STEPS.length)%STEPS.length;
+mode='step';run=false;
+phase=STEPS[stepIdx].d/PHASE_MAX*PERIOD;
+btn.textContent='继续自动运转';
+dots.forEach(function(d,n){d.classList.toggle('on',n===stepIdx);});
+stepT.textContent='第 '+(stepIdx+1)+'/'+STEPS.length+' 步 · 相位 '+STEPS[stepIdx].d+'° · '+STEPS[stepIdx].t;
+stepX.textContent=STEPS[stepIdx].x;
+};
+btn.textContent=run?'暂停':'播放';
+btn.onclick=function(){
+if(mode==='step'){setAuto(true);return;}
+setAuto(!run);
+};
+spd.oninput=function(){speed=parseFloat(spd.value);spdV.textContent=speed+'×';};
+
+function render(h){
+if(h===null){
+el.cand.setAttribute('opacity','0');
+el.v1.setAttribute('opacity','0');el.v2.setAttribute('opacity','0');
+el.cursor.setAttribute('opacity','0');el.dashH.setAttribute('opacity','0');
+setText(el.hRead,'—');setText(el.vRead,'—');setText(el.sRead,'—');
+return;
+}
+el.cand.setAttribute('opacity','1');
+var yp=yRuler(h);
+el.candLine.setAttribute('y1',yp.toFixed(2));el.candLine.setAttribute('y2',yp.toFixed(2));
+el.ptP.setAttribute('cy',yp.toFixed(2));
+el.ptPlab.setAttribute('y',(yp-12).toFixed(2));
+// 残差线
+el.v1.setAttribute('opacity','1');el.v2.setAttribute('opacity','1');
+el.v1.setAttribute('y2',yp.toFixed(2));
+el.v2.setAttribute('y2',yp.toFixed(2));
+// 游标
+var sx=xCurve(h), sy=yCurve(S(h));
+el.cursor.setAttribute('cx',sx.toFixed(2));el.cursor.setAttribute('cy',sy.toFixed(2));
+el.cursor.setAttribute('opacity','1');
+el.dashH.setAttribute('x1',sx.toFixed(2));el.dashH.setAttribute('x2',sx.toFixed(2));
+el.dashH.setAttribute('y1',sy.toFixed(2));el.dashH.setAttribute('opacity','1');
+// 读数
+var v1=h-H1, v2=h-H2, sv=S(h);
+var htxt=(105+h/1000).toFixed(4)+' m';
+var vtxt=v1.toFixed(1)+' / '+v2.toFixed(1);
+var stxt=sv.toFixed(2);
+setText(el.hRead,htxt);setText(el.vRead,vtxt);setText(el.sRead,stxt);
+}
+function setText(node,t){ if(curText[node.id]!==t){curText[node.id]=t;node.textContent=t;} }
+
+function tick(now){
+var dt=Math.min(50,now-last);last=now;
+if(run&&mode==='auto')phase=(phase+dt*speed)%PERIOD;
+var th=phase/PERIOD*PHASE_MAX;
+var h;
+if(mode==='step'){ h=STEPS[stepIdx].h; }
+else{
+var u=th/PHASE_MAX;
+var tri=u<0.5?2*u:2-2*u;       // 0→1→0 三角波
+h=8*tri;
+}
+render(h);
+requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+var PARTS={
+obs:['obs1','obs2'],
+res:['v1line','v2line'],
+weight:['v1line','v2line'],
+param:['ptP','candLine'],
+goal:['curvePath','cursor','dashH','sRead'],
+best:['ptP'],
+normal:[],redun:[],mse:[]
+};
+document.querySelectorAll('.part').forEach(function(b){
+b.onclick=function(){
+var ids=PARTS[b.getAttribute('data-part')]||[];
+ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.add('hl');});
+document.getElementById('lab').scrollIntoView({behavior:'smooth',block:'start'});
+setTimeout(function(){ids.forEach(function(id){var n=document.getElementById(id);if(n)n.classList.remove('hl');});},2200);
+};
+});
+
+var QUIZ=[
+{q:'认识这类"从带误差观测中求最优值"的问题，正确的认知顺序是？',opts:['先背公式 → 套算 → 记结论','表象观察（输入输出）→ 静态要素 → 求解流程 → 动静映射','直接看软件输出的精度报告'],a:1,exp:'先看外在输入输出，再拆静态要素，再追求解流程，最后把要素与流程映射起来；整体不等于要素之和。'},
+{q:'准则为什么取残差平方和，而不是把残差直接相加求最小？',opts:['平方计算更简单','正负残差直接相加会相互抵消；平方后不抵消，且对大偏差超线性惩罚','平方可以自动剔除粗差'],a:1,exp:'+3 与 −3 直接相加为零，看似误差很小，实际两个观测都被歪曲；平方后谁偏差大谁受罚重，且偏差翻倍惩罚变四倍。'},
+{q:'两条路线精度不同，最小二乘如何分配改正数？',opts:['两条路线平均分配改正数','权大（精度高）的观测改正少，权小的观测改正多','路线越长改正越少'],a:1,exp:'改正数绝对值与权成反比：权大的观测在准则中分量重，被改动得少；权小的多担改正。'},
+{q:'本例中判定 105.0027 m 为最优解的直接依据是？',opts:['它最接近任意一条观测值','左右挪动候选值，加权改正数平方和都比它大','它是两条观测值的算术平均'],a:1,exp:'h=0 时 [pvv]=16.00，h=2 时 11.00，h=4 时 12.00，h=8 时 32.00，均大于碗底的 10.67；最小值是可逐点验证的事实。'},
+{q:'关于最小二乘的适用前提，下列说法正确的是？',opts:['任何数据直接套最小二乘都能得到最优成果','权结构正确、函数模型合适、粗差已探测时，"方差最小"才成立','最小二乘结果不受粗差影响'],a:1,exp:'模型选错、权定错、粗差未探测，任一情况都会被优化得很漂亮；高斯-马尔可夫保证的方差最小，以权结构正确为边界。'}
+];
+var qz=document.getElementById('quiz');
+QUIZ.forEach(function(it,qi){
+var d=document.createElement('div');d.className='q';
+var h='<div class="qt">'+(qi+1)+'. '+it.q+'</div>';
+it.opts.forEach(function(o,oi){h+='<button class="opt" data-qi="'+qi+'" data-oi="'+oi+'">'+o+'</button>';});
+h+='<div class="exp">'+it.exp+'</div>';
+d.innerHTML=h;qz.appendChild(d);
+});
+qz.addEventListener('click',function(e){
+var b=e.target.closest('.opt');if(!b)return;
+var box=b.parentElement;if(box.classList.contains('done'))return;
+box.classList.add('done');
+var qi=+b.getAttribute('data-qi'),oi=+b.getAttribute('data-oi');
+box.querySelectorAll('.opt').forEach(function(x){
+var xi=+x.getAttribute('data-oi');
+if(xi===QUIZ[qi].a)x.classList.add('right');
+else if(x===b)x.classList.add('wrong');
+});
+});
+})();
+</script>
+</body>
+</html>

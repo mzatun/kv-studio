@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3DGS 高斯泼溅渲染 · 双视图手账交互讲义（3D 椭球云 × 2D 实时泼溅与 Alpha 混合）</title>
+<meta name="description" content="面向测绘、遥感、GIS 与计算机图形学的 3D Gaussian Splatting 手账风 3D 交互动画：左 3D 椭球云与相机视锥、右 2D 实时泼溅成像与单像素透射率混合条双视图实时联动。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect x='3' y='3' width='30' height='30' rx='5' fill='%23FBF6EC' stroke='%232C1E14' stroke-width='2'/%3E%3Cellipse cx='15' cy='18' rx='9' ry='5' transform='rotate(-25 15 18)' fill='rgba(47,98,128,0.45)' stroke='%232F6280' stroke-width='1.4'/%3E%3Cellipse cx='22' cy='19' rx='8' ry='4.5' transform='rotate(20 22 19)' fill='rgba(194,77,56,0.45)' stroke='%23C24D38' stroke-width='1.4'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --paper-bg:#FBF6EC;
+    --paper-card:#FFFDF8;
+    --paper-soft:#F5EDE0;
+    --desk-bg:#E5D9C8;
+    --ink:#2C1E14;
+    --ink-soft:#684E3C;
+    --ink-muted:#8C7560;
+    --line-soft:#DACAB2;
+    --amber:#C88428;
+    --gold:#D49B2A;
+    --terra:#C24D38;
+    --sage:#3B7A52;
+    --slate:#2F6280;
+    --violet:#6C4B8E;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+    --hand:"Kaiti SC","STKaiti","KaiTi","ZCOOL XiaoWei","Noto Serif SC",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    background-color:var(--desk-bg);
+    background-image:
+      radial-gradient(rgba(100,70,40,0.09) 1px, transparent 1px),
+      linear-gradient(145deg,#EFE5D4 0%,#DDD0B8 100%);
+    background-size:20px 20px,100% 100%;
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    padding:14px 12px 92px;
+  }
+  .font-hand{ font-family:var(--hand); }
+  .mono{ font-family:var(--mono); }
+
+  /* ============ 手账主体 ============ */
+  .journal-sheet{
+    max-width:1380px;
+    margin:0 auto;
+    background-color:var(--paper-bg);
+    background-image:radial-gradient(rgba(110,82,58,0.16) 1px, transparent 1px);
+    background-size:18px 18px;
+    border:2px solid #D2C0A4;
+    border-radius:20px;
+    box-shadow:0 16px 40px rgba(50,34,20,0.15), 0 2px 6px rgba(50,34,20,0.08), inset 0 0 42px rgba(215,193,160,0.22);
+    position:relative;
+    padding:18px 22px 26px;
+  }
+  .notebook-rings{ display:none; }
+  @media (min-width:1120px){
+    .journal-sheet{ padding-left:34px; }
+    .notebook-rings{
+      display:flex; flex-direction:column; justify-content:space-evenly;
+      position:absolute; left:-13px; top:32px; bottom:32px; width:24px;
+      pointer-events:none; z-index:20;
+    }
+    .ring-item{
+      width:24px; height:11px; border-radius:999px;
+      border:2px solid #5B4331;
+      background:linear-gradient(90deg,#9A7D63 0%,#DFCBB2 45%,#6A4F3B 100%);
+      box-shadow:0 2px 3px rgba(59,40,27,0.25);
+    }
+  }
+
+  .sketch-box{
+    background:var(--paper-card);
+    border:1.8px solid var(--ink);
+    border-radius:14px 17px 15px 16px / 16px 14px 17px 15px;
+    box-shadow:3px 3px 0 rgba(44,30,20,0.12);
+    position:relative;
+  }
+  .sketch-box-soft{
+    background:var(--paper-soft);
+    border:1.4px dashed #BBA386;
+    border-radius:12px;
+  }
+
+  .washi-tape{
+    position:absolute; height:18px; width:82px; opacity:0.82;
+    pointer-events:none; z-index:8;
+    box-shadow:0 1px 3px rgba(59,40,27,0.12);
+    clip-path:polygon(3% 0%,97% 2%,100% 25%,96% 52%,100% 78%,97% 100%,2% 98%,0% 72%,4% 48%,0% 22%);
+  }
+  .washi-amber{ background:repeating-linear-gradient(-45deg,rgba(217,155,92,.65),rgba(217,155,92,.65) 7px,rgba(232,182,127,.72) 7px,rgba(232,182,127,.72) 14px); }
+  .washi-sage{ background:repeating-linear-gradient(45deg,rgba(104,146,112,.68),rgba(104,146,112,.68) 6px,rgba(138,176,144,.75) 6px,rgba(138,176,144,.75) 12px); }
+  .washi-slate{ background:repeating-linear-gradient(-45deg,rgba(74,114,130,.58),rgba(74,114,130,.58) 6px,rgba(105,145,161,.65) 6px,rgba(105,145,161,.65) 12px); }
+
+  /* ============ 顶部页眉 ============ */
+  .masthead{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+    padding-bottom:14px; border-bottom:2px dashed #D6C4AA;
+  }
+  .masthead-left{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .icon-box{
+    width:46px; height:46px; border:2px solid var(--ink); border-radius:12px;
+    background:#E8F1F6; display:flex; align-items:center; justify-content:center;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.16); flex-shrink:0;
+  }
+  .title-row{ display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; }
+  .title-row h1{ margin:0; font-size:24px; letter-spacing:0.01em; }
+  .badge-sub{ font-size:13px; color:var(--slate); font-weight:700; }
+  .subtitle{ margin:2px 0 0; font-size:13px; color:var(--ink-soft); }
+  .head-controls{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+  .sketch-btn{
+    border:1.6px solid var(--ink); background:var(--paper-card); color:var(--ink);
+    border-radius:10px; padding:7px 12px; font-size:13px; font-weight:600;
+    font-family:inherit; cursor:pointer;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.16);
+    transition:transform .12s ease, background .15s ease, box-shadow .12s ease;
+  }
+  .sketch-btn:hover:not(:disabled){ background:#FFF6E6; transform:translate(-1px,-1px); box-shadow:3px 3px 0 rgba(44,30,20,0.20); }
+  .sketch-btn:active:not(:disabled){ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(44,30,20,0.16); }
+  .sketch-btn:disabled{ opacity:0.42; cursor:not-allowed; }
+  .sketch-btn.active-pill{ background:#FCE8D8; border-color:var(--terra); color:#8E2B19; }
+  .sketch-btn.gold-btn{ border-color:var(--amber); color:#8A5608; background:#FFF9EC; }
+  .sketch-btn.gold-btn.active-pill{ background:var(--amber); color:#FFFDF8; border-color:var(--ink); }
+
+  /* ============ 6 步导航栏 ============ */
+  .step-nav{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:10px;
+    margin:14px 0;
+  }
+  @media (max-width:900px){ .step-nav{ grid-template-columns:repeat(2,1fr); } }
+  .step-tab{
+    border:1.5px solid #CDBBA2; background:#F6EEDF; color:var(--ink-soft);
+    border-radius:12px; padding:9px 11px; display:flex; align-items:center; gap:9px;
+    text-align:left; cursor:pointer; font-family:inherit; transition:all .16s ease;
+  }
+  .step-tab:hover{ border-color:var(--ink); background:#FFF9EE; }
+  .step-tab.active{
+    background:var(--paper-card); border:2px solid var(--ink); color:var(--ink);
+    box-shadow:2.5px 2.5px 0 rgba(44,30,20,0.16);
+  }
+  .step-tab .num{
+    width:26px; height:26px; border-radius:50%; background:#E5D5BE; color:var(--ink-soft);
+    font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .step-tab.active .num{ background:var(--terra); color:#FFFDF8; }
+  .step-tab .st-name{ font-size:14.5px; font-weight:700; line-height:1.2; }
+  .step-tab .st-sub{ font-size:11px; color:var(--ink-muted); margin-top:1px; }
+
+  /* ============ 双视图主舞台 ============ */
+  .dual-stage-wrap{ padding:14px 16px; margin-bottom:16px; }
+  .dual-stage-top{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    margin-bottom:10px;
+  }
+  .dual-stage-top h2{ margin:0; font-size:19px; }
+  .mode-bar{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .mode-label{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .mode-btn{
+    padding:5px 10px; font-size:12px; border-radius:999px;
+    border:1.4px solid #C5B299; background:#F8F1E3; color:var(--ink-soft);
+    cursor:pointer; font-family:inherit; font-weight:600; transition:all .14s;
+  }
+  .mode-btn:hover{ border-color:var(--ink); color:var(--ink); }
+  .mode-btn.on{ background:var(--ink); color:#FFFDF8; border-color:var(--ink); }
+
+  .dual-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:920px){ .dual-grid{ grid-template-columns:1fr; } }
+
+  .view-panel{
+    background:linear-gradient(175deg,#FFFDF7 0%,#F6EEDF 100%);
+    border:1.5px solid #CEBCA3; border-radius:12px;
+    position:relative; overflow:hidden;
+    box-shadow:inset 0 2px 8px rgba(60,42,20,0.07);
+  }
+  .view-panel.focus-ring{
+    border-color:var(--terra);
+    box-shadow:0 0 0 2px rgba(194,77,56,0.16), inset 0 2px 8px rgba(60,42,20,0.07);
+  }
+  .view-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px 6px; border-bottom:1px dashed #DFD0B9;
+    background:rgba(255,253,248,0.74);
+  }
+  .view-title{ font-size:14px; font-weight:700; color:var(--ink); }
+  .view-hint{ font-size:11.5px; color:var(--ink-muted); }
+  .canvas-box{ position:relative; width:100%; height:375px; }
+  @media (max-width:640px){ .canvas-box{ height:305px; } }
+  .canvas-box canvas{ display:block; width:100%; height:100%; }
+  #canvas3d{ cursor:grab; touch-action:none; }
+  #canvas3d.dragging{ cursor:grabbing; }
+  #canvas2d{ cursor:crosshair; }
+
+  .view-subbar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+    padding:6px 10px; background:#F8F1E4; border-bottom:1px dashed #DFD0B9;
+    font-size:11.5px;
+  }
+  .chan-group{ display:flex; flex-wrap:wrap; gap:4px; }
+  .chan-btn{
+    padding:3px 8px; border-radius:6px; border:1.2px solid #C8B59B;
+    background:#FFFDF8; color:var(--ink-soft); font-size:11.5px; font-weight:600;
+    cursor:pointer; font-family:inherit; transition:.12s;
+  }
+  .chan-btn:hover{ border-color:var(--ink); color:var(--ink); }
+  .chan-btn.on{ background:var(--terra); color:#FFFDF8; border-color:var(--terra); }
+  .layer-ctrl{ display:flex; align-items:center; gap:6px; color:var(--ink-soft); font-weight:600; }
+  .layer-ctrl input[type="range"]{ width:86px; accent-color:var(--terra); cursor:pointer; }
+  .view-foot{
+    padding:7px 12px; font-size:12px; color:var(--ink-soft);
+    border-top:1px dashed #DFD0B9; background:rgba(255,253,248,0.68);
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;
+  }
+  .legend-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+
+  /* ============ 中部双栏 ============ */
+  .main-columns{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:16px; align-items:start; }
+  @media (max-width:960px){ .main-columns{ grid-template-columns:1fr; } }
+  .col-stack{ display:flex; flex-direction:column; gap:16px; }
+  .card-pad{ padding:16px 18px; }
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .card-head h3{ margin:0; font-size:18px; }
+  .tag{
+    font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px;
+    background:#E6F0F5; color:#234E68; border:1px solid #A8C5D6; white-space:nowrap;
+  }
+  .card-intro{ font-size:13.5px; line-height:1.75; color:#453122; margin:0 0 10px; }
+  .card-bullets{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; font-size:13px; color:#553D2C; }
+  .card-bullets li{ line-height:1.68; }
+  .card-tip{ margin-top:11px; padding:9px 12px; font-size:12.5px; color:var(--ink-soft); line-height:1.68; }
+
+  /* 实验台滑块 */
+  .lab-row{ margin-bottom:13px; }
+  .lab-label{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; margin-bottom:5px; }
+  .lab-label .val{ font-family:var(--mono); font-weight:700; color:var(--terra); font-size:15.5px; white-space:nowrap; }
+  .lab-axis{ display:flex; justify-content:space-between; font-size:11px; color:var(--ink-muted); margin-top:3px; }
+  .lab-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  @media (max-width:520px){ .lab-grid{ grid-template-columns:1fr; } }
+  input[type="range"].journal-slider{
+    -webkit-appearance:none; appearance:none; width:100%; height:8px;
+    border-radius:999px; background:#E8DBC5; border:1.4px solid #8A6F56; outline:none;
+  }
+  input[type="range"].journal-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:20px; height:20px; border-radius:50%;
+    background:var(--terra); border:2px solid var(--ink); cursor:pointer;
+    box-shadow:1.5px 1.5px 0 rgba(44,30,20,0.25);
+  }
+  input[type="range"].journal-slider::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--terra); border:2px solid var(--ink); cursor:pointer;
+  }
+
+  .toggle-row{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+    padding:9px 12px; border-radius:10px; background:#FAF3E6; border:1px solid #E1D1B8;
+    margin-bottom:12px; font-size:12.5px;
+  }
+  .toggle-row label{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; color:var(--ink); }
+  .toggle-row input[type="checkbox"]{ accent-color:var(--terra); width:15px; height:15px; cursor:pointer; }
+
+  .step-note{
+    font-size:12.5px; color:var(--ink-soft); background:#FAF4E8; border:1px dashed #DCCBB2;
+    border-radius:10px; padding:8px 11px; line-height:1.7; margin-bottom:10px;
+  }
+  .step-note b{ color:var(--terra); font-family:var(--mono); }
+  .preset-row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; }
+  .mat-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px; color:var(--ink-soft); }
+  .mat{
+    font-family:var(--mono); font-size:11px; line-height:1.55; display:inline-grid;
+    grid-template-columns:repeat(3,auto); gap:1px 10px; padding:3px 8px;
+    border-left:2px solid var(--ink); border-right:2px solid var(--ink); border-radius:2px;
+    background:#FFFDF8; color:var(--ink);
+  }
+  .mat i{ font-style:normal; text-align:right; min-width:42px; }
+  .curve-box{ margin-top:8px; }
+  .curve-box canvas{ display:block; width:100%; height:86px; border:1.3px solid #DCCBB2; border-radius:8px; background:#FBF5E8; }
+
+  /* 挑战区 + 印章 */
+  .challenge-bar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 13px; border-radius:12px; background:#FFF8EB; border:1.5px dashed var(--amber);
+    margin-top:8px;
+  }
+  .challenge-left{ flex:1; min-width:200px; }
+  .challenge-title{ font-size:13.5px; font-weight:700; color:#8A5608; margin-bottom:4px; }
+  .challenge-verdict{ font-size:12.5px; color:var(--ink-soft); min-height:20px; }
+  .challenge-verdict.ok{ color:var(--sage); font-weight:700; }
+  .challenge-verdict.no{ color:var(--terra); font-weight:700; }
+  .stamp{
+    width:82px; height:82px; border:3px double var(--terra); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    color:var(--terra); font-weight:800; font-size:12.5px; line-height:1.25;
+    transform:rotate(-14deg) scale(1.45); opacity:0; pointer-events:none;
+    transition:transform .42s cubic-bezier(.2,1.5,.4,1), opacity .25s;
+    background:rgba(194,77,56,0.05); flex-shrink:0;
+  }
+  .stamp.on{ transform:rotate(-14deg) scale(1); opacity:0.94; }
+
+  /* KPI 与 Alpha 混合表 */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; text-align:center; }
+  .kpi{ padding:10px 6px; border-radius:12px; border:1.4px solid #E0CEB4; background:#FAF3E6; }
+  .kpi .k-label{ font-size:11.5px; color:var(--ink-soft); }
+  .kpi .k-val{ font-family:var(--mono); font-size:17.5px; font-weight:800; margin-top:2px; }
+  .kpi .k-sub{ font-size:10.5px; color:var(--ink-muted); margin-top:2px; }
+  .kpi.ok{ border-color:#8CC09B; background:#EFF8F1; }
+  .kpi.ok .k-val{ color:var(--sage); }
+  .kpi.bad{ border-color:#E5A598; background:#FDF1EE; }
+  .kpi.bad .k-val{ color:var(--terra); }
+  .kpi.info{ border-color:#A8C5D6; background:#EEF5F9; }
+  .kpi.info .k-val{ color:var(--slate); }
+
+  .formula-block{
+    background:#FBF5E8; border:1.4px solid #D7C5AC; border-radius:10px;
+    padding:10px 13px; font-size:12.5px; line-height:1.78; color:var(--ink);
+  }
+
+  /* 单像素合成预览条 */
+  .pixel-preview{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-top:11px; padding:9px 12px; border-radius:10px;
+    background:#FAF4E8; border:1.3px solid #DCCBB2; font-size:12.5px;
+  }
+  .swatch-pair{ display:flex; align-items:center; gap:8px; }
+  .swatch{
+    width:26px; height:26px; border-radius:7px; border:1.6px solid var(--ink);
+    box-shadow:1.5px 1.5px 0 rgba(44,30,20,0.16); flex-shrink:0;
+  }
+
+  .blend-table{ width:100%; border-collapse:collapse; font-size:12px; margin-top:10px; }
+  .blend-table th,.blend-table td{ padding:5px 6px; text-align:right; border-bottom:1px solid #EBDFC8; }
+  .blend-table th:first-child,.blend-table td:first-child{ text-align:left; }
+  .blend-table th{ color:var(--ink-soft); font-weight:700; font-size:11px; }
+  .blend-table td.v{ font-family:var(--mono); }
+  .mini-dot{ display:inline-block; width:10px; height:10px; border-radius:50%; border:1px solid var(--ink); margin-right:5px; vertical-align:middle; }
+  .bar-bg{ width:64px; height:8px; background:#E9DEC9; border-radius:999px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  .bar-fill{ height:100%; border-radius:999px; background:var(--terra); }
+
+  /* ============ 底部扩展标签 ============ */
+  .extra-section{ margin-top:18px; }
+  .extra-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .extra-pane{ display:none; }
+  .extra-pane.on{ display:block; }
+
+  .quiz-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:920px){ .quiz-grid{ grid-template-columns:1fr; } }
+  .q-card{ padding:14px 15px; display:flex; flex-direction:column; gap:8px; }
+  .q-title{ font-size:14px; font-weight:700; line-height:1.5; }
+  .q-opts{ display:flex; flex-wrap:wrap; gap:6px; }
+  .opt{
+    font-size:12.5px; border:1.4px solid #CBB99F; background:var(--paper-card);
+    padding:5px 10px; border-radius:8px; cursor:pointer; font-family:inherit; transition:.14s;
+  }
+  .opt:hover{ border-color:var(--ink); background:#FFF7E8; }
+  .opt.right{ border-color:var(--sage); background:#EBF7EF; color:var(--sage); font-weight:700; }
+  .opt.wrong{ border-color:var(--terra); background:#FCEEEB; color:var(--terra); }
+  .q-verdict{ font-size:12px; min-height:18px; color:var(--ink-soft); }
+  .q-verdict.ok{ color:var(--sage); font-weight:700; }
+  .q-verdict.no{ color:var(--terra); font-weight:700; }
+
+  .flap{ perspective:1000px; cursor:pointer; margin-top:auto; }
+  .flap-inner{ position:relative; transform-style:preserve-3d; transition:transform .56s cubic-bezier(.4,.1,.2,1); min-height:96px; }
+  .flap.open .flap-inner{ transform:rotateY(180deg); }
+  .flap-face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    background:var(--paper-soft); border:1.3px solid #D3C1A7; border-radius:10px;
+    padding:9px 11px; font-size:12px; line-height:1.62; color:var(--ink-soft);
+    overflow:auto;
+  }
+  .flap-face.back{ transform:rotateY(180deg); background:#FFFDF7; border-color:var(--amber); color:var(--ink); }
+  .flap-lid{ display:inline-block; font-family:var(--hand); font-size:15px; color:var(--terra); border-bottom:1.4px dashed var(--terra); margin-bottom:4px; }
+
+  .scene-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:860px){ .scene-grid{ grid-template-columns:1fr; } }
+  .scene-card{ padding:15px 16px; }
+  .scene-card h4{ margin:0 0 6px; font-size:15.5px; color:var(--ink); }
+  .scene-card p{ margin:0; font-size:12.5px; line-height:1.75; color:#553D2C; }
+  .boundary{
+    margin-top:14px; padding:13px 16px; border:1.6px solid var(--amber); border-left:5px solid var(--terra);
+    border-radius:12px; background:#FDF6EA; font-size:13px; line-height:1.78; color:#4D3626;
+  }
+  .boundary b{ color:var(--terra); }
+
+  .foot{ margin-top:18px; font-size:12px; color:var(--ink-muted); text-align:center; line-height:1.7; }
+
+  /* ============ 底部字幕轨 ============ */
+  .subbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:linear-gradient(180deg,rgba(251,246,236,0.97),rgba(242,233,215,0.99));
+    border-top:1.8px solid var(--ink);
+    box-shadow:0 -6px 22px rgba(40,28,14,0.18);
+  }
+  .subbar.off .subtext, .subbar.off .subdots{ display:none; }
+  .subbar.off .subwrap{ justify-content:flex-end; }
+  .subwrap{
+    max-width:1380px; margin:0 auto; padding:8px 16px 9px;
+    display:flex; gap:14px; align-items:center;
+  }
+  .subdots{ display:flex; gap:5px; flex:0 0 auto; }
+  .subdot{
+    width:24px; height:24px; border-radius:50%; border:1.4px solid var(--ink-muted);
+    background:transparent; color:var(--ink-muted); font-family:inherit; font-size:11.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .subdot.on{ background:var(--ink); color:#FFFDF8; border-color:var(--ink); }
+  .subdot.done{ border-color:var(--ink-soft); color:var(--ink-soft); }
+  .subtext{ flex:1; min-width:0; font-size:14.5px; line-height:1.45; color:var(--ink); }
+  .subtext b{ color:var(--terra); }
+  .subnum{ display:block; font-family:var(--mono); font-size:11.5px; color:#8A5A10; margin-top:2px; }
+  .subctl{ display:flex; gap:6px; flex:0 0 auto; }
+  .subbtn{
+    font-family:inherit; font-size:12px; padding:4px 10px; cursor:pointer;
+    border:1.3px solid var(--ink-soft); background:var(--paper-card); border-radius:6px; color:var(--ink);
+  }
+  .subbtn:hover:not(:disabled){ background:#FFF5E2; }
+  .subbtn:disabled{ opacity:0.38; cursor:not-allowed; }
+  .subbtn.on{ background:var(--ink); color:#FFFDF8; }
+  @media (max-width:760px){
+    .subwrap{ flex-wrap:wrap; gap:6px; }
+    .subtext{ flex-basis:100%; order:3; font-size:13.5px; }
+    .subctl{ margin-left:auto; }
+  }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .journal-sheet{ box-shadow:none; border:none; padding:10px; }
+    .subbar, .head-controls, .mode-bar, .extra-tabs{ display:none !important; }
+    .extra-pane{ display:block !important; margin-top:14px; }
+    .flap-inner{ transform:none !important; min-height:auto; }
+    .flap-face{ position:static; }
+    .flap-face.back{ transform:none; margin-top:6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="journal-sheet">
+  <div class="notebook-rings" aria-hidden="true">
+    <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    <div class="ring-item"></div><div class="ring-item"></div>
+  </div>
+
+  <!-- 顶部页眉 -->
+  <header class="masthead">
+    <div class="masthead-left">
+      <div class="icon-box">
+        <svg viewBox="0 0 36 36" width="30" height="30" fill="none" stroke="#2C1E14" stroke-width="1.8">
+          <ellipse cx="14" cy="19" rx="9" ry="5" transform="rotate(-24 14 19)" fill="rgba(47,98,128,0.34)" stroke="#2F6280"/>
+          <ellipse cx="22" cy="16" rx="8.5" ry="4.5" transform="rotate(22 22 16)" fill="rgba(194,77,56,0.36)" stroke="#C24D38"/>
+          <ellipse cx="18" cy="23" rx="6.5" ry="3.6" fill="rgba(212,155,42,0.42)" stroke="#C88428"/>
+          <circle cx="14" cy="19" r="1.6" fill="#2C1E14" stroke="none"/>
+          <circle cx="22" cy="16" r="1.6" fill="#2C1E14" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title-row">
+          <h1 class="font-hand">3DGS 高斯泼溅渲染 · 双视图手账交互讲义</h1>
+          <span class="badge-sub">3D 椭球云 × 2D 实时泼溅与 Alpha 混合</span>
+        </div>
+        <p class="subtitle">一座小院 = 24 团各向异性高斯。左看三维世界与相机，右看这台相机拍到的画面：投影 → 排序 → 混合 → 训练。</p>
+      </div>
+    </div>
+    <div class="head-controls">
+      <button id="btnPlay" class="sketch-btn gold-btn">▶ 自动连播</button>
+      <button id="btnReplay" class="sketch-btn">↺ 重播全流程</button>
+      <button id="btnResetCam" class="sketch-btn">⌂ 复位视角</button>
+    </div>
+  </header>
+
+  <!-- 6 步原理导航 -->
+  <nav class="step-nav" id="stepNav" aria-label="3DGS 原理步骤导航"></nav>
+
+  <!-- 核心：真双视图同屏联动舞台 -->
+  <section class="sketch-box dual-stage-wrap">
+    <div class="washi-tape washi-slate" style="top:-9px;right:48px;transform:rotate(2deg);"></div>
+    <div class="dual-stage-top">
+      <h2 id="stageHeading" class="font-hand">① 一座小院 = 24 团高斯</h2>
+      <div class="mode-bar" role="group" aria-label="3DGS 实验状态切换">
+        <span class="mode-label">渲染实验：</span>
+        <button class="mode-btn on" data-mode="dense">致密完整态 (24 椭球)</button>
+        <button class="mode-btn" data-mode="sparse">欠重建稀疏态 (10 椭球)</button>
+        <button class="mode-btn" data-mode="unsorted">关闭深度排序 (花屏对比)</button>
+      </div>
+    </div>
+
+    <div class="dual-grid">
+      <!-- 左：3D 场景空间（高斯椭球几何原料 + 相机视锥 + 探针射线） -->
+      <div class="view-panel" id="panel3d">
+        <div class="view-head">
+          <span class="view-title">左视窗 · 三维世界（椭球几何 + 成像相机）</span>
+          <span class="view-hint">拖拽旋转相机 · 滚轮缩放</span>
+        </div>
+        <div class="view-subbar" id="sub3d">左图 = 24 团椭球 + 一台成像相机（金色视锥）；拖动旋转，右图同步重画。</div>
+        <div class="canvas-box">
+          <canvas id="canvas3d"></canvas>
+        </div>
+        <div class="view-foot">
+          <span>
+            <i class="legend-dot" style="background:#C24D38;"></i>红瓦
+            <i class="legend-dot" style="background:#2F6280;margin-left:6px;"></i>墙体
+            <i class="legend-dot" style="background:#3B7A52;margin-left:6px;"></i>树冠/草地
+            <i class="legend-dot" style="background:#D49B2A;margin-left:6px;"></i>探针命中
+          </span>
+          <span class="mono" id="splatCountBadge">高斯体 N = 24</span>
+        </div>
+      </div>
+
+      <!-- 右：2D 相机取景器（实时泼溅成片 + 通道切换 + 逐层剥离控制） -->
+      <div class="view-panel" id="panel2d">
+        <div class="view-head">
+          <span class="view-title">右视窗 · 2D 相机取景屏（投影泼溅结果）</span>
+          <span class="view-hint">按住拖动准星探测像素 · 实时联动左图</span>
+        </div>
+        <div class="view-subbar">
+          <div class="chan-group" role="group" aria-label="右视窗通道切换">
+            <button class="chan-btn on" data-chan="render">泼溅成片</button>
+            <button class="chan-btn" data-chan="splats">2D 椭圆斑</button>
+            <button class="chan-btn" data-chan="depth">深度图</button>
+          </div>
+          <div class="layer-ctrl" title="拖动滑块观察高斯斑逐层泼溅叠加的过程">
+            <span>叠加层数</span>
+            <input type="range" id="slLayers" min="1" max="24" step="1" value="24" />
+            <span class="mono" id="valLayers">24/24</span>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="canvas2d"></canvas>
+        </div>
+        <div class="view-foot">
+          <span>
+            <i class="legend-dot" style="background:#D49B2A;"></i>可拖动探针准星
+            <span style="margin-left:8px;" id="sortStatusBadge">深度排序：近→远</span>
+          </span>
+          <span class="mono" id="probeCoordBadge">探针命中 0 层</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中部双栏：左（步骤原理 + 参数实验台与挑战） / 右（单像素 Alpha 混合实算表） -->
+  <div class="main-columns">
+    <div class="col-stack">
+      <!-- 当前步骤讲解卡 -->
+      <section class="sketch-box card-pad">
+        <div class="washi-tape washi-amber" style="top:-9px;left:32px;transform:rotate(-2deg);"></div>
+        <div class="card-head">
+          <h3 id="cardTitle" class="font-hand">01 3DGS 的原料：24 团三维高斯椭球</h3>
+          <span id="cardTag" class="tag">显式表达</span>
+        </div>
+        <p id="cardIntro" class="card-intro"></p>
+        <ul id="cardBullets" class="card-bullets"></ul>
+        <div id="cardTip" class="sketch-box-soft card-tip"></div>
+      </section>
+
+      <!-- 参数实验台 + 渲染质量挑战 -->
+      <section class="sketch-box card-pad">
+        <div class="washi-tape washi-sage" style="top:-9px;right:28px;transform:rotate(1.8deg);"></div>
+        <div class="card-head">
+          <h3 class="font-hand">3DGS 参数实验台 &amp; 渲染质量挑战</h3>
+          <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">拖动即联动左右双视图</span>
+        </div>
+
+        <div class="lab-row">
+          <div class="lab-label">
+            <span>尺度倍率 <span class="mono">S</span>（整体放大 / 缩小每个椭球）</span>
+            <span id="valScale" class="val">1.00×</span>
+          </div>
+          <input id="slScale" type="range" class="journal-slider" min="0.30" max="1.85" step="0.05" value="1.00" />
+          <div class="lab-axis"><span>0.30× 稀疏露洞</span><span>1.00× 贴合</span><span>1.85× 糊成团</span></div>
+        </div>
+
+        <div class="lab-row">
+          <div class="lab-label">
+            <span>不透明度倍率 <span class="mono">α</span>（单层遮挡力）</span>
+            <span id="valAlpha" class="val">0.90</span>
+          </div>
+          <input id="slAlpha" type="range" class="journal-slider" min="0.20" max="1.00" step="0.02" value="0.90" />
+          <div class="lab-axis"><span>0.20 幽灵半透</span><span>0.90 实体</span><span>1.00 硬遮挡</span></div>
+        </div>
+
+        <div id="stepCtrl"></div>
+
+        <div class="challenge-bar">
+          <div class="challenge-left">
+            <div class="challenge-title">🏆 渲染调优挑战：把右侧「渲染失真 Loss」压到 ≤ <span id="lossThresh">0.0001</span>（且深度排序开启、训练进度 t 到 100%）</div>
+            <div style="display:flex;gap:8px;margin:6px 0;">
+              <button class="sketch-btn gold-btn" id="btnJudge">判定当前渲染</button>
+              <button class="sketch-btn" id="btnResetCh">重置为欠拟合状态</button>
+            </div>
+            <div class="challenge-verdict" id="chVerdict">调好尺度 S、透明度 α 和实验模式后，点击「判定当前渲染」。</div>
+          </div>
+          <div class="stamp" id="stamp">合格<br>清晰重建</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右栏：单像素射线 Alpha 混合实算 -->
+    <div class="col-stack">
+      <section class="sketch-box card-pad">
+        <div class="card-head">
+          <h3 class="font-hand">单像素 Alpha 混合实算（近 → 远）</h3>
+          <span class="mono" style="font-size:11.5px;color:var(--slate);" id="modeIndicator">致密完整态</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi ok" id="kpiLoss">
+            <div class="k-label">渲染失真 Loss</div>
+            <div class="k-val" id="mLoss">—</div>
+            <div class="k-sub">达标线 ≤ <span id="lossThresh2">0.0001</span></div>
+          </div>
+          <div class="kpi info" id="kpiTrans">
+            <div class="k-label">剩余透射率 T</div>
+            <div class="k-val" id="mTrans">—</div>
+            <div class="k-sub">越近 0 越不透底</div>
+          </div>
+          <div class="kpi info" id="kpiHits">
+            <div class="k-label">射线命中层数</div>
+            <div class="k-val" id="mHits">—</div>
+            <div class="k-sub">按深度 z 排序累加</div>
+          </div>
+        </div>
+
+        <div class="formula-block">
+          <div><b>3D → 2D 投影协方差：</b>Σ₂D = J · W · Σ · Wᵀ · Jᵀ（把 3D 椭球压成 2D 椭圆斑）。</div>
+          <div><b>由近到远 Alpha 混合：</b>C = Σᵢ cᵢ · αᵢ · Tᵢ，其中剩余透射率 <b>Tᵢ = ∏(1 − αⱼ)</b>。</div>
+          <div><b>早停加速：</b>前面几层把光挡住（Tᵢ &lt; 0.01）后，后面的椭球直接跳过，这就是 3DGS 能跑到 100+ FPS 的关键。</div>
+        </div>
+
+        <div class="pixel-preview">
+          <div>
+            <b>探针像素最终合成色 C：</b><span class="mono" id="rgbText">rgb(251, 246, 236)</span><br>
+            <span style="font-size:11.5px;color:var(--ink-muted);">提示：在右图任意位置按住拖动，可移动金色十字准星探测不同区域。</span>
+          </div>
+          <div class="swatch-pair">
+            <div class="swatch" id="finalSwatch" title="探针像素最终合成颜色"></div>
+          </div>
+        </div>
+
+        <table class="blend-table">
+          <thead>
+            <tr>
+              <th>次序（近→远）</th>
+              <th>深度 z</th>
+              <th>局部 αᵢ</th>
+              <th>透射 Tᵢ</th>
+              <th>贡献 wᵢ = Tᵢαᵢ</th>
+            </tr>
+          </thead>
+          <tbody id="blendBody"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <!-- 底部扩展区：翻盖预测题 & 专业场景/成立边界 -->
+  <section class="extra-section">
+    <div class="extra-tabs" role="tablist">
+      <button class="sketch-btn active-pill" data-pane="paneQuiz" role="tab" aria-selected="true">📝 先猜一把（3DGS 翻盖预测题 3 道）</button>
+      <button class="sketch-btn" data-pane="paneScenes" role="tab" aria-selected="false">🛰️ 实景三维 / 测绘遥感应用场景与局限边界</button>
+    </div>
+
+    <div class="extra-pane on" id="paneQuiz">
+      <div class="quiz-grid">
+        <div class="sketch-box q-card" data-ans="1">
+          <div class="q-title">① 3DGS 为什么叫“泼溅（Splatting）”，而比 NeRF 快几十倍？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">逐像素发射射线步进查网络</button>
+            <button class="opt" data-idx="1">显式椭球直接投影光栅化</button>
+            <button class="opt" data-idx="2">只渲染物体表面三角网格</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="flap-lid">点击翻盖看解析</span><br>
+                提示：对比“每条光线沿路采样几百次 MLP”和“把现成的椭球直接拍到屏幕上按块光栅化”。
+              </div>
+              <div class="flap-face back">
+                <b>答案：显式椭球直接投影光栅化。</b><br>
+                3DGS 没有每帧都要查询的神经网络；渲染时直接把 3D 椭球投影成 2D 椭圆斑（Splat），按 16×16 屏幕瓦片并行做深度排序和 Alpha 混合，因此轻松实现实时高帧率。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sketch-box q-card" data-ans="0">
+          <div class="q-title">② 如果渲染前跳过“按深度 z 排序”直接做 Alpha 混合，会发生什么？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">遮挡错乱、背面透穿到前面</button>
+            <button class="opt" data-idx="1">画面完全不变（加法满足交换律）</button>
+            <button class="opt" data-idx="2">椭球会全部变成正圆</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="flap-lid">点击翻盖看解析</span><br>
+                提示：切一下舞台右上角的「关闭深度排序」按钮，立刻就能肉眼看到结果！
+              </div>
+              <div class="flap-face back">
+                <b>答案：遮挡错乱、背面透穿到前面。</b><br>
+                Alpha 混合公式 C = Σ cᵢαᵢTᵢ <b>不满足交换律</b>：谁排在前面，谁的透射率 Tᵢ 就大（占主导色）。如果不按相机深度排序，远处的红瓦 / 树冠会盖住近处物体，出现严重花屏。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sketch-box q-card" data-ans="2">
+          <div class="q-title">③ 训练中遇到“一团大椭球跨在屋檐棱角上糊成一团”，3DGS 会怎么处理？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">直接剪枝（Prune）删掉</button>
+            <button class="opt" data-idx="1">把它拉得更大</button>
+            <button class="opt" data-idx="2">分裂（Split）成两团更小的</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="flap-lid">点击翻盖看解析</span><br>
+                提示：3DGS 自适应密度控制有三板斧——欠重建小椭球用 Clone，过重建大椭球用 Split，近透明噪点用 Prune。
+              </div>
+              <div class="flap-face back">
+                <b>答案：分裂（Split）成两团更小的椭球。</b><br>
+                梯度大说明此处细节没拟合好：若椭球本身很大（过重建），就一分为二并缩小尺度去贴合尖锐几何；若椭球很小（欠重建有空洞），则克隆（Clone）一份沿梯度方向补齐。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="extra-pane" id="paneScenes">
+      <div class="scene-grid">
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">🚁 无人机倾斜摄影与实景三维</h4>
+          <p>相比传统多视立体匹配（MVS）生成的三角网格，3DGS 对细小电线、树冠植被、玻璃反光等复杂结构还原度极高，正快速融入实景三维城市与低空数字孪生巡检。</p>
+        </div>
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">🏛️ 古建筑与文化遗产数字化</h4>
+          <p>古镇牌坊、客家围龙屋飞檐雕花等非规则精细结构，用倾斜影像 + 3DGS 训练几十分钟即可在浏览器中流畅漫游，且保留随视角变化的材质光泽。</p>
+        </div>
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">🤖 具身智能与自动驾驶仿真</h4>
+          <p>将真实道路与街景重建为可实时渲染的 3DGS 资产，可用于新视角合成（Novel View Synthesis），低成本批量生成极端视角与传感器仿真数据。</p>
+        </div>
+      </div>
+      <div class="boundary">
+        <b>成立边界与工程局限：</b>
+        ① <b>显存与存储开销大</b>（大场景动辄数百万个高斯体，需压缩/剪枝与 LOD 分级）；
+        ② <b>缺乏显式几何拓扑</b>（本身是“半透明彩云”，做量测、碰撞检测或 GIS 空间分析时需借助 2DGS / SuGaR 等方法提取网格）；
+        ③ <b>视角外推与动态物体敏感</b>（训练视角未覆盖的死角容易出现漂浮伪影“Floaters”，且默认静态光照场景）。
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">单文件离线 3DGS 手账交互讲义 · 零外部脚本/样式/图片依赖 · 零 WebGL（纯 Canvas 2D 软件三维渲染与真实 Alpha 泼溅管线） · 快捷键：<span class="mono">←/→</span> 切步骤，<span class="mono">C</span> 开关字幕，<span class="mono">Ctrl+P</span> 打印讲义。</p>
+</div>
+
+<!-- 底部实时字幕轨 -->
+<div class="subbar" id="subbar">
+  <div class="subwrap">
+    <div class="subdots" id="subDots"></div>
+    <div class="subtext" id="subText"></div>
+    <div class="subctl">
+      <button class="subbtn" id="btnSubPrev" title="上一步">◀ 上一步</button>
+      <button class="subbtn" id="btnSubNext" title="下一步">下一步 ▶</button>
+      <button class="subbtn" id="btnSubToggle" title="显示或收起字幕 (C)">字幕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   0. 小工具
+   ============================================================ */
+var TAU = Math.PI * 2;
+var FOCAL_K = 1.75;
+var K_R = 2.3;   /* 椭圆斑绘制半径 = K_R·σ，与探针的截断阈值同源 */
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function V(x,y,z){ return {x:x,y:y,z:z}; }
+function vsub(a,b){ return V(a.x-b.x,a.y-b.y,a.z-b.z); }
+function vdot(a,b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
+function vlen(a){ return Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z); }
+function vnorm(a){ var l=vlen(a)||1; return V(a.x/l,a.y/l,a.z/l); }
+function mul3(A,B){
+  var C=new Array(9), i, j;
+  for(i=0;i<3;i++) for(j=0;j<3;j++) C[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];
+  return C;
+}
+function T3(A){ return [A[0],A[3],A[6], A[1],A[4],A[7], A[2],A[5],A[8]]; }
+
+/* ============================================================
+   1. 场景数据：一座小院（草地 / 墙体 / 红瓦 / 门 / 树干 / 树冠 / 石子 / 灌木）
+   ============================================================ */
+var COL = {
+  grass:[128,152,106], grass2:[118,142,98], grass3:[138,162,116],
+  wall:[96,130,150], wall2:[86,120,140], wall3:[104,138,158],
+  roof:[198,86,60], roof2:[188,78,54], roof3:[206,96,68],
+  door:[74,54,42], trunk:[122,86,58],
+  leaf:[96,136,88], leaf2:[112,150,98], leaf3:[86,124,80], leaf4:[122,158,104],
+  stone:[206,190,160], stone2:[196,180,150], stone3:[212,198,170],
+  window:[168,204,214], path:[214,200,172]
+};
+var GID = 0;
+function G(x,y,z, sx,sy,sz, col,o, label, opt){
+  var g = { id:++GID, mu:V(x,y,z), s:[sx,sy,sz], rx:0, ry:0, rz:0, col:col, o:o, label:label||'高斯' };
+  if(opt) for(var k in opt) g[k]=opt[k];
+  g._k = Math.abs(Math.sin(g.id*12.9898)*43758.5453)%1;
+  return g;
+}
+
+var DENSE = [
+  /* 草地（5） */
+  G( 0.00,-1.02, 0.00, 0.75,0.08,0.75, COL.grass,  0.90, '草地'),
+  G(-1.00,-1.02,-1.00, 0.80,0.08,0.80, COL.grass2, 0.90, '草地'),
+  G( 1.00,-1.02,-1.00, 0.80,0.08,0.80, COL.grass2, 0.90, '草地'),
+  G(-1.00,-1.02, 1.00, 0.75,0.08,0.75, COL.grass3, 0.90, '草地'),
+  G( 1.00,-1.02, 1.00, 0.75,0.08,0.75, COL.grass,  0.90, '草地'),
+  /* 墙体（4） */
+  G(-0.35,-0.66, 0.34, 0.18,0.15,0.05, COL.wall,  0.88, '墙体'),
+  G(-0.35,-0.66,-0.34, 0.18,0.15,0.05, COL.wall2, 0.88, '墙体'),
+  G(-0.70,-0.66, 0.00, 0.05,0.15,0.18, COL.wall3, 0.88, '墙体'),
+  G( 0.00,-0.66, 0.00, 0.05,0.15,0.18, COL.wall2, 0.88, '墙体'),
+  /* 红瓦屋顶（4） */
+  G(-0.55, 0.05, 0.20, 0.21,0.035,0.17, COL.roof,  0.92, '红瓦', {rz: 0.62}),
+  G(-0.55, 0.05,-0.20, 0.21,0.035,0.17, COL.roof2, 0.92, '红瓦', {rz: 0.62}),
+  G(-0.15, 0.05, 0.20, 0.21,0.035,0.17, COL.roof2, 0.92, '红瓦', {rz:-0.62}),
+  G(-0.15, 0.05,-0.20, 0.21,0.035,0.17, COL.roof,  0.92, '红瓦', {rz:-0.62}),
+  /* 门（1） */
+  G(-0.35,-0.72, 0.36, 0.045,0.08,0.025, COL.door,  0.90, '门'),
+  /* 树干（1） */
+  G( 0.82,-0.60, 0.30, 0.035,0.18,0.035, COL.trunk, 0.92, '树干'),
+  /* 树冠（4）—— 第 1 团为实验对象 */
+  G( 0.82, 0.00, 0.30, 0.17,0.13,0.17, COL.leaf,  0.90, '树冠', {focal:true}),
+  G( 0.66, 0.22, 0.22, 0.12,0.10,0.12, COL.leaf2, 0.88, '树冠', {rz: 0.40}),
+  G( 0.98, 0.18, 0.40, 0.11,0.09,0.11, COL.leaf3, 0.88, '树冠', {rz:-0.50}),
+  G( 0.84, 0.34, 0.26, 0.09,0.08,0.09, COL.leaf4, 0.88, '树冠'),
+  /* 石子（3） */
+  G( 0.10,-0.99, 0.75, 0.12,0.025,0.10, COL.stone,  0.90, '石子'),
+  G( 0.45,-0.99, 1.02, 0.10,0.025,0.09, COL.stone2, 0.90, '石子'),
+  G(-0.20,-0.99, 0.85, 0.08,0.025,0.07, COL.stone3, 0.90, '石子'),
+  /* 灌木（2） */
+  G(-1.05,-0.88, 0.55, 0.09,0.07,0.09, COL.leaf3, 0.88, '灌木'),
+  G( 1.15,-0.88,-0.55, 0.08,0.065,0.08, COL.leaf2, 0.88, '灌木')
+];
+
+var SPARSE = [
+  G( 0.00,-1.02, 0.00, 0.95,0.08,0.95, COL.grass,  0.90, '草地'),
+  G( 0.90,-1.02,-0.90, 0.80,0.08,0.80, COL.grass2, 0.90, '草地'),
+  G(-0.35,-0.66, 0.30, 0.22,0.17,0.10, COL.wall,   0.88, '墙体'),
+  G(-0.35,-0.66,-0.30, 0.22,0.17,0.10, COL.wall2,  0.88, '墙体'),
+  G(-0.55, 0.05, 0.00, 0.24,0.07,0.20, COL.roof,   0.92, '红瓦', {rz: 0.62}),
+  G(-0.15, 0.05, 0.00, 0.24,0.07,0.20, COL.roof2,  0.92, '红瓦', {rz:-0.62}),
+  G( 0.82,-0.55, 0.30, 0.05,0.20,0.05, COL.trunk,  0.92, '树干'),
+  G( 0.82, 0.05, 0.30, 0.20,0.16,0.20, COL.leaf,   0.90, '树冠', {focal:true}),
+  G( 0.72, 0.30, 0.25, 0.14,0.12,0.14, COL.leaf2,  0.88, '树冠'),
+  G( 0.15,-0.98, 0.80, 0.15,0.04,0.13, COL.stone,  0.90, '石子')
+];
+
+/* 真值影像对应的致密场景：24 团基础 + 24 团细节（训练时逐步克隆/分裂出来） */
+var EXTRAS = [
+  /* 屋面细瓦（4） */
+  G(-0.62, 0.12, 0.30, 0.13,0.025,0.11, COL.roof3, 0.90, '细瓦', {rz: 0.62}),
+  G(-0.08, 0.12,-0.30, 0.13,0.025,0.11, COL.roof3, 0.90, '细瓦', {rz:-0.62}),
+  G(-0.30, 0.24, 0.34, 0.09,0.025,0.07, COL.roof3, 0.90, '细瓦', {rz: 0.00}),
+  G(-0.42, 0.22,-0.34, 0.09,0.025,0.07, COL.roof3, 0.90, '细瓦', {rz: 0.00}),
+  /* 树冠细叶（6） */
+  G( 0.66, 0.10, 0.44, 0.07,0.06,0.07, COL.leaf2, 0.88, '细叶'),
+  G( 0.98,-0.04, 0.16, 0.065,0.055,0.065, COL.leaf3, 0.88, '细叶'),
+  G( 0.70, 0.30, 0.38, 0.06,0.05,0.06, COL.leaf4, 0.88, '细叶'),
+  G( 0.94, 0.32, 0.36, 0.06,0.05,0.06, COL.leaf2, 0.88, '细叶'),
+  G( 0.86, 0.14, 0.14, 0.065,0.055,0.065, COL.leaf,  0.88, '细叶'),
+  G( 0.74, 0.02, 0.12, 0.06,0.05,0.06, COL.leaf4, 0.88, '细叶'),
+  /* 墙脚立柱（4） */
+  G(-0.71,-0.66, 0.34, 0.028,0.15,0.028, COL.wall3, 0.88, '立柱'),
+  G(-0.71,-0.66,-0.34, 0.028,0.15,0.028, COL.wall3, 0.88, '立柱'),
+  G( 0.01,-0.66, 0.34, 0.028,0.15,0.028, COL.wall3, 0.88, '立柱'),
+  G( 0.01,-0.66,-0.34, 0.028,0.15,0.028, COL.wall3, 0.88, '立柱'),
+  /* 窗（2） */
+  G(-0.55,-0.64, 0.365, 0.038,0.048,0.018, COL.window, 0.90, '窗'),
+  G(-0.15,-0.64, 0.365, 0.038,0.048,0.018, COL.window, 0.90, '窗'),
+  /* 草丛（4） */
+  G(-1.15,-0.94, 0.90, 0.08,0.05,0.08, COL.grass3, 0.88, '草丛'),
+  G( 1.20,-0.94, 0.60, 0.075,0.05,0.075, COL.grass3, 0.88, '草丛'),
+  G(-0.90,-0.94,-1.00, 0.08,0.05,0.08, COL.grass3, 0.88, '草丛'),
+  G( 0.50,-0.94,-1.10, 0.075,0.05,0.075, COL.grass3, 0.88, '草丛'),
+  /* 步道石（2） */
+  G( 0.28,-0.985, 0.92, 0.09,0.025,0.075, COL.path,  0.90, '步道'),
+  G(-0.05,-0.985, 1.12, 0.08,0.025,0.07, COL.path,  0.90, '步道'),
+  /* 门口台阶 + 门楣（2） */
+  G(-0.35,-0.97, 0.52, 0.11,0.023,0.07, COL.stone2, 0.90, '台阶'),
+  G(-0.35,-0.55, 0.37, 0.06,0.02,0.02, COL.door,  0.90, '门楣')
+];
+(function(){
+  var i;
+  for(i=0;i<EXTRAS.length;i++){
+    /* 出生时刻铺满整条时间轴：最后一团在 t=0.85 才出生，t≈0.99 才长满，
+       否则 t=0.8 就已全部出生，Loss 提前归零，「训练进度」滑杆后半段失效 */
+    EXTRAS[i].birth = 0.05 + 0.80 * (i / (EXTRAS.length - 1));
+  }
+})();
+
+var TRUTH = DENSE.concat(EXTRAS);
+/* 真值影像：同一场景按最优参数（α=0.90）渲染出的参考图 */
+var TRUTH_IMG = TRUTH.map(function(g){
+  return {mu:g.mu, s:g.s, rx:g.rx, ry:g.ry, rz:g.rz, col:g.col, o:g.o*0.90, label:g.label, _k:g._k};
+});
+
+/* ============================================================
+   2. 六步教学叙事配置
+   ============================================================ */
+var STEPS = [
+  {
+    name:'一团高斯', sub:'位置 · 形状 · 颜色 · o',
+    tag:'显式表达',
+    heading:'① 一座小院 = 24 团高斯：位置 μ、形状 Σ、颜色 c、不透明度 o',
+    title:'01 3DGS 的原料：24 团三维高斯椭球',
+    intro:'3DGS 不存三角网格，也不存神经网络。它把整个场景写成 N 个三维高斯椭球：每团有中心 μ、形状 Σ、颜色 c、不透明度 o。右图就是这 24 团直接“拍”出来的照片。',
+    bullets:[
+      '• <b>每团 59 个参数</b>：μ(3) + 缩放(3) + 旋转(4) + 球谐 SH(48) + o(1)，全部可学，没有隐层网络。',
+      '• <b>左图是原料，右图是成品</b>：左图看椭球摆在哪、朝哪扁；右图是同一台相机把它们泼到像平面上的结果。'
+    ],
+    tip:'💡 打开「只看中心点」：椭球退回成点云，右图立刻变成零星彩点——这就是 SfM 的起点。',
+    sub3d:'左图 = 24 团椭球 + 一台成像相机（金色视锥）；拖动旋转，右图同步重画。',
+    cap:'<b>① 一团高斯：</b>3DGS 把场景写成 N 团显式椭球，每团 59 个参数；左图是原料，右图是这台相机拍到的画面。',
+    dur:6.0, focus:'both'
+  },
+  {
+    name:'形状：协方差', sub:'三轴 σ + 旋转 θ',
+    tag:'各向异性 Σ = R·diag(σ²)·Rᵀ',
+    heading:'② 形状 Σ = R·diag(σ²)·Rᵀ：扁椭球才贴得住屋檐',
+    title:'02 三轴 σ 加一个旋转 θ，决定椭球“往哪扁”',
+    intro:'屋瓦是薄片、立柱是细长条、树冠是胖球——它们是同一套参数的不同取值。高亮的那团树冠就是实验对象：拖 σx / σy / σz / θ，左图线框与右图光斑同时变。',
+    bullets:[
+      '• <b>协方差 Σ = R·diag(σx², σy², σz²)·Rᵀ</b>：R 是旋转矩阵，σ 是三轴标准差，决定椭球的大小与朝向。',
+      '• <b>σ 越大越糊</b>：把某个 σ 压小，椭球就变成薄片，能贴住墙面和屋檐这类平面。'
+    ],
+    tip:'💡 把 σy 压到 0.03 再拖 θ：椭球变成一张薄饼，右图对应光斑也压成一条斜线。',
+    sub3d:'左图高亮 = 正在被改的椭球；右侧矩阵是它的 Σ，随滑杆实时重算。',
+    cap:'<b>② 形状协方差：</b>三轴 σ 与旋转 θ 合成 Σ = R·diag(σ²)·Rᵀ，决定椭球多扁、朝哪斜。',
+    dur:6.5, focus:'both'
+  },
+  {
+    name:'颜色随视角', sub:'球谐系数 SH',
+    tag:'c(d) 随视线方向变',
+    heading:'③ 颜色随视角变：球谐系数 SH 让高光跟着视线走',
+    title:'03 颜色不是常数：c(d) 是视线方向 d 的函数',
+    intro:'真实物体的反光随视角变化。3DGS 给每团高斯存一组球谐系数：0 阶只存一个常数色，1 阶加一个方向项，2 阶再加一个二次项。',
+    bullets:[
+      '• <b>c(d) = c₀ + c₁·(d·L) + c₂·P₂(d·L)</b>：L 是光照方向，d 是“从椭球指向相机”的单位向量。',
+      '• <b>拖动左图旋转相机 = 换 d</b>：右图整幅画面的明暗随之重算，这就是视角相关外观。'
+    ],
+    tip:'💡 切到 2 阶再把相机从左转到右：红瓦从亮变暗。',
+    sub3d:'拖动旋转 = 换视线方向 d；左图每团椭球的填色就是它此刻的 c(d)。',
+    cap:'<b>③ 颜色随视角：</b>球谐系数把颜色写成视线方向 d 的函数，0/1/2 阶逐级加入方向项与二次项。',
+    dur:6.5, focus:'both'
+  },
+  {
+    name:'透视投影泼溅', sub:'椭球压成椭圆斑',
+    tag:'Σ₂D = J·W·Σ·Wᵀ·Jᵀ',
+    heading:'④ 泼溅：用 Σ₂D = J·W·Σ·Wᵀ·Jᵀ 把 3D 椭球压成 2D 椭圆斑',
+    title:'04 不发射光线：把椭球直接“拍”到像平面上',
+    intro:'W 把协方差转到相机坐标系，J 是透视投影的雅可比矩阵（含 1/z 与 −f·x/z² 两项），两者夹住 Σ 就得到像平面上的 2×2 协方差 Σ₂D——它的两个特征值就是椭圆斑的长短轴。',
+    bullets:[
+      '• <b>长轴 r₁ = √λ₁、短轴 r₂ = √λ₂（像素）</b>：近大远小，斜着看会被压扁。',
+      '• <b>切「2D 椭圆斑」通道</b>看每个高斯在屏幕上的落点与朝向；切「深度图」看远近。'
+    ],
+    tip:'💡 拉远相机（距离滑杆）：椭圆斑整体变小变密——这就是 1/z 在协方差上的表现。',
+    sub3d:'金色视锥 = 成像相机的取景范围；虚线 = 探针视线穿过的椭球。',
+    cap:'<b>④ 透视投影泼溅：</b>Σ₂D = J·W·Σ·Wᵀ·Jᵀ 把 3D 椭球直接压成 2D 椭圆斑，不用逐像素发射光线。',
+    dur:6.5, focus:'both'
+  },
+  {
+    name:'排序与 Alpha 混合', sub:'深度排序 + 透射率',
+    tag:'C = Σ cᵢ αᵢ Π(1−αⱼ)',
+    heading:'⑤ 排序与混合：谁在前面谁说了算',
+    title:'05 深度排序 + Alpha 混合：一条视线穿过 5 层彩云',
+    intro:'所有椭圆斑按深度 z 从近到远排序，逐层叠加：前面一层挡住 αᵢ 的光，后面只剩 Tᵢ = Π(1−αⱼ) 的透射率；T 小于 0.01 就可以提前结束。',
+    bullets:[
+      '• <b>Alpha 混合不满足交换律</b>：点右上「关闭深度排序」，立刻看到远处的红瓦透穿到近处树冠前面。',
+      '• <b>在右图按住拖动金色准星</b>：右栏表格列出这条视线穿过的每一层 z、αᵢ、Tᵢ 与贡献 wᵢ。'
+    ],
+    tip:'💡 左图的 #1 #2 #3 标号就是右图准星命中的次序，一一对应。',
+    sub3d:'金色虚线 = 探针视线；#1 #2 #3 = 沿视线由近到远的命中次序。',
+    cap:'<b>⑤ 排序与 Alpha 混合：</b>探针像素命中若干层椭球，按 z 由近到远累加，剩余透射率 T 逐步衰减。',
+    dur:6.5, focus:'2d'
+  },
+  {
+    name:'致密化与训练', sub:'Split / Clone / Prune',
+    tag:'L = (1/N)·Σ|Ĉ − C|',
+    heading:'⑥ 训练：残差大的地方克隆 / 分裂，多余的高斯剪掉',
+    title:'06 训练闭环：哪里糊了就补哪里',
+    intro:'拿渲染图和真值影像逐像素做差。残差大的地方，小的克隆一份、大的分裂成两团（致密化）；几乎透明或过大的剪掉（剪枝）。这里把致密化压成一根进度条 t，损失是逐像素真算出来的。',
+    bullets:[
+      '• <b>拖动 t</b>：高斯从 24 团长到 48 团，Loss 从 %L0% 降到 %L1%。',
+      '• <b>训练相机固定在参考机位</b>，与你的观察视角无关——和真实训练一样，Loss 只对“训练视角”负责。'
+    ],
+    tip:'💡 点「自动训练」看 24 → 48 的致密化全过程；曲线在下方实时画出。',
+    sub3d:'金色 # 标号仍是探针命中；训练进度 t 改变的是场景里的高斯数量。',
+    cap:'<b>⑥ 致密化与训练：</b>拿渲染图和真值影像逐像素做差，残差大的地方克隆 / 分裂补洞，多余的高斯剪掉。',
+    dur:7.0, focus:'both'
+  }
+];
+
+/* ============================================================
+   3. 状态
+   ============================================================ */
+var DEF_CAM = {yaw:0.85, pitch:0.30, dist:4.2};
+var S = {
+  step:0,
+  mode:'dense',
+  playing:false, playT:0,
+  cam:{yaw:DEF_CAM.yaw, pitch:DEF_CAM.pitch, dist:DEF_CAM.dist},
+  tgt:{yaw:DEF_CAM.yaw, pitch:DEF_CAM.pitch, dist:DEF_CAM.dist},
+  tCam:{yaw:0.85, pitch:0.30, dist:4.2},
+  scale:1.0,
+  alpha:0.90,
+  shape:{sx:0.17, sy:0.13, sz:0.17, th:0},
+  shapeOn:true,
+  shOrder:0,
+  persp:true, annot:false,
+  probe:{x:0.52, y:0.48},
+  chan:'render',
+  layerLimit:24, layerFollow:true,
+  trainT:0,
+  subOn:true, wire:true, dots:false,
+  hits:[], trans:1, rgb:[251,246,236],
+  loss:0, loss0:0, loss1:0, curve:null, curveSig:'',
+  annotInfo:null,
+  LOSS_THRESH:0.0001
+};
+
+/* ============================================================
+   4. 相机 / 协方差 / 投影（解析式）
+   ============================================================ */
+function basis(cam){
+  var cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  var e=V(cam.dist*cp*Math.sin(cam.yaw), cam.dist*sp, cam.dist*cp*Math.cos(cam.yaw));
+  var f=vnorm(V(-e.x,-e.y,-e.z));
+  var r=vnorm(V(-f.z,0,f.x));
+  var u=V(r.y*f.z-r.z*f.y, r.z*f.x-r.x*f.z, r.x*f.y-r.y*f.x);
+  return {e:e, f:f, r:r, u:u};
+}
+function proj(p,B,cx,cy,focal){
+  var dx=p.x-B.e.x, dy=p.y-B.e.y, dz=p.z-B.e.z;
+  var xc=dx*B.r.x+dy*B.r.y+dz*B.r.z;
+  var yc=dx*B.u.x+dy*B.u.y+dz*B.u.z;
+  var zc=dx*B.f.x+dy*B.f.y+dz*B.f.z;
+  if(zc<0.08) return null;
+  return {x:cx+xc*focal/zc, y:cy-yc*focal/zc, z:zc};
+}
+function rotOf(g){
+  var rx=g.rx||0, ry=g.ry||0, rz=g.rz||0;
+  var cx=Math.cos(rx), sx=Math.sin(rx), cy=Math.cos(ry), sy=Math.sin(ry), cz=Math.cos(rz), sz=Math.sin(rz);
+  return [
+    cz*cy, cz*sy*sx - sz*cx, cz*sy*cx + sz*sx,
+    sz*cy, sz*sy*sx + cz*cx, sz*sy*cx - cz*sx,
+    -sy,   cy*sx,            cy*cx
+  ];
+}
+function sigmaOf(g){
+  var R=rotOf(g);
+  var a=g.s[0]*g.s[0], b=g.s[1]*g.s[1], c=g.s[2]*g.s[2];
+  var Sg=new Array(9), i, j;
+  for(i=0;i<3;i++) for(j=0;j<3;j++){
+    Sg[i*3+j]=R[i*3]*a*R[j*3] + R[i*3+1]*b*R[j*3+1] + R[i*3+2]*c*R[j*3+2];
+  }
+  return Sg;
+}
+function eig2(a,b,c){
+  var tr=a+c, det=a*c-b*b;
+  var disc=Math.max(0, tr*tr/4-det);
+  var l1=tr/2+Math.sqrt(disc), l2=tr/2-Math.sqrt(disc);
+  return {l1:l1, l2:l2, theta:0.5*Math.atan2(2*b, a-c)};
+}
+/* Σ₂D = J · W · Σ · Wᵀ · Jᵀ，J 为屏幕坐标下的透视雅可比 */
+function splat2d(mu,Sig,B,cx,cy,focal,persp){
+  var dx=mu.x-B.e.x, dy=mu.y-B.e.y, dz=mu.z-B.e.z;
+  var xc=dx*B.r.x+dy*B.r.y+dz*B.r.z;
+  var yc=dx*B.u.x+dy*B.u.y+dz*B.u.z;
+  var zc=dx*B.f.x+dy*B.f.y+dz*B.f.z;
+  if(zc<0.12) return null;
+  var W=[B.r.x,B.r.y,B.r.z, B.u.x,B.u.y,B.u.z, B.f.x,B.f.y,B.f.z];
+  var Sc=mul3(mul3(W,Sig),T3(W));
+  var f=focal, z=zc;
+  /* J = [[fx, 0, fxz], [0, fy, fyz]]（屏幕坐标，y 轴向下） */
+  var fx=f/z, fy=-f/z;
+  var fxz=(persp===false?0:-f*xc/(z*z));
+  var fyz=(persp===false?0: f*yc/(z*z));
+  /* M = J·Sc（2×3） */
+  var m00=fx*Sc[0]+fxz*Sc[6], m01=fx*Sc[1]+fxz*Sc[7], m02=fx*Sc[2]+fxz*Sc[8];
+  var m10=fy*Sc[3]+fyz*Sc[6], m11=fy*Sc[4]+fyz*Sc[7], m12=fy*Sc[5]+fyz*Sc[8];
+  /* Σ₂D = M·Jᵀ */
+  var a=m00*fx+m02*fxz;
+  var b=m01*fy+m02*fyz;
+  var c=m11*fy+m12*fyz;
+  var e=eig2(a,b,c);
+  return {x:cx+xc*f/z, y:cy-yc*f/z, z:zc, a:a, b:b, c:c, l1:e.l1, l2:e.l2, theta:e.theta};
+}
+
+/* ============================================================
+   5. 场景装配（全局 S / α / 形状编辑 / 训练进度）
+   ============================================================ */
+function trainedScene(t){
+  var out = DENSE.slice(), i, ex, u;
+  for(i=0;i<EXTRAS.length;i++){
+    ex = EXTRAS[i];
+    u = clamp((t - ex.birth)/0.14, 0, 1);
+    if(u <= 0) continue;
+    out.push({mu:ex.mu, s:ex.s, rx:ex.rx, ry:ex.ry, rz:ex.rz, col:ex.col, o:ex.o*u, label:ex.label, _k:ex._k});
+  }
+  return out;
+}
+function baseScene(){
+  if(S.mode==='sparse') return SPARSE;
+  return trainedScene(S.trainT);
+}
+function activeScene(){
+  var base = baseScene(), out=[], i, g, s, rz;
+  for(i=0;i<base.length;i++){
+    g = base[i];
+    s = g.s; rz = g.rz||0;
+    if(g.focal && S.shapeOn){
+      s = [S.shape.sx, S.shape.sy, S.shape.sz];
+      rz = S.shape.th * Math.PI / 180;
+    }
+    if(S.scale !== 1){
+      s = [s[0]*S.scale, s[1]*S.scale, s[2]*S.scale];
+    }
+    out.push({
+      mu:g.mu, s:s, rx:g.rx||0, ry:g.ry||0, rz:rz, col:g.col,
+      o:clamp(g.o * S.alpha, 0, 1), label:g.label, focal:!!g.focal, _k:g._k
+    });
+  }
+  return out;
+}
+function focalOf(scene){
+  for(var i=0;i<scene.length;i++) if(scene[i].focal) return scene[i];
+  return null;
+}
+
+/* ============================================================
+   6. 球谐视角调色（0/1/2 阶）
+   ============================================================ */
+var LIGHT = vnorm(V(0.55, 0.80, 0.45));
+function shFactor(mu, B, order){
+  if(!order) return 1;
+  var d = vnorm(vsub(B.e, mu));
+  var dl = vdot(d, LIGHT);
+  var f = 1;
+  if(order >= 1) f += 0.30 * dl;
+  if(order >= 2) f += 0.22 * (3*dl*dl - 1) / 2;
+  return f;
+}
+function shColor(base, mu, B, order){
+  var f = shFactor(mu, B, order);
+  return [
+    clamp(Math.round(base[0]*f), 0, 255),
+    clamp(Math.round(base[1]*f), 0, 255),
+    clamp(Math.round(base[2]*f), 0, 255)
+  ];
+}
+
+/* ============================================================
+   7. 泼溅计算
+   ============================================================ */
+function computeSplats(scene, B, w, h, focal, persp, shOrder){
+  var out=[], i, g, sp, r1, r2;
+  if(shOrder===undefined) shOrder = S.shOrder;
+  for(i=0;i<scene.length;i++){
+    g = scene[i];
+    sp = splat2d(g.mu, sigmaOf(g), B, w*0.5, h*0.5, focal, persp);
+    if(!sp) continue;
+    r1 = Math.sqrt(Math.max(sp.l1, 0));
+    r2 = Math.sqrt(Math.max(sp.l2, 0));
+    if(r1 < 0.12) continue;
+    out.push({
+      g:g, x:sp.x, y:sp.y, z:sp.z, l1:sp.l1, l2:sp.l2, th:sp.theta, r1:r1, r2:r2,
+      rgb:shColor(g.col, g.mu, B, shOrder), o:g.o
+    });
+  }
+  return out;
+}
+
+/* 椭圆斑径向衰减（画布绘制与探针混合共用同一函数）：
+   平顶核 —— 0.56 半径内基本实心，再快速收边；纯高斯核在 24 团粗高斯下会糊成水彩，
+   看不出「小院」的结构。两者共用保证「屏幕像素 = 混合表算出的颜色」。 */
+function falloff(d2){
+  var u = Math.sqrt(Math.max(d2, 0)) / K_R;
+  if(u >= 1) return 0;
+  if(u <= 0.56) return 1 - 0.50 * u;
+  if(u <= 0.84) return 0.72 - 1.93 * (u - 0.56);
+  return 0.18 * (1 - (u - 0.84) / 0.16);
+}
+
+/* 单个椭圆斑的绘制（成片 / 椭圆斑 / 深度图 三种通道） */
+function paintSplat(c, sp, chan, minD, spanD){
+  var cr=sp.rgb[0], cg=sp.rgb[1], cb=sp.rgb[2];
+  if(chan==='depth'){
+    var tD = clamp((sp.z - minD)/spanD, 0, 1);
+    cr = Math.round(224*(1-tD) + 42*tD);
+    cg = Math.round(118*(1-tD) + 74*tD);
+    cb = Math.round( 52*(1-tD) + 128*tD);
+  }
+  var A = K_R*sp.r1, Bb = K_R*Math.max(sp.r2, 0.05);
+  if(A < 0.3) return;
+  var coreA = (chan==='splats') ? (sp.o*0.34) : sp.o;
+  c.save();
+  c.translate(sp.x, sp.y);
+  c.rotate(sp.th);
+  c.scale(A, Bb);
+  var grd = c.createRadialGradient(0,0,0, 0,0,1);
+  var us = [0, 0.18, 0.36, 0.54, 0.72, 0.88, 1];
+  for(var i=0;i<us.length;i++){
+    var u = us[i];
+    var v = falloff(K_R*K_R*u*u);
+    grd.addColorStop(u, 'rgba('+cr+','+cg+','+cb+','+(coreA*v).toFixed(3)+')');
+  }
+  c.fillStyle = grd;
+  c.beginPath(); c.arc(0,0,1,0,TAU); c.fill();
+  c.restore();
+  if(chan==='splats'){
+    c.save();
+    c.translate(sp.x, sp.y);
+    c.rotate(sp.th);
+    c.beginPath();
+    c.ellipse(0,0, sp.r1, sp.r2, 0, 0, TAU);
+    c.strokeStyle = 'rgba('+cr+','+cg+','+cb+',0.85)';
+    c.lineWidth = 1.2;
+    c.stroke();
+    c.restore();
+  }
+}
+
+/* ============================================================
+   8. 离屏渲染 + 真实 L1 损失
+   ============================================================ */
+var LW = 96, LH = 64, LF = Math.min(LW, LH) * FOCAL_K;
+function mkCanvas(w,h){ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; return cv; }
+/* 两张离屏画布都必须走软件光栅（willReadFrequently）：Chrome 在反复 getImageData 后
+   会把画布切到软件路径，而新建画布仍走 GPU，两条路径的低透明度梯度合成差 ±1 级，
+   会让「同一场景」的 L1 损失恒为 0.0035 而非 0 —— 损失永远降不到零。 */
+var lossCvCur = mkCanvas(LW,LH), lossCtxCur = lossCvCur.getContext('2d',{willReadFrequently:true});
+var lossCvTru = mkCanvas(LW,LH), lossCtxTru = lossCvTru.getContext('2d',{willReadFrequently:true});
+var truthImg = null, truthImgOrder = -1;
+
+function renderTo(c, W, H, scene, B, focal, persp, sorted, shOrder){
+  /* 复用同一张离屏画布会累积 ±1 级舍入误差（实测最大偏差 16 级），
+     每次重设 width 强制重建后备缓冲，保证同一场景两次渲染逐像素一致 */
+  if(c.canvas.width !== W) c.canvas.width = W;
+  c.canvas.width = W; c.canvas.height = H;
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,W,H);
+  c.fillStyle = 'rgb(251,246,236)';
+  c.fillRect(0,0,W,H);
+  var splats = computeSplats(scene, B, W, H, focal, persp, shOrder);
+  var list = splats.slice();
+  if(sorted) list.sort(function(a,b){ return b.z - a.z; });
+  else list.sort(function(a,b){ return a.g._k - b.g._k; });
+  var minD=1e9, maxD=-1e9, i;
+  for(i=0;i<list.length;i++){ if(list[i].z<minD) minD=list[i].z; if(list[i].z>maxD) maxD=list[i].z; }
+  var spanD = Math.max(0.2, maxD-minD);
+  for(i=0;i<list.length;i++) paintSplat(c, list[i], 'render', minD, spanD);
+}
+function computeLoss(){
+  var Bt = basis(S.tCam);
+  var sorted = (S.mode !== 'unsorted');
+  renderTo(lossCtxCur, LW, LH, activeScene(), Bt, LF, S.persp, sorted);
+  if(!truthImg || truthImgOrder !== S.shOrder){
+    /* 真值影像用与当前相同的球谐阶数渲染：只比几何与致密程度，不比着色模型 */
+    renderTo(lossCtxTru, LW, LH, TRUTH_IMG, Bt, LF, true, true, S.shOrder);
+    truthImg = lossCtxTru.getImageData(0,0,LW,LH).data;
+    truthImgOrder = S.shOrder;
+  }
+  var cur = lossCtxCur.getImageData(0,0,LW,LH).data;
+  /* 只在「真值影像有内容」的像素上统计（纸底背景不参与平均），
+     否则空白区域会把 Loss 稀释掉，看不出重建差异 */
+  var sum=0, n=0, i;
+  for(i=0;i<cur.length;i+=4){
+    var d = Math.abs(truthImg[i]-251) + Math.abs(truthImg[i+1]-246) + Math.abs(truthImg[i+2]-236);
+    if(d < 8) continue;
+    sum += Math.abs(cur[i]-truthImg[i]) + Math.abs(cur[i+1]-truthImg[i+1]) + Math.abs(cur[i+2]-truthImg[i+2]);
+    n += 3;
+  }
+  if(n === 0) return 0;
+  return sum/n/255;
+}
+function curveSig(){
+  return [S.mode, S.scale, S.alpha, S.shape.sx, S.shape.sy, S.shape.sz, S.shape.th, S.shOrder, S.persp?1:0].join('|');
+}
+function ensureCurve(){
+  var sig = curveSig();
+  if(S.curve && S.curveSig === sig) return;
+  var oldT = S.trainT, arr=[], i;
+  for(i=0;i<=50;i++){ S.trainT = i/50; arr.push(computeLoss()); }
+  S.trainT = oldT;
+  S.curve = arr; S.curveSig = sig;
+}
+
+/* ============================================================
+   9. 画布与绘制
+   ============================================================ */
+var DPR = Math.min(2, window.devicePixelRatio || 1);
+var canvas3d = document.getElementById('canvas3d');
+var ctx3d = canvas3d.getContext('2d');
+var canvas2d = document.getElementById('canvas2d');
+var ctx2d = canvas2d.getContext('2d');
+function $(id){ return document.getElementById(id); }
+
+/* --- 左视窗：三维世界 --- */
+function drawGround(c, B, cx, cy, focal){
+  var y=-1.04, R=1.75, n=6, i;
+  c.save();
+  c.strokeStyle='rgba(110,82,58,.22)';
+  c.lineWidth=1;
+  for(i=0;i<=n;i++){
+    var t=-R + (2*R)*i/n;
+    var a1=proj(V(t,y,-R),B,cx,cy,focal), a2=proj(V(t,y,R),B,cx,cy,focal);
+    var b1=proj(V(-R,y,t),B,cx,cy,focal), b2=proj(V(R,y,t),B,cx,cy,focal);
+    if(a1&&a2){ c.beginPath(); c.moveTo(a1.x,a1.y); c.lineTo(a2.x,a2.y); c.stroke(); }
+    if(b1&&b2){ c.beginPath(); c.moveTo(b1.x,b1.y); c.lineTo(b2.x,b2.y); c.stroke(); }
+  }
+  c.restore();
+}
+function axesOf(g){
+  var R=rotOf(g);
+  return [
+    V(R[0]*g.s[0], R[3]*g.s[0], R[6]*g.s[0]),
+    V(R[1]*g.s[1], R[4]*g.s[1], R[7]*g.s[1]),
+    V(R[2]*g.s[2], R[5]*g.s[2], R[8]*g.s[2])
+  ];
+}
+function drawGauss3D(c, g, P, B, cx, cy, focal, rgb, dim){
+  var al = dim ? 0.30 : 1;
+  if(S.dots || !S.wire){
+    c.save();
+    c.globalAlpha = al;
+    c.fillStyle = 'rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')';
+    c.beginPath(); c.arc(P.x, P.y, S.dots?3.2:4.2, 0, TAU); c.fill();
+    c.strokeStyle='rgba(44,30,20,.55)'; c.lineWidth=1; c.stroke();
+    c.restore();
+    if(S.dots) return;
+  }
+  var ax = axesOf(g), i, k;
+  var ord = [0,1,2].sort(function(a,b){ return g.s[b]-g.s[a]; });
+  var A = ax[ord[0]], Bx = ax[ord[1]], N = ax[ord[2]];
+  /* 平面椭圆轮廓 */
+  var pts=[], m;
+  for(k=0;k<=26;k++){
+    var t = k/26*TAU;
+    var q = V(g.mu.x + A.x*Math.cos(t) + Bx.x*Math.sin(t),
+              g.mu.y + A.y*Math.cos(t) + Bx.y*Math.sin(t),
+              g.mu.z + A.z*Math.cos(t) + Bx.z*Math.sin(t));
+    var pp = proj(q, B, cx, cy, focal);
+    if(pp) pts.push(pp);
+  }
+  c.save();
+  c.globalAlpha = al;
+  if(pts.length > 2){
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for(k=1;k<pts.length;k++) c.lineTo(pts[k].x, pts[k].y);
+    c.closePath();
+    c.fillStyle = 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0.13)';
+    c.fill();
+    c.strokeStyle = 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0.72)';
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
+  /* 最短轴（法向短刺） */
+  var p1 = proj(V(g.mu.x-N.x, g.mu.y-N.y, g.mu.z-N.z), B, cx, cy, focal);
+  var p2 = proj(V(g.mu.x+N.x, g.mu.y+N.y, g.mu.z+N.z), B, cx, cy, focal);
+  if(p1 && p2){
+    c.strokeStyle='rgba(44,30,20,.30)'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(p1.x,p1.y); c.lineTo(p2.x,p2.y); c.stroke();
+  }
+  c.fillStyle='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')';
+  c.beginPath(); c.arc(P.x, P.y, 2.4, 0, TAU); c.fill();
+  c.strokeStyle='rgba(44,30,20,.75)'; c.lineWidth=1; c.stroke();
+  c.restore();
+}
+function drawCamGizmo(c, Bimg, Bobs, cx, cy, fo, w, h){
+  var e=Bimg.e, f=Bimg.f, r=Bimg.r, u=Bimg.u;
+  var near=0.6, hw=near*(w*0.5)/fo, hh=near*(h*0.5)/fo;
+  var cs=[
+    V(e.x+f.x*near+r.x*hw+u.x*hh, e.y+f.y*near+r.y*hw+u.y*hh, e.z+f.z*near+r.z*hw+u.z*hh),
+    V(e.x+f.x*near-r.x*hw+u.x*hh, e.y+f.y*near-r.y*hw+u.y*hh, e.z+f.z*near-r.z*hw+u.z*hh),
+    V(e.x+f.x*near-r.x*hw-u.x*hh, e.y+f.y*near-r.y*hw-u.y*hh, e.z+f.z*near-r.z*hw-u.z*hh),
+    V(e.x+f.x*near+r.x*hw-u.x*hh, e.y+f.y*near+r.y*hw-u.y*hh, e.z+f.z*near+r.z*hw-u.z*hh)
+  ];
+  var P=proj(e,Bobs,cx,cy,fo);
+  if(!P) return;
+  var sp=[], i, ok=true;
+  for(i=0;i<4;i++){ var q=proj(cs[i],Bobs,cx,cy,fo); if(!q){ ok=false; break; } sp.push(q); }
+  if(!ok) return;
+  c.save();
+  c.strokeStyle='rgba(200,132,40,.85)';
+  c.lineWidth=1.3;
+  c.setLineDash([4,3]);
+  for(i=0;i<4;i++){ c.beginPath(); c.moveTo(P.x,P.y); c.lineTo(sp[i].x,sp[i].y); c.stroke(); }
+  c.setLineDash([]);
+  c.beginPath();
+  c.moveTo(sp[0].x,sp[0].y);
+  for(i=1;i<4;i++) c.lineTo(sp[i].x,sp[i].y);
+  c.closePath();
+  c.fillStyle='rgba(212,155,42,0.10)';
+  c.fill();
+  c.strokeStyle='rgba(200,132,40,.95)';
+  c.stroke();
+  c.beginPath(); c.arc(P.x,P.y,4.5,0,TAU);
+  c.fillStyle='#C88428'; c.fill();
+  c.strokeStyle='#2C1E14'; c.lineWidth=1.3; c.stroke();
+  c.fillStyle='#7D4E0B';
+  c.font='700 11px "Noto Serif SC",serif';
+  c.textAlign='center'; c.textBaseline='bottom';
+  c.fillText('成像相机', P.x, P.y-8);
+  c.restore();
+}
+function fitView(B, camPos, w, h){
+  var pts=[], ix, iy, iz, i;
+  for(ix=0;ix<2;ix++) for(iy=0;iy<2;iy++) for(iz=0;iz<2;iz++){
+    pts.push(V(ix?1.75:-1.75, iy?1.0:-1.12, iz?1.75:-1.75));
+  }
+  pts.push(camPos);
+  var minx=1e9, maxx=-1e9, miny=1e9, maxy=-1e9, ok=true;
+  for(i=0;i<pts.length;i++){
+    var q=proj(pts[i], B, 0, 0, 1);
+    if(!q){ ok=false; break; }
+    if(q.x<minx) minx=q.x; if(q.x>maxx) maxx=q.x;
+    if(q.y<miny) miny=q.y; if(q.y>maxy) maxy=q.y;
+  }
+  if(!ok || !(maxx>minx) || !(maxy>miny)){
+    return {fo: Math.min(w,h)*1.6, cx: w*0.5, cy: h*0.5};
+  }
+  var pad=20;
+  var fo = Math.min((w-2*pad)/(maxx-minx), (h-2*pad)/(maxy-miny));
+  return {fo: fo, cx: w*0.5 - fo*(minx+maxx)*0.5, cy: h*0.5 - fo*(miny+maxy)*0.5};
+}
+function draw3D(now){
+  var w=canvas3d.clientWidth, h=canvas3d.clientHeight;
+  if(w<20||h<20) return;
+  if(canvas3d.width!==Math.round(w*DPR) || canvas3d.height!==Math.round(h*DPR)){
+    canvas3d.width=Math.round(w*DPR); canvas3d.height=Math.round(h*DPR);
+  }
+  var c=ctx3d;
+  c.setTransform(DPR,0,0,DPR,0,0);
+  c.fillStyle='#FBF6EC'; c.fillRect(0,0,w,h);
+
+  var Bimg = basis(S.cam);
+  var Bobs = basis({yaw:S.cam.yaw+0.30, pitch:clamp(S.cam.pitch+0.22,0.12,1.05), dist:S.cam.dist*1.75});
+  /* 自动取景：把「场景包围盒 8 角 + 成像相机」一起装进画布，拖拽/缩放都不会跑出画 */
+  var fit = fitView(Bobs, Bimg.e, w, h);
+  var fo = fit.fo, cx = fit.cx, cy = fit.cy;
+
+  drawGround(c, Bobs, cx, cy, fo);
+
+  var scene = activeScene();
+  var items=[], i, g, P, rgb;
+  for(i=0;i<scene.length;i++){
+    g=scene[i];
+    P=proj(g.mu, Bobs, cx, cy, fo);
+    if(!P) continue;
+    rgb = shColor(g.col, g.mu, Bimg, S.shOrder);
+    items.push({g:g, P:P, rgb:rgb});
+  }
+  items.sort(function(a,b){ return b.P.z - a.P.z; });
+  for(i=0;i<items.length;i++) drawGauss3D(c, items[i].g, items[i].P, Bobs, cx, cy, fo, items[i].rgb, false);
+
+  /* 第 2 步：高亮被编辑的椭球 */
+  if(S.step===1){
+    var fg = focalOf(scene);
+    if(fg){
+      var fp = proj(fg.mu, Bobs, cx, cy, fo);
+      if(fp){
+        c.save();
+        c.strokeStyle='#C24D38'; c.lineWidth=1.6; c.setLineDash([5,4]);
+        c.beginPath(); c.arc(fp.x, fp.y, 30, 0, TAU); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle='#C24D38';
+        c.font='700 11.5px "Noto Serif SC",serif';
+        c.textAlign='left'; c.textBaseline='middle';
+        c.fillText('实验对象', fp.x+34, fp.y-14);
+        c.restore();
+      }
+    }
+  }
+
+  drawCamGizmo(c, Bimg, Bobs, cx, cy, fo, w, h);
+
+  /* 探针视线 + 命中标号 */
+  if(S.hits.length){
+    var e = Bimg.e;
+    var pe = proj(e, Bobs, cx, cy, fo);
+    if(pe){
+      c.save();
+      c.strokeStyle='#C88428'; c.lineWidth=1.8; c.setLineDash([5,3]);
+      c.beginPath(); c.moveTo(pe.x, pe.y);
+      var pts=[];
+      for(i=0;i<S.hits.length && i<8;i++){
+        var hp = proj(S.hits[i].g.mu, Bobs, cx, cy, fo);
+        if(hp){ pts.push({p:hp, rank:i+1}); c.lineTo(hp.x, hp.y); }
+      }
+      c.stroke();
+      c.setLineDash([]);
+      for(i=0;i<pts.length;i++){
+        c.fillStyle='#C24D38';
+        c.beginPath(); c.arc(pts[i].p.x+11, pts[i].p.y-11, 9, 0, TAU); c.fill();
+        c.fillStyle='#FFFDF8';
+        c.font='700 10px ui-monospace,Consolas,monospace';
+        c.textAlign='center'; c.textBaseline='middle';
+        c.fillText('#'+pts[i].rank, pts[i].p.x+11, pts[i].p.y-11);
+      }
+      c.restore();
+    }
+  }
+}
+
+/* --- 右视窗：相机取景屏 --- */
+function draw2D(now){
+  var w=canvas2d.clientWidth, h=canvas2d.clientHeight;
+  if(w<20||h<20) return;
+  if(canvas2d.width!==Math.round(w*DPR) || canvas2d.height!==Math.round(h*DPR)){
+    canvas2d.width=Math.round(w*DPR); canvas2d.height=Math.round(h*DPR);
+  }
+  var c=ctx2d;
+  c.setTransform(DPR,0,0,DPR,0,0);
+  c.fillStyle='#FBF6EC'; c.fillRect(0,0,w,h);
+
+  /* 16×16 瓦片辅助细格（第 4 步显眼） */
+  c.strokeStyle = (S.step===3) ? 'rgba(47,98,128,0.16)' : 'rgba(140,117,96,0.08)';
+  c.lineWidth = 1;
+  var tile=44, tx, ty;
+  for(tx=tile; tx<w; tx+=tile){ c.beginPath(); c.moveTo(tx,0); c.lineTo(tx,h); c.stroke(); }
+  for(ty=tile; ty<h; ty+=tile){ c.beginPath(); c.moveTo(0,ty); c.lineTo(w,ty); c.stroke(); }
+
+  var B = basis(S.cam);
+  var focal = Math.min(w,h)*FOCAL_K;
+  var scene = activeScene();
+  var splats = computeSplats(scene, B, w, h, focal, S.persp);
+
+  var list = splats.slice();
+  if(S.mode==='unsorted') list.sort(function(a,b){ return a.g._k - b.g._k; });
+  else list.sort(function(a,b){ return b.z - a.z; });
+
+  var total = list.length;
+  if(S.layerFollow) S.layerLimit = total;
+  var lim = clamp(Math.round(S.layerLimit), 1, Math.max(1,total));
+  var vis = list.slice(total - lim);
+
+  var minD=1e9, maxD=-1e9, i;
+  for(i=0;i<total;i++){ if(list[i].z<minD) minD=list[i].z; if(list[i].z>maxD) maxD=list[i].z; }
+  var spanD = Math.max(0.2, maxD-minD);
+
+  for(i=0;i<vis.length;i++) paintSplat(c, vis[i], S.chan, minD, spanD);
+
+  /* 第 4 步：标注椭圆斑长短轴 */
+  if(S.annot){
+    var fs = null;
+    for(i=0;i<vis.length;i++) if(vis[i].g.focal) fs = vis[i];
+    if(fs){
+      c.save();
+      c.translate(fs.x, fs.y);
+      c.rotate(fs.th);
+      c.strokeStyle='#2C1E14'; c.lineWidth=1.4;
+      c.beginPath(); c.moveTo(-fs.r1,0); c.lineTo(fs.r1,0); c.stroke();
+      c.beginPath(); c.moveTo(0,-fs.r2); c.lineTo(0,fs.r2); c.stroke();
+      c.fillStyle='#2C1E14';
+      c.beginPath(); c.arc(-fs.r1,0,2.6,0,TAU); c.fill();
+      c.beginPath(); c.arc(fs.r1,0,2.6,0,TAU); c.fill();
+      c.restore();
+      S.annotInfo = {r1:fs.r1, r2:fs.r2, th:fs.th*180/Math.PI};
+    }
+  } else S.annotInfo = null;
+
+  /* 探针像素的从近到远 Alpha 混合 */
+  var px = S.probe.x*w, py = S.probe.y*h;
+  var f2b = vis.slice().reverse();
+  var hits=[], T=1, accR=0, accG=0, accB=0;
+  for(i=0;i<f2b.length;i++){
+    var s = f2b[i];
+    var dx=px-s.x, dy=py-s.y;
+    var ct=Math.cos(s.th), st=Math.sin(s.th);
+    var u = dx*ct + dy*st;
+    var v = -dx*st + dy*ct;
+    var d2 = u*u/Math.max(s.l1,1e-6) + v*v/Math.max(s.l2,1e-6);
+    if(d2 < K_R*K_R){
+      var a = s.o * falloff(d2);
+      if(a > 0.004){
+        var wgt = T*a;
+        accR += wgt*s.rgb[0]; accG += wgt*s.rgb[1]; accB += wgt*s.rgb[2];
+        hits.push({g:s.g, z:s.z, rgb:s.rgb, a:a, T:T, w:wgt});
+        T *= (1-a);
+        if(T < 0.01) break;
+      }
+    }
+  }
+  accR += T*251; accG += T*246; accB += T*236;
+  S.hits = hits;
+  S.trans = T;
+  S.rgb = [Math.round(accR), Math.round(accG), Math.round(accB)];
+
+  /* 探针准星 + 迷你气泡 */
+  var pulse = 0.5 + 0.5*Math.sin(now*0.006);
+  c.save();
+  c.strokeStyle='#C88428'; c.lineWidth=1.6;
+  c.beginPath();
+  c.arc(px, py, 9+pulse*2, 0, TAU);
+  c.moveTo(px-16,py); c.lineTo(px-6,py);
+  c.moveTo(px+6,py); c.lineTo(px+16,py);
+  c.moveTo(px,py-16); c.lineTo(px,py-6);
+  c.moveTo(px,py+6); c.lineTo(px,py+16);
+  c.stroke();
+  var tipTxt = '命中 '+hits.length+' 层 · T='+Math.round(T*100)+'%';
+  c.font='700 10.5px ui-monospace,Consolas,monospace';
+  var tw = c.measureText(tipTxt).width + 26;
+  var bx = (px + 18 + tw > w) ? (px - tw - 14) : (px + 16);
+  var by = (py - 28 < 8) ? (py + 14) : (py - 28);
+  c.fillStyle='rgba(255,253,248,0.94)';
+  c.strokeStyle='#C88428'; c.lineWidth=1.2;
+  c.beginPath();
+  if(c.roundRect) c.roundRect(bx, by, tw, 22, 6); else c.rect(bx, by, tw, 22);
+  c.fill(); c.stroke();
+  c.fillStyle='rgb('+S.rgb[0]+','+S.rgb[1]+','+S.rgb[2]+')';
+  c.fillRect(bx+6, by+5, 12, 12);
+  c.strokeStyle='#2C1E14'; c.lineWidth=0.9; c.strokeRect(bx+6, by+5, 12, 12);
+  c.fillStyle='#2C1E14';
+  c.textAlign='left'; c.textBaseline='middle';
+  c.fillText(tipTxt, bx+22, by+11);
+  c.restore();
+
+  /* 未排序提示 */
+  if(S.mode==='unsorted'){
+    c.save();
+    c.fillStyle='rgba(194,77,56,0.92)';
+    c.beginPath();
+    if(c.roundRect) c.roundRect(10,10,196,24,6); else c.rect(10,10,196,24);
+    c.fill();
+    c.fillStyle='#FFFDF8';
+    c.font='700 11.5px "Noto Serif SC",serif';
+    c.textAlign='left'; c.textBaseline='middle';
+    c.fillText('⚠ 未排序：背面椭球透穿花屏', 18, 22);
+    c.restore();
+  }
+}
+
+/* ============================================================
+   10. 界面同步
+   ============================================================ */
+function f2(v){ return (+v).toFixed(2); }
+function setText(id, txt){ var el=$(id); if(el) el.textContent = txt; }
+
+function renderStepCtrl(){
+  var el=$('stepCtrl'), h='';
+  if(S.step===0){
+    h += '<div class="toggle-row">'
+       + '<label><input type="checkbox" id="chkDots"'+(S.dots?' checked':'')+' /> 只看中心点（退化成 SfM 点云）</label>'
+       + '<label><input type="checkbox" id="chkWire"'+(S.wire?' checked':'')+' /> 左图显示椭球线框</label>'
+       + '</div>'
+       + '<div class="step-note">当前 <b id="scN">'+activeScene().length+'</b> 团高斯；每团 59 个参数（μ 3 + 缩放 3 + 旋转 4 + SH 48 + o 1）。</div>';
+  } else if(S.step===1){
+    h += '<div class="lab-grid">'
+       + sliderRow('slSx','σx 横向半径',0.02,0.40,0.01,S.shape.sx,f2)
+       + sliderRow('slSy','σy 纵向半径',0.02,0.40,0.01,S.shape.sy,f2)
+       + sliderRow('slSz','σz 前后半径',0.02,0.40,0.01,S.shape.sz,f2)
+       + sliderRow('slTh','θ 绕 Z 旋转',-90,90,1,S.shape.th,function(v){ return v+'°'; })
+       + '</div>'
+       + '<div class="preset-row"><span class="mode-label">预设：</span>'
+       + '<button class="mode-btn" data-preset="ball">球</button>'
+       + '<button class="mode-btn" data-preset="olive">橄榄</button>'
+       + '<button class="mode-btn" data-preset="plate">薄饼</button>'
+       + '<button class="mode-btn" data-preset="slab">斜板</button>'
+       + '<button class="mode-btn" data-preset="roof">原状</button></div>'
+       + '<div class="step-note"><div id="sigBlock">'+sigHtml()+'</div></div>';
+  } else if(S.step===2){
+    h += '<div class="toggle-row" style="justify-content:flex-start;gap:12px;">'
+       + '<span class="mode-label">球谐阶数：</span>'
+       + '<button class="mode-btn'+(S.shOrder===0?' on':'')+'" data-sh="0">0 阶（常数色）</button>'
+       + '<button class="mode-btn'+(S.shOrder===1?' on':'')+'" data-sh="1">1 阶（+方向项）</button>'
+       + '<button class="mode-btn'+(S.shOrder===2?' on':'')+'" data-sh="2">2 阶（+二次项）</button>'
+       + '</div>'
+       + '<div class="step-note" id="shInfo">—</div>';
+  } else if(S.step===3){
+    h += sliderRow('slDist','相机距离（拉远拉近）',3.6,8.0,0.1,S.cam.dist,function(v){ return (+v).toFixed(1); },
+          ['3.6 贴近','5.0 默认','8.0 拉远'])
+       + '<div class="toggle-row">'
+       + '<label><input type="checkbox" id="chkPersp"'+(S.persp?' checked':'')+' /> 透视投影（关掉 = 正交）</label>'
+       + '<label><input type="checkbox" id="chkAnnot"'+(S.annot?' checked':'')+' /> 右图标注长短轴 r₁ / r₂</label>'
+       + '</div>'
+       + '<div class="step-note" id="splatInfo">—</div>';
+  } else if(S.step===4){
+    h += '<div class="step-note">在右图按住拖动金色准星，右栏表格实时列出这条视线穿过的每一层。<br>'
+       + '点上方「关闭深度排序」对比花屏；滑块「叠加层数」可逐层剥开看叠加过程。</div>';
+  } else {
+    h += sliderRow('slT','训练进度 t（致密化）',0,1,0.01,S.trainT,function(v){ return Math.round(v*100)+'%'; },
+          ['0 初始 24 团','50 生长中','100 致密 48 团'])
+       + '<div class="preset-row">'
+       + '<button class="mode-btn" id="btnAutoTrain">▶ 自动训练</button>'
+       + '<button class="mode-btn" id="btnT0">回到 t = 0</button>'
+       + '<span class="mode-btn" id="trainInfo" style="cursor:default;border-style:dashed;">—</span>'
+       + '</div>'
+       + '<div class="curve-box"><canvas id="cvCurve"></canvas></div>';
+  }
+  el.innerHTML = h;
+  bindStepCtrl();
+}
+function sliderRow(id, label, min, max, step, val, fmt, axis){
+  return '<div class="lab-row">'
+    + '<div class="lab-label"><span>'+label+'</span><span class="val" id="val_'+id+'">'+fmt(val)+'</span></div>'
+    + '<input id="'+id+'" type="range" class="journal-slider" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'" />'
+    + (axis ? '<div class="lab-axis"><span>'+axis[0]+'</span><span>'+axis[1]+'</span><span>'+axis[2]+'</span></div>' : '')
+    + '</div>';
+}
+function sigHtml(){
+  var sc = activeScene();
+  var g = focalOf(sc);
+  if(!g) return '当前场景没有可编辑的椭球。';
+  var Sg = sigmaOf(g);
+  var rows='';
+  for(var i=0;i<3;i++){
+    rows += '<i>'+Sg[i*3].toFixed(3)+'</i><i>'+Sg[i*3+1].toFixed(3)+'</i><i>'+Sg[i*3+2].toFixed(3)+'</i>';
+  }
+  return '<div class="mat-row"><span>Σ = R·diag(σ²)·Rᵀ =</span><div class="mat">'+rows+'</div></div>';
+}
+function bindRange(id, fn, fmt){
+  var el=$(id);
+  if(!el) return;
+  el.addEventListener('input', function(e){
+    S.playing=false; updatePlayBtn();
+    var v=parseFloat(e.target.value);
+    fn(v);
+    if(fmt){ var lab=$('val_'+id); if(lab) lab.textContent = fmt(v); }
+    if(S.step===1){ var sb=$('sigBlock'); if(sb) sb.innerHTML = sigHtml(); }
+    syncUI();
+  });
+}
+var PRESETS = {
+  ball:  {sx:0.11, sy:0.11, sz:0.11, th:0},
+  olive: {sx:0.22, sy:0.06, sz:0.06, th:20},
+  plate: {sx:0.22, sy:0.02, sz:0.22, th:0},
+  slab:  {sx:0.22, sy:0.025, sz:0.14, th:55},
+  roof:  {sx:0.17, sy:0.13, sz:0.17, th:0}
+};
+function bindStepCtrl(){
+  var el=$('stepCtrl');
+  if(S.step===0){
+    var d=$('chkDots'); if(d) d.addEventListener('change', function(e){ S.dots = e.target.checked; });
+    var w=$('chkWire'); if(w) w.addEventListener('change', function(e){ S.wire = e.target.checked; });
+  } else if(S.step===1){
+    bindRange('slSx', function(v){ S.shape.sx=v; }, f2);
+    bindRange('slSy', function(v){ S.shape.sy=v; }, f2);
+    bindRange('slSz', function(v){ S.shape.sz=v; }, f2);
+    bindRange('slTh', function(v){ S.shape.th=v; }, function(v){ return v+'°'; });
+    var ps = el.querySelectorAll('[data-preset]');
+    for(var i=0;i<ps.length;i++){
+      ps[i].addEventListener('click', function(){
+        var p = PRESETS[this.dataset.preset];
+        if(!p) return;
+        S.shape = {sx:p.sx, sy:p.sy, sz:p.sz, th:p.th};
+        S.playing=false; updatePlayBtn();
+        renderStepCtrl(); syncUI();
+      });
+    }
+  } else if(S.step===2){
+    var bs = el.querySelectorAll('[data-sh]');
+    for(var j=0;j<bs.length;j++){
+      bs[j].addEventListener('click', function(){
+        S.shOrder = Number(this.dataset.sh);
+        S.playing=false; updatePlayBtn();
+        renderStepCtrl(); syncUI();
+      });
+    }
+  } else if(S.step===3){
+    bindRange('slDist', function(v){ S.tgt.dist = v; S.cam.dist = v; }, function(v){ return (+v).toFixed(1); });
+    var cp=$('chkPersp'); if(cp) cp.addEventListener('change', function(e){ S.persp = e.target.checked; syncUI(); });
+    var ca=$('chkAnnot'); if(ca) ca.addEventListener('change', function(e){ S.annot = e.target.checked; syncUI(); });
+  } else if(S.step===5){
+    bindRange('slT', function(v){ S.trainT = v; }, function(v){ return Math.round(v*100)+'%'; });
+    var at=$('btnAutoTrain'); if(at) at.addEventListener('click', function(){ S.trainT = 0; S.playing = true; S.playT = 0; updatePlayBtn(); });
+    var t0=$('btnT0'); if(t0) t0.addEventListener('click', function(){ S.playing=false; updatePlayBtn(); S.trainT = 0; renderStepCtrl(); syncUI(); });
+  }
+}
+function drawCurve(){
+  var cv=$('cvCurve');
+  if(!cv) return;
+  var w=cv.clientWidth||300, h=cv.clientHeight||86;
+  if(w<10||h<10) return;
+  if(cv.width!==Math.round(w*DPR)||cv.height!==Math.round(h*DPR)){ cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR); }
+  var c=cv.getContext('2d');
+  c.setTransform(DPR,0,0,DPR,0,0);
+  c.clearRect(0,0,w,h);
+  c.fillStyle='#FBF5E8'; c.fillRect(0,0,w,h);
+  var arr=S.curve;
+  if(!arr) return;
+  var max=Math.max.apply(null, arr)*1.15;
+  if(!(max>0)) max=0.01;
+  var pad=8, i;
+  var X=function(k){ return pad + (w-2*pad)*k/50; };
+  var Y=function(v){ return h-pad - (h-2*pad)*v/max; };
+  c.strokeStyle='#DCC8A8'; c.lineWidth=1; c.setLineDash([3,3]);
+  c.beginPath(); c.moveTo(pad,h-pad); c.lineTo(w-pad,h-pad); c.stroke();
+  c.setLineDash([]);
+  c.strokeStyle='#C24D38'; c.lineWidth=2; c.beginPath();
+  for(i=0;i<arr.length;i++){
+    if(i===0) c.moveTo(X(i),Y(arr[i])); else c.lineTo(X(i),Y(arr[i]));
+  }
+  c.stroke();
+  var mi=Math.round(clamp(S.trainT,0,1)*50);
+  c.fillStyle='#C88428'; c.beginPath(); c.arc(X(mi),Y(arr[mi]),4,0,TAU); c.fill();
+  c.strokeStyle='#2C1E14'; c.lineWidth=1; c.stroke();
+  c.fillStyle='#6B4E3B'; c.font='10px ui-monospace,Consolas,monospace';
+  c.textAlign='left'; c.textBaseline='top';
+  c.fillText('L = '+arr[0].toFixed(4), pad+2, 2);
+  c.textAlign='right';
+  c.fillText('t=1 → '+arr[50].toFixed(4), w-pad-2, 2);
+}
+
+function syncUI(){
+  var st = STEPS[S.step];
+  var tabs = document.querySelectorAll('.step-tab');
+  for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('active', i===S.step);
+
+  $('panel3d').classList.toggle('focus-ring', st.focus==='3d' || st.focus==='both');
+  $('panel2d').classList.toggle('focus-ring', st.focus==='2d' || st.focus==='both');
+
+  setText('stageHeading', st.heading);
+  setText('cardTitle', st.title);
+  setText('cardTag', st.tag);
+  setText('cardIntro', st.intro);
+  $('cardBullets').innerHTML = st.bullets.map(function(x){
+    return '<li>'+x.replace('%L0%', S.loss0.toFixed(4)).replace('%L1%', S.loss1.toFixed(4))+'</li>';
+  }).join('');
+  $('cardTip').innerHTML = st.tip;
+  $('sub3d').textContent = st.sub3d;
+
+  var count = activeScene().length;
+  setText('splatCountBadge', '高斯体 N = ' + count);
+  var slL = $('slLayers');
+  if(Number(slL.max) !== count){
+    slL.max = String(count);
+    if(S.layerFollow) slL.value = String(count);
+  }
+  if(S.layerFollow){ S.layerLimit = count; slL.value = String(count); }
+  setText('valLayers', Math.min(S.layerLimit, count) + '/' + count);
+  setText('sortStatusBadge', (S.mode==='unsorted') ? '深度排序：已关闭（乱序）' : '深度排序：近→远 Radix Sort');
+  setText('probeCoordBadge', '探针命中 ' + S.hits.length + ' 层');
+
+  var modeNames = {dense:'致密完整态', sparse:'欠重建稀疏态', unsorted:'关闭深度排序'};
+  setText('modeIndicator', modeNames[S.mode]);
+
+  setText('valScale', S.scale.toFixed(2)+'×');
+  setText('valAlpha', S.alpha.toFixed(2));
+
+  var loss = S.loss;
+  setText('mLoss', loss.toFixed(4));
+  $('kpiLoss').className = 'kpi ' + ((loss <= S.LOSS_THRESH && S.trainT >= 0.99 && S.mode === 'dense') ? 'ok' : 'bad');
+  setText('mTrans', (S.trans*100).toFixed(1)+'%');
+  setText('mHits', String(S.hits.length));
+
+  var rgb = S.rgb;
+  var rgbStr = 'rgb('+rgb[0]+', '+rgb[1]+', '+rgb[2]+')';
+  setText('rgbText', rgbStr);
+  $('finalSwatch').style.backgroundColor = rgbStr;
+
+  var tbody = $('blendBody');
+  if(S.hits.length === 0){
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:10px;">准星落在空白背景处，未命中高斯椭球（剩余透射率 100%）。请点击右图彩色区域！</td></tr>';
+  } else {
+    var maxShow = Math.min(6, S.hits.length), rows='';
+    for(var h=0;h<maxShow;h++){
+      var ht = S.hits[h];
+      var dotCol = 'rgb('+ht.rgb[0]+','+ht.rgb[1]+','+ht.rgb[2]+')';
+      var pct = Math.round(ht.w*100);
+      rows += '<tr>'
+        + '<td><i class="mini-dot" style="background:'+dotCol+';"></i>#'+(h+1)+' '+ht.g.label+'</td>'
+        + '<td class="v">'+ht.z.toFixed(2)+'</td>'
+        + '<td class="v">'+ht.a.toFixed(2)+'</td>'
+        + '<td class="v">'+ht.T.toFixed(2)+'</td>'
+        + '<td class="v">'+pct+'% <span class="bar-bg"><span class="bar-fill" style="width:'+Math.min(100,pct)+'%;"></span></span></td>'
+        + '</tr>';
+    }
+    tbody.innerHTML = rows;
+  }
+
+  syncStepLive();
+  renderSubbar();
+}
+
+function syncStepLive(){
+  if(S.step===0){
+    setText('scN', String(activeScene().length));
+  } else if(S.step===1){
+    var sb=$('sigBlock'); if(sb) sb.innerHTML = sigHtml();
+  } else if(S.step===2){
+    var sc = activeScene(), fg = focalOf(sc), B = basis(S.cam);
+    var info = $('shInfo');
+    if(info && fg){
+      var d = vnorm(vsub(B.e, fg.mu));
+      var dl = vdot(d, LIGHT);
+      var f = shFactor(fg.mu, B, S.shOrder);
+      var col = shColor(fg.col, fg.mu, B, S.shOrder);
+      info.innerHTML = '视线 d·L = <b>'+dl.toFixed(3)+'</b>　→　亮度因子 f = <b>'+f.toFixed(3)+'</b>　→　基色 rgb('+fg.col[0]+','+fg.col[1]+','+fg.col[2]+') 变为 rgb('+col[0]+','+col[1]+','+col[2]+')';
+    }
+  } else if(S.step===3){
+    var el = $('splatInfo');
+    if(el){
+      if(S.annotInfo){
+        el.innerHTML = '右图树冠光斑：r₁ = <b>'+S.annotInfo.r1.toFixed(1)+'</b> px，r₂ = <b>'+S.annotInfo.r2.toFixed(1)+'</b> px，长轴倾角 θ = <b>'+S.annotInfo.th.toFixed(1)+'°</b>（f = '+Math.round(Math.min(canvas2d.clientWidth,canvas2d.clientHeight)*FOCAL_K)+' px）';
+      } else {
+        el.innerHTML = '当前 '+(S.persp?'透视投影':'正交投影')+'，相机距离 '+S.cam.dist.toFixed(1)+'；勾选「标注长短轴」可在右图看到 r₁ / r₂。';
+      }
+    }
+  } else if(S.step===5){
+    var ti = $('trainInfo');
+    var alive = activeScene().length;
+    if(ti) ti.textContent = 't = '+(S.trainT*100).toFixed(0)+'% · 高斯 ' + alive + ' 团（剪枝 ' + (TRUTH.length-alive) + '）';
+    ensureCurve();
+    drawCurve();
+  }
+}
+
+function renderSubbar(){
+  $('subbar').classList.toggle('off', !S.subOn);
+  $('btnSubToggle').classList.toggle('on', !S.subOn);
+  var dots = $('subDots').children;
+  for(var i=0;i<dots.length;i++){
+    dots[i].className = 'subdot' + (i===S.step ? ' on' : (i<S.step ? ' done' : ''));
+  }
+  var lines = [
+    '<b>① 一团高斯：</b>3DGS 把场景写成 N 团显式椭球，每团 59 个参数；左图是原料，右图是这台相机拍到的画面。',
+    '<b>② 形状协方差：</b>σx='+S.shape.sx.toFixed(2)+'、σy='+S.shape.sy.toFixed(2)+'、σz='+S.shape.sz.toFixed(2)+'、θ='+S.shape.th.toFixed(0)+'°，Σ = R·diag(σ²)·Rᵀ。',
+    '<b>③ 颜色随视角：</b>当前 '+S.shOrder+' 阶球谐，视线方向 d 变了，c(d) 就跟着变。',
+    '<b>④ 透视投影泼溅：</b>Σ₂D = J·W·Σ·Wᵀ·Jᵀ 把 3D 椭球压成 2D 椭圆斑，焦距 f = '+Math.round(Math.min(canvas2d.clientWidth,canvas2d.clientHeight)*FOCAL_K)+' px，相机距离 '+S.cam.dist.toFixed(1)+'。',
+    '<b>⑤ 排序与混合：</b>探针像素命中 <b>'+S.hits.length+'</b> 层椭球，剩余透射率 T = <b>'+(S.trans*100).toFixed(1)+'%</b>。',
+    '<b>⑥ 致密化与训练：</b>当前 <b>'+activeScene().length+'</b> 团高斯，渲染失真 Loss = <b>'+S.loss.toFixed(4)+'</b>。'
+  ];
+  $('subText').innerHTML =
+    '<span>'+lines[S.step]+'</span>'
+    + '<span class="subnum">N='+activeScene().length
+    + '  S='+S.scale.toFixed(2)+'×  α='+S.alpha.toFixed(2)
+    + '  SH='+S.shOrder+'阶  Loss='+S.loss.toFixed(4)+'</span>';
+  $('btnSubPrev').disabled = (S.step<=0);
+  $('btnSubNext').disabled = (S.step>=STEPS.length-1);
+}
+
+/* ============================================================
+   11. 步骤切换 / 自动连播
+   ============================================================ */
+function updatePlayBtn(){
+  var btn=$('btnPlay');
+  btn.textContent = S.playing ? '⏸ 暂停演示' : '▶ 自动连播';
+  btn.classList.toggle('active-pill', S.playing);
+}
+function setStep(idx, keepPlaying){
+  S.step = clamp(idx, 0, STEPS.length-1);
+  S.playT = 0;
+  if(!keepPlaying){ S.playing=false; updatePlayBtn(); }
+  renderStepCtrl();
+  syncUI();
+}
+function smoothstep(t){ t=clamp(t,0,1); return t*t*(3-2*t); }
+function stepAnimation(dt){
+  if(!S.playing) return;
+  var st = STEPS[S.step];
+  S.playT += dt;
+  var dur = st.dur;
+  var prog = clamp(S.playT/dur, 0, 1);
+  if(S.step===0){
+    S.tgt.yaw += dt*0.22;
+  } else if(S.step===1){
+    var sy = 0.13 - 0.10*Math.abs(Math.sin(prog*Math.PI*2));
+    S.shape.sy = Math.max(0.025, sy);
+    S.shape.th = Math.round(-60 + 120*prog);
+    renderStepCtrl();
+  } else if(S.step===2){
+    S.tgt.yaw = DEF_CAM.yaw + Math.sin(prog*TAU)*0.85;
+    var o = prog < 0.35 ? 0 : (prog < 0.7 ? 1 : 2);
+    if(o !== S.shOrder){ S.shOrder = o; renderStepCtrl(); }
+  } else if(S.step===3){
+    var d = 5.0 + 1.6*Math.sin(prog*TAU);
+    S.tgt.dist = d; S.cam.dist = d;
+    renderStepCtrl();
+  } else if(S.step===4){
+    S.probe.x = 0.30 + 0.42*prog;
+    S.probe.y = 0.50;
+  } else if(S.step===5){
+    S.trainT = smoothstep(prog);
+    renderStepCtrl();
+  }
+  if(S.playT >= dur){
+    if(S.step < STEPS.length-1){
+      setStep(S.step+1, true);
+    } else {
+      S.playing = false;
+      updatePlayBtn();
+      syncUI();
+    }
+  }
+}
+
+/* ============================================================
+   12. 事件绑定
+   ============================================================ */
+function initUI(){
+  var nav=$('stepNav'), dots=$('subDots');
+  STEPS.forEach(function(st, idx){
+    var btn=document.createElement('button');
+    btn.className='step-tab'+(idx===0?' active':'');
+    btn.innerHTML='<span class="num">'+(idx+1)+'</span><div><div class="st-name">'+st.name+'</div><div class="st-sub">'+st.sub+'</div></div>';
+    btn.addEventListener('click', function(){ setStep(idx, false); });
+    nav.appendChild(btn);
+
+    var d=document.createElement('button');
+    d.className='subdot'+(idx===0?' on':'');
+    d.textContent=String(idx+1);
+    d.title=st.name;
+    d.addEventListener('click', function(){ setStep(idx, false); });
+    dots.appendChild(d);
+  });
+
+  $('btnPlay').addEventListener('click', function(){
+    S.playing = !S.playing;
+    if(S.playing){
+      S.playT = 0;
+      if(S.step === STEPS.length-1){ S.trainT = 0; renderStepCtrl(); }
+    }
+    updatePlayBtn();
+  });
+  $('btnReplay').addEventListener('click', function(){
+    setStep(0, true);
+    S.playing = true;
+    S.playT = 0;
+    updatePlayBtn();
+  });
+  $('btnResetCam').addEventListener('click', function(){
+    S.tgt.yaw = DEF_CAM.yaw; S.tgt.pitch = DEF_CAM.pitch; S.tgt.dist = DEF_CAM.dist;
+    S.cam.yaw = DEF_CAM.yaw; S.cam.pitch = DEF_CAM.pitch; S.cam.dist = DEF_CAM.dist;
+    renderStepCtrl(); syncUI();
+  });
+
+  /* 实验模式 */
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      S.mode = btn.dataset.mode;
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function(b){ b.classList.toggle('on', b===btn); });
+      $('stamp').classList.remove('on');
+      syncUI();
+    });
+  });
+
+  /* 全局滑杆 */
+  var slS=$('slScale');
+  slS.addEventListener('input', function(e){
+    S.playing=false; updatePlayBtn();
+    S.scale = parseFloat(e.target.value);
+    setText('valScale', S.scale.toFixed(2)+'×');
+    syncUI();
+  });
+  var slA=$('slAlpha');
+  slA.addEventListener('input', function(e){
+    S.playing=false; updatePlayBtn();
+    S.alpha = parseFloat(e.target.value);
+    setText('valAlpha', S.alpha.toFixed(2));
+    syncUI();
+  });
+
+  /* 判定挑战 */
+  $('btnJudge').addEventListener('click', function(){
+    var ok = (S.loss <= S.LOSS_THRESH) && (S.mode==='dense') && (S.trainT >= 0.99);
+    var v=$('chVerdict');
+    if(ok){
+      v.className='challenge-verdict ok';
+      v.textContent='✓ 重建合格！渲染失真 Loss = '+S.loss.toFixed(4)+' ≤ '+S.LOSS_THRESH.toFixed(4)+'，表面严密无花屏。';
+      $('stamp').classList.add('on');
+    } else {
+      v.className='challenge-verdict no';
+      var reason = (S.mode==='unsorted') ? '请先恢复深度排序！' :
+                   (S.mode==='sparse') ? '高斯数量过少（欠重建），请切回致密完整态！' :
+                   (S.trainT < 0.99) ? '致密化还没做完：把训练进度 t 拖到 100%，或把尺度 S 调回 1.00×、α 调到 0.90 附近。' :
+                   'Loss = '+S.loss.toFixed(4)+' 偏高：把尺度 S 调回 1.00×、α 调到 0.90 附近、关掉形状实验或切回透视试试。';
+      v.textContent='✗ 尚未达标：'+reason;
+      $('stamp').classList.remove('on');
+    }
+  });
+  $('btnResetCh').addEventListener('click', function(){
+    S.playing=false; updatePlayBtn();
+    S.mode='sparse'; S.scale=0.55; S.alpha=0.45; S.trainT=0; S.shOrder=0; S.persp=true; S.scale=0.55;
+    S.shape={sx:0.17,sy:0.13,sz:0.17,th:0};
+    slS.value='0.55'; slA.value='0.45';
+    setText('valScale','0.55×'); setText('valAlpha','0.45');
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(function(b){ b.classList.toggle('on', b.dataset.mode==='sparse'); });
+    $('stamp').classList.remove('on');
+    $('chVerdict').className='challenge-verdict';
+    $('chVerdict').textContent='已重置为稀疏欠拟合状态，试着把它修复到清晰重建状态！';
+    renderStepCtrl();
+    syncUI();
+  });
+
+  /* 通道切换 + 叠加层数 */
+  document.querySelectorAll('.chan-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      S.chan = btn.dataset.chan;
+      document.querySelectorAll('.chan-btn').forEach(function(b){ b.classList.toggle('on', b===btn); });
+    });
+  });
+  var slL=$('slLayers');
+  slL.addEventListener('input', function(e){
+    S.playing=false; updatePlayBtn();
+    var cnt = activeScene().length;
+    S.layerLimit = parseInt(e.target.value, 10);
+    S.layerFollow = (S.layerLimit >= cnt);
+    setText('valLayers', S.layerLimit+'/'+cnt);
+  });
+
+  /* 右图探针 */
+  var probing=false;
+  function updateProbe(e){
+    var rect = canvas2d.getBoundingClientRect();
+    S.probe.x = clamp((e.clientX-rect.left)/rect.width, 0.04, 0.96);
+    S.probe.y = clamp((e.clientY-rect.top)/rect.height, 0.04, 0.96);
+    S.playing=false; updatePlayBtn();
+    syncUI();
+  }
+  canvas2d.addEventListener('pointerdown', function(e){
+    probing=true;
+    if(canvas2d.setPointerCapture) canvas2d.setPointerCapture(e.pointerId);
+    updateProbe(e);
+  });
+  canvas2d.addEventListener('pointermove', function(e){ if(probing) updateProbe(e); });
+  function stopProbe(){ probing=false; }
+  canvas2d.addEventListener('pointerup', stopProbe);
+  canvas2d.addEventListener('pointercancel', stopProbe);
+
+  /* 左图旋转 + 滚轮缩放 */
+  var dragging=false, lx=0, ly=0;
+  canvas3d.addEventListener('pointerdown', function(e){
+    dragging=true; lx=e.clientX; ly=e.clientY;
+    canvas3d.classList.add('dragging');
+    if(canvas3d.setPointerCapture) canvas3d.setPointerCapture(e.pointerId);
+    S.playing=false; updatePlayBtn();
+  });
+  canvas3d.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var dx=e.clientX-lx, dy=e.clientY-ly;
+    lx=e.clientX; ly=e.clientY;
+    S.tgt.yaw += dx*0.009;
+    S.tgt.pitch = clamp(S.tgt.pitch + dy*0.007, -0.30, 1.20);
+  });
+  function endDrag(){ dragging=false; canvas3d.classList.remove('dragging'); }
+  canvas3d.addEventListener('pointerup', endDrag);
+  canvas3d.addEventListener('pointercancel', endDrag);
+  canvas3d.addEventListener('wheel', function(e){
+    e.preventDefault();
+    S.tgt.dist = clamp(S.tgt.dist + e.deltaY*0.0022, 3.2, 8.5);
+  }, {passive:false});
+
+  /* 扩展区标签 */
+  document.querySelectorAll('.extra-tabs .sketch-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = btn.dataset.pane;
+      document.querySelectorAll('.extra-tabs .sketch-btn').forEach(function(b){
+        var act = (b===btn);
+        b.classList.toggle('active-pill', act);
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      });
+      document.querySelectorAll('.extra-pane').forEach(function(p){ p.classList.toggle('on', p.id===target); });
+    });
+  });
+
+  /* 翻盖题 */
+  document.querySelectorAll('.q-card').forEach(function(card){
+    var ans = Number(card.dataset.ans);
+    var opts = card.querySelectorAll('.opt');
+    var verdict = card.querySelector('.q-verdict');
+    var flap = card.querySelector('.flap');
+    opts.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var picked = Number(btn.dataset.idx);
+        opts.forEach(function(o){ o.classList.remove('right','wrong'); });
+        var ok = (picked===ans);
+        btn.classList.add(ok ? 'right' : 'wrong');
+        verdict.className = 'q-verdict ' + (ok ? 'ok' : 'no');
+        verdict.textContent = ok ? '✓ 猜对了！已自动翻开解析。' : '✗ 再核对一下解析，重点看渲染管线差异。';
+        flap.classList.add('open');
+      });
+    });
+    flap.addEventListener('click', function(){ flap.classList.toggle('open'); });
+  });
+
+  /* 字幕轨 + 快捷键 */
+  $('btnSubPrev').addEventListener('click', function(){ setStep(S.step-1, false); });
+  $('btnSubNext').addEventListener('click', function(){ setStep(S.step+1, false); });
+  $('btnSubToggle').addEventListener('click', function(){ S.subOn = !S.subOn; syncUI(); });
+  document.addEventListener('keydown', function(ev){
+    if(ev.target && (ev.target.tagName==='INPUT' || ev.target.tagName==='TEXTAREA')) return;
+    if(ev.key==='ArrowLeft') setStep(S.step-1, false);
+    else if(ev.key==='ArrowRight') setStep(S.step+1, false);
+    else if(ev.key==='c' || ev.key==='C'){ S.subOn = !S.subOn; syncUI(); }
+  });
+}
+
+/* ============================================================
+   13. 主循环
+   ============================================================ */
+var lastTs = performance.now();
+var uiTimer = 0;
+function loop(now){
+  var dt = Math.min(0.05, (now-lastTs)/1000);
+  lastTs = now;
+  if(!document.hidden){
+    /* 相机缓动 */
+    S.cam.yaw += (S.tgt.yaw - S.cam.yaw) * 0.14;
+    S.cam.pitch += (S.tgt.pitch - S.cam.pitch) * 0.14;
+    S.cam.dist += (S.tgt.dist - S.cam.dist) * 0.14;
+
+    stepAnimation(dt);
+    draw2D(now);
+    draw3D(now);
+
+    uiTimer += dt;
+    if(uiTimer >= 0.14){
+      uiTimer = 0;
+      S.loss = computeLoss();
+      syncUI();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   14. 启动
+   ============================================================ */
+function init(){
+  /* 基线损失：稀疏 vs 致密 vs 完全训练 */
+  S.loss = computeLoss();
+  S.loss0 = S.loss;
+  var keepT = S.trainT;
+  S.trainT = 1; S.loss1 = computeLoss();
+  S.trainT = keepT;
+  S.loss = computeLoss();
+
+  setText('lossThresh', S.LOSS_THRESH.toFixed(4));
+  setText('lossThresh2', S.LOSS_THRESH.toFixed(4));
+
+  initUI();
+  renderStepCtrl();
+  syncUI();
+  requestAnimationFrame(loop);
+}
+
+/* 调试 / QC 接口 */
+window.__GS = {
+  S: S,
+  setStep: setStep,
+  basis: basis,
+  sigmaOf: sigmaOf,
+  splat2d: splat2d,
+  shColor: shColor,
+  computeLoss: computeLoss,
+  curveSig: curveSig,
+  lossCurve: function(){ ensureCurve(); return S.curve; },
+  activeScene: activeScene,
+  DENSE: DENSE,
+  SPARSE: SPARSE,
+  TRUTH: TRUTH,
+  probe: function(){ return {hits: S.hits.length, trans: S.trans, rgb: S.rgb}; },
+  renderTo: renderTo, TRUTH_IMG: TRUTH_IMG, LW: LW, LH: LH, LF: LF, computeSplats: computeSplats,
+
+  ready: function(){ return S.loss0 > 0; }
+};
+
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>空三解算 · 无人机倾斜摄影三维建模 · 线稿三维课本</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23fbf6ea' stroke='%231c2433' stroke-width='3'/%3E%3Cpath d='M10 36 L52 12' stroke='%23c8961e' stroke-width='2.5'/%3E%3Crect x='26' y='24' width='24' height='16' fill='none' stroke='%231c2433' stroke-width='2'/%3E%3Ccircle cx='39' cy='32' r='4.5' fill='%239a3b2a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#fbf6ea; --paper2:#f6efdd; --desk:#ddd2ba; --edge:#cfc4ae;
+  --ink:#1c2433; --ink2:#4a5161; --ink3:#7c7566;
+  --gold:#c8961e; --gold-l:#f3d79a;
+  --red:#9a3b2a; --blue:#2a5d8f; --green:#2f7d55;
+  --serif:"Source Serif 4",Georgia,"Songti SC",serif;
+  --hand:"Caveat Variable","Segoe Print","KaiTi",cursive;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 50% -10%,#efe6d2 0%,var(--desk) 60%,#cfc3a8 100%);
+  color:var(--ink); font-family:var(--serif); font-size:16px; line-height:1.72;
+  padding:22px 16px 96px; -webkit-font-smoothing:antialiased;
+}
+.book{max-width:1340px;margin:0 auto;}
+.spread{
+  display:grid;grid-template-columns:1fr 1fr;
+  background:var(--paper);
+  box-shadow:0 18px 46px rgba(40,30,12,.26), 0 2px 0 rgba(255,255,255,.5) inset;
+  border-radius:3px; overflow:hidden; position:relative;
+  margin-bottom:26px;
+}
+.page{padding:26px 30px 30px;min-height:660px;position:relative;}
+.page.left{border-right:1px dashed var(--edge);background:
+  linear-gradient(90deg,rgba(0,0,0,.022),rgba(0,0,0,0) 60px),
+  linear-gradient(270deg,rgba(0,0,0,.030),rgba(0,0,0,0) 40px),var(--paper);}
+.page.right{background:
+  linear-gradient(180deg,rgba(255,255,255,.5),rgba(0,0,0,.012) 40%,rgba(0,0,0,.03)),
+  var(--paper2);}
+.pageno{position:absolute;bottom:12px;font-size:11px;color:var(--ink3);letter-spacing:.14em;}
+.page.left .pageno{right:18px;} .page.right .pageno{left:18px;}
+
+/* —— 标题 —— */
+h1.booktitle{font-size:44px;line-height:1.14;margin:8px 0 6px;letter-spacing:.02em;}
+h1.booktitle small{display:block;font-size:16px;color:var(--ink2);letter-spacing:.3em;font-weight:400;margin-top:10px;}
+h2.chapter{font-size:25px;margin:0 0 4px;letter-spacing:.02em;}
+.kicker{font-family:var(--hand);font-size:21px;color:var(--red);margin:0 0 2px;letter-spacing:.02em;}
+.rule{height:1px;background:repeating-linear-gradient(90deg,var(--ink) 0 12px,transparent 12px 20px);opacity:.35;margin:16px 0 18px;}
+p{margin:0 0 12px;}
+.lead{font-size:17.5px;}
+.hand{font-family:var(--hand);font-size:20px;color:var(--ink2);}
+.tiny{font-size:12.5px;color:var(--ink3);line-height:1.6;}
+
+/* —— 舞台 —— */
+.stage{
+  position:relative;width:100%;aspect-ratio:1.20/1;
+  background:linear-gradient(175deg,#fffdf6,var(--paper2));
+  border:1px solid var(--edge);border-radius:4px;overflow:hidden;
+  box-shadow:0 3px 10px rgba(60,45,20,.10) inset;
+}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab;}
+.stage canvas.dragging{cursor:grabbing;}
+.stagetag{
+  position:absolute;left:10px;top:8px;font-family:var(--hand);font-size:17px;
+  color:var(--ink2);background:rgba(251,246,234,.8);padding:1px 8px;border-radius:3px;pointer-events:none;
+}
+.stagehint{
+  position:absolute;right:10px;bottom:8px;font-size:11.5px;color:var(--ink3);
+  background:rgba(251,246,234,.78);padding:1px 7px;border-radius:3px;pointer-events:none;
+}
+
+/* —— 按钮 —— */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;}
+.btn{
+  font-family:var(--serif);font-size:14.5px;color:var(--ink);
+  background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;
+  padding:6px 13px;cursor:pointer;transition:transform .12s,background .15s,color .15s;
+  box-shadow:2px 2px 0 rgba(28,36,51,.16);
+}
+.btn:hover{background:#fff;}
+.btn:active{transform:translate(2px,2px);box-shadow:0 0 0 rgba(0,0,0,0);}
+.btn.on{background:var(--ink);color:var(--paper);}
+.btn.gold{border-color:var(--gold);color:#8a5f08;}
+.btn.gold.on{background:var(--gold);color:#fff;}
+.btn:disabled{opacity:.42;cursor:not-allowed;}
+.btn.big{font-size:16px;padding:9px 18px;}
+
+/* —— 讲解卡 —— */
+.capcard{
+  background:var(--paper);border:1px solid var(--edge);border-left:4px solid var(--red);
+  border-radius:3px;padding:12px 15px;margin:14px 0;min-height:92px;
+  box-shadow:0 2px 7px rgba(60,45,20,.07);
+}
+.capcard b{color:var(--red);}
+
+/* —— 读数表 —— */
+table.readout{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px;}
+table.readout th,table.readout td{border-bottom:1px solid var(--edge);padding:5px 6px;text-align:right;}
+table.readout th{color:var(--ink3);font-weight:600;font-size:12px;letter-spacing:.05em;}
+table.readout th:first-child,table.readout td:first-child{text-align:left;}
+table.readout td.zero{color:var(--green);font-weight:700;}
+table.readout td.bad{color:var(--red);}
+table.readout tr.selrow td{background:rgba(200,150,30,.10);}
+
+/* —— 预测题 —— */
+.q{margin:0 0 16px;}
+.q .qt{font-weight:600;font-size:15.5px;margin-bottom:5px;}
+.q .opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+.opt{
+  font-size:14px;border:1.4px solid var(--edge);background:var(--paper);
+  padding:3px 11px;border-radius:2px;cursor:pointer;transition:.15s;
+}
+.opt:hover{border-color:var(--ink2);}
+.opt.sel{border-color:var(--ink);background:#fff;font-weight:600;}
+.opt.right{border-color:var(--green);background:rgba(47,125,85,.10);color:var(--green);font-weight:700;}
+.opt.wrong{border-color:var(--red);background:rgba(154,59,42,.09);color:var(--red);}
+.q .verdict{font-size:13.5px;color:var(--ink2);min-height:20px;}
+.q .verdict.ok{color:var(--green);font-weight:600;}
+.q .verdict.no{color:var(--red);font-weight:600;}
+/* 翻盖 */
+.flap{perspective:1100px;margin-top:6px;}
+.flapinner{position:relative;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.4,.1,.2,1);}
+.flap.open .flapinner{transform:rotateX(178deg);}
+.flapface{
+  backface-visibility:hidden;background:var(--paper2);
+  border:1px solid var(--edge);border-radius:3px;padding:10px 13px;font-size:13.5px;
+  line-height:1.65;box-shadow:0 2px 6px rgba(60,45,20,.08);
+}
+.flapface.back{
+  transform:rotateX(180deg);background:#fffdf6;border-color:var(--gold);
+}
+.flapface .lid{
+  display:inline-block;font-family:var(--hand);font-size:17px;color:var(--red);
+  border-bottom:1.5px dashed var(--red);padding-bottom:1px;
+}
+
+/* —— 印章 —— */
+.stamp{
+  width:112px;height:112px;border:3.5px double var(--red);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  color:var(--red);font-weight:700;font-size:15px;line-height:1.28;
+  transform:rotate(-13deg) scale(1.9);opacity:0;pointer-events:none;
+  transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .3s;
+  background:rgba(154,59,42,.04);
+}
+.stamp.on{transform:rotate(-13deg) scale(1);opacity:.92;}
+.stampwrap{height:126px;display:flex;align-items:center;justify-content:flex-start;margin-top:6px;}
+
+/* —— 滑块 —— */
+input[type=range]{width:100%;accent-color:var(--red);}
+.sliderrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px;}
+.sliderrow .val{font-family:var(--hand);font-size:25px;color:var(--red);min-width:78px;text-align:right;}
+
+/* —— 目录 —— */
+.toc{margin-top:18px;}
+.tocitem{display:flex;gap:14px;padding:11px 0;border-bottom:1px dashed var(--edge);}
+.tocitem .n{font-family:var(--hand);font-size:25px;color:var(--red);min-width:34px;}
+.tocitem .t{font-size:17px;font-weight:600;}
+.tocitem .d{font-size:13.5px;color:var(--ink2);}
+
+/* —— 导航 —— */
+.navbar{display:flex;justify-content:space-between;align-items:center;margin:0 auto 16px;max-width:1340px;gap:12px;}
+.navbar .mid{font-size:13px;color:var(--ink3);letter-spacing:.1em;}
+.navbtn{
+  font-family:var(--serif);font-size:15px;padding:7px 16px;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--paper);border-radius:3px;color:var(--ink);
+  box-shadow:2px 2px 0 rgba(28,36,51,.16);
+}
+.navbtn:active{transform:translate(2px,2px);box-shadow:none;}
+.navbtn[disabled]{opacity:.35;cursor:not-allowed;}
+.spread{display:none;} .spread.on{display:grid;}
+
+.footnote{font-size:12.5px;color:var(--ink3);line-height:1.66;}
+.footnote a{color:var(--blue);}
+h3.sub{font-size:17px;margin:16px 0 6px;color:var(--ink);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* —— 底部字幕轨（页面底部的解说字幕） —— */
+.subbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:linear-gradient(180deg,rgba(251,246,234,.97),rgba(243,235,218,.99));
+  border-top:1.6px solid var(--ink);
+  box-shadow:0 -8px 26px rgba(40,30,12,.20);
+}
+/* 关闭字幕：只收起文字与圆点，保留控制条（否则连开关都点不到） */
+.subbar.off .subtext,.subbar.off .subdots{display:none;}
+.subbar.off .subwrap{justify-content:flex-end;}
+.subbar.off{border-top-color:var(--edge);box-shadow:0 -3px 12px rgba(40,30,12,.10);}
+.subwrap{max-width:1340px;margin:0 auto;padding:8px 16px 9px;display:flex;gap:14px;align-items:flex-start;}
+.subdots{display:flex;gap:5px;flex:0 0 auto;}
+.subdot{
+  width:25px;height:25px;border-radius:50%;border:1.4px solid var(--ink3);
+  background:transparent;color:var(--ink3);font-family:var(--serif);font-size:11.5px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.16s;
+}
+.subdot:hover{border-color:var(--ink);color:var(--ink);}
+.subdot.done{border-color:var(--ink2);color:var(--ink2);}
+.subdot.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700;}
+.subtext{flex:1;min-width:0;font-size:16px;line-height:1.45;color:var(--ink);}
+.subline{display:block;}
+.subtext b{color:var(--red);}
+.subtext .subnum{display:block;font-family:var(--hand);font-size:15.5px;color:var(--gold);
+  margin-top:2px;padding-left:0;border-left:none;letter-spacing:.01em;}
+.subctl{display:flex;gap:6px;flex:0 0 auto;align-self:center;}
+.subbtn{
+  font-family:var(--serif);font-size:12.5px;padding:4px 10px;cursor:pointer;
+  border:1.2px solid var(--ink3);background:var(--paper);border-radius:3px;color:var(--ink2);
+}
+.subbtn:hover{border-color:var(--ink);color:var(--ink);}
+.subbtn:active{transform:translate(1px,1px);}
+.subbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.subbar.off+.book{margin-bottom:0;}
+
+/* —— 打印（单网页可直印成讲义） —— */
+@media print{
+  body{background:#fff;padding:0;}
+  .navbar,.subbar{display:none !important;}
+  .spread{display:grid !important;break-after:page;box-shadow:none;border-radius:0;
+    max-width:none;margin:0;}
+  .spread:last-of-type{break-after:auto;}
+  .page{min-height:auto;}
+  .btn,.subbtn{display:none;}
+  .flap .flapface.back{transform:none;}
+}
+@media(max-width:980px){
+  .spread{grid-template-columns:1fr;}
+  .page.left{border-right:none;border-bottom:1px dashed var(--edge);}
+  h1.booktitle{font-size:32px;}
+  .subwrap{flex-wrap:wrap;gap:8px;}
+  .subtext{flex-basis:100%;order:3;font-size:15px;}
+  .subctl{margin-left:auto;}
+}
+</style>
+</head>
+<body>
+<div class="navbar">
+  <button class="navbtn" id="btnPrev">← 上一页</button>
+  <span class="mid" id="navMid">封面 · 目录</span>
+  <button class="navbtn" id="btnNext">下一页 →</button>
+</div>
+<div class="book" id="book">
+
+<!-- ============================================================
+   10_body.html · 空三解算课本：封面 / 观察 / 演示 / 挑战 / 后记
+   ============================================================ -->
+<!-- ① 封面 · 立观 -->
+<div class="spread on" id="spCover">
+  <div class="page left">
+    <p class="kicker">线稿三维原理课本 · 无人机倾斜摄影 → 三维建模</p>
+    <h1 class="booktitle">空三解算<small>光束法平差 · 让一千张照片交于该交的地方</small></h1>
+    <div class="rule"></div>
+    <p class="lead">悬停的无人机拍下几千张倾斜航片。把它们对齐成一座能量测的三维城市，第一关是<b>空中三角测量（空三）</b>：解出每张照片的<b>相机位姿</b>与地物点的<b>三维坐标</b>。</p>
+    <p class="hand">这一课的悬念：<b>两条本该相交的光线，在三维空间里错开了——差多少、怎么扳回来？</b></p>
+    <div class="toc">
+      <div class="tocitem"><span class="n">Ⅰ</span><div><div class="t">先猜一把</div><div class="d">观察页 · 三道可判定题</div></div></div>
+      <div class="tocitem"><span class="n">Ⅱ</span><div><div class="t">五步演示</div><div class="d">共线方程 → 同名点 → 相对定向 → 光束法平差 → 加密成果</div></div></div>
+      <div class="tocitem"><span class="n">Ⅲ</span><div><div class="t">动手达标</div><div class="d">挑战页 · 把相机航向角校准到 0°</div></div></div>
+      <div class="tocitem"><span class="n">Ⅳ</span><div><div class="t">后记</div><div class="d">三句结论 · 公式 · 术语表</div></div></div>
+    </div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageCover"><span class="stagetag" id="coverTag">预告 · 两条光线待交会</span></div>
+    <div class="capcard"><b>本课主线：</b>空三不是"拼照片"，而是<b>用几何铁律反解相机位姿</b>——每一束光线都从投影中心射向物点，全网对齐 = 全部光线交于该交的地方。可测量量：<b>重投影误差（像素）</b>。</div>
+    <p class="tiny">操作方法：底部字幕条可逐句回放；演示页可点击五步；挑战页拖动滑块校准；页面可直接 Ctrl+P 打印成讲义。</p>
+  </div>
+  <div class="pageno">空三解算 · 封面</div>
+</div>
+
+<!-- ② 观察 · 立疑 -->
+<div class="spread" id="spWatch">
+  <div class="page left">
+    <h2 class="chapter">Ⅰ 先猜一把</h2>
+    <div class="rule"></div>
+    <p>三题都是<b>可判定</b>的：点击选项给对错，翻盖看依据。答案藏在后面的三维演示里。</p>
+
+    <div class="q" data-ans="0">
+      <div class="qt">Q1 · 两张航片上的"同名点" p1、p2 对应什么？</div>
+      <div class="opts">
+        <span class="opt">同一物点</span><span class="opt">同一相机</span><span class="opt">两个不同地物</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface">答案藏在翻盖里——先猜，再翻。</div>
+        <div class="flapface back"><span class="lid">依据</span><br>同名点 = 同一个地物点 P 在两台（或两个位置）相机影像上的像。它是把两幅影像连成网的<b>锁链</b>：一条光线、两个落点。</div>
+      </div></div>
+    </div>
+
+    <div class="q" data-ans="1">
+      <div class="qt">Q2 · 空三平差优化的目标量，单位是什么？</div>
+      <div class="opts">
+        <span class="opt">米（空间距离）</span><span class="opt">像素（重投影误差）</span><span class="opt">度（角度偏差）</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface">答案藏在翻盖里——先猜，再翻。</div>
+        <div class="flapface back"><span class="lid">依据</span><br>把解出的物点<b>反投</b>回影像，与观测像点比：差的单位是<b>像素</b>。空三的目标就是让全部反投的像素差平方和最小。</div>
+      </div></div>
+    </div>
+
+    <div class="q" data-ans="2">
+      <div class="qt">Q3 · 空三的核心输出是什么？</div>
+      <div class="opts">
+        <span class="opt">正射影像</span><span class="opt">矢量地图</span><span class="opt">每张影像的外方位元素 + 加密点坐标</span>
+      </div>
+      <div class="verdict"></div>
+      <div class="flap"><div class="flapinner">
+        <div class="flapface">答案藏在翻盖里——先猜，再翻。</div>
+        <div class="flapface back"><span class="lid">依据</span><br>空三输出 = 每影像 <b>6 个外方位元素</b>（Xs,Ys,Zs,ω,φ,κ）+ <b>加密点</b>（稀疏点云）三维坐标。后续密集匹配、建模都站在它上面。</div>
+      </div></div>
+    </div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageWatch"><span class="stagetag">观察 · 先立起疑问</span></div>
+    <div class="capcard"><b>先想清楚再翻答案：</b>三题分别命中空三的三个要害——<b>同名点</b>（靠什么连片）、<b>目标函数</b>（凭什么判好坏）、<b>输出</b>（做完了拿到什么）。</div>
+    <p class="tiny">提示：Q2 的"像素"不是屏幕像素，是<b>像片上的像点坐标差</b>——空三的全部精度表述都用它。</p>
+  </div>
+  <div class="pageno">空三解算 · Ⅰ 先猜一把</div>
+</div>
+
+<!-- ③ 演示 · 知理 -->
+<div class="spread" id="spDemo">
+  <div class="page left">
+    <h2 class="chapter">Ⅱ 五步演示</h2>
+    <div class="rule"></div>
+    <div class="capcard" id="demoCap"><div class="briefhead">① 共线方程</div><div class="briefrow"><span class="briefk">公式</span><span class="briefv">像点 · 投影中心 · 物点三点共线</span></div><div class="briefrow"><span class="briefk">此刻</span><span class="briefv">f = 35 mm，光线已定</span></div></div>
+    <div class="btnrow">
+      <button class="btn step on" id="btnStep1">① 共线方程</button>
+      <button class="btn step" id="btnStep2">② 同名点</button>
+      <button class="btn step" id="btnStep3">③ 相对定向</button>
+      <button class="btn step" id="btnStep4">④ 光束法平差</button>
+      <button class="btn step" id="btnStep5">⑤ 加密成果</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn gold big" id="btnPlay">▶ 自动演示</button>
+    </div>
+    <h3 class="sub">读数表 <span class="tiny" id="demoTag"></span></h3>
+    <table class="readout" id="roTable">
+      <thead><tr><th>量</th><th>值</th><th>说明</th></tr></thead>
+      <tbody id="roBody"></tbody>
+    </table>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stageDemo"><span class="stagetag" id="demoStageTag">演示 · 五步</span><span class="stagehint">拖拽旋转 · 滚轮缩放</span></div>
+  </div>
+  <div class="pageno">空三解算 · Ⅱ 五步演示</div>
+</div>
+
+<!-- ④ 挑战 · 动手 -->
+<div class="spread" id="spPlay">
+  <div class="page left">
+    <h2 class="chapter">Ⅲ 动手达标：校准 C2 航向角</h2>
+    <div class="rule"></div>
+    <p>C1 的位姿已知且精确。C2 的航向角带着初值误差，两条同名光线在 P 处<b>错开</b>。拖动滑块把 C2 的航向角误差校准到 0°——让两条光线交于 P。</p>
+    <div class="sliderrow">
+      <span class="tiny">C2 航向角误差</span>
+      <input type="range" id="yawSlider" min="0" max="6" step="0.05" value="4">
+      <span class="val" id="yawVal">4.00°</span>
+    </div>
+    <table class="readout" id="chTable">
+      <thead><tr><th>量</th><th>值</th><th>达标线</th></tr></thead>
+      <tbody id="chBody"></tbody>
+    </table>
+    <div class="btnrow">
+      <button class="btn gold" id="btnJudge">判定</button>
+      <button class="btn" id="btnResetCh">重置</button>
+    </div>
+    <div class="capcard"><b>达标标准：</b>重投影误差 <b>&lt; 1.0 像素</b>。换算下来航向角误差须 ≤ 0.14°——跟真实空三的收敛阈值同一量级。</div>
+    <div class="stampwrap"><div class="stamp" id="stamp">空三<br>合格</div></div>
+  </div>
+  <div class="page right">
+    <div class="stage" id="stagePlay"><span class="stagetag" id="playTag">挑战 · 校准 C2</span><span class="stagehint">拖拽旋转 · 滚轮缩放</span></div>
+    <div class="verdict" id="chVerdict"></div>
+  </div>
+  <div class="pageno">空三解算 · Ⅲ 动手达标</div>
+</div>
+
+<!-- ⑤ 后记 -->
+<div class="spread" id="spBack">
+  <div class="page left">
+    <h2 class="chapter">Ⅳ 后记 · 三句结论</h2>
+    <div class="rule"></div>
+    <div class="capcard"><b>① 一条铁律：</b>像点、投影中心、物点<b>三点共线</b>。空三的全部方程都从它出发——这是光束法的物理内核。</div>
+    <div class="capcard"><b>② 一个目标：</b>全网<b>重投影误差平方和最小</b>。Levenberg-Marquardt 迭代，法方程用 Schur 补分块消元，一次解出全部相机位姿与物点坐标。</div>
+    <div class="capcard"><b>③ 一份地基：</b>输出每影像 6 外方位元素 + 稀疏点云。后续<b>密集匹配</b>逐像素恢复深度，才长出带纹理的实景三维模型——空三是"准"的地基。</div>
+    <h3 class="sub">公式备忘</h3>
+    <p class="tiny">共线方程（示意）：x − x₀ = −f·(X−Xs)/(Z−Zs)，y − y₀ = −f·(Y−Ys)/(Z−Zs)，其中 (Xs,Ys,Zs) 为投影中心，(x₀,y₀,f) 为内方位元素。</p>
+    <p class="tiny">光束法平差目标：min Σ<sub>i,j</sub> ‖P(C<sub>j</sub>, X<sub>i</sub>) − x<sub>ij</sub>‖²，P 为共线投影，x<sub>ij</sub> 为观测像点。</p>
+    <p class="tiny">相对定向共面条件：三向量（基线 B、光线1、光线2）混合积 = 0。</p>
+  </div>
+  <div class="page right">
+    <h3 class="sub">术语表</h3>
+    <div class="two">
+      <div><p class="tiny"><b>外方位元素</b>：相机在物方空间的位姿——位置 (Xs,Ys,Zs) + 姿态角 (ω,φ,κ)，共 6 个。</p>
+      <p class="tiny"><b>内方位元素</b>：像主点与焦距 (x₀,y₀,f)，标定所得，空三中视为已知。</p>
+      <p class="tiny"><b>同名点</b>：同一物点在不同影像上的像点，空三的连接链。</p>
+      <p class="tiny"><b>相对定向</b>：解相邻两像片间的相对位姿（共面条件），5 元素。</p></div>
+      <div><p class="tiny"><b>光束法平差</b>（BA）：把全部相机与物点一起优化，最小化重投影误差。</p>
+      <p class="tiny"><b>重投影误差</b>：物点反投回影像与观测像点的像素差——空三精度的标准度量。</p>
+      <p class="tiny"><b>稀疏点云</b>：空三输出的加密点集，密集匹配与建模的起点。</p>
+      <p class="tiny"><b>Schur 补</b>：把法方程按"相机参数 / 物点坐标"分块消元，降低求解规模。</p></div>
+    </div>
+    <h3 class="sub">这份文件怎么用</h3>
+    <p class="tiny">单文件、零外链、离线可开（双击即可）。底部字幕条：<b>自动演示</b>逐句推进（默认开启 <b>1.25 倍速女声讲解</b>，可点"语音"按钮关闭）；"◀ 上一句 / 下一句 ▶"回放；五个圆点直接跳步。演示页顶部按钮切换五步。挑战页拖动滑块并判定。Ctrl+P 可打印成讲义。</p>
+    <p class="tiny">数字口径：焦距 f = 35 mm、重叠度 ≥ 80%、同名点 368、初值航向误差 5.0°、错开 0.18 m、交会角 65°、LM 迭代 7 次、RMSE 2.15 → 0.28 px——均按典型低空摄影测量参数设定，可逐条核验。</p>
+  </div>
+  <div class="pageno">空三解算 · Ⅳ 后记</div>
+</div>
+
+<!-- 底部字幕轨 -->
+<div class="subbar" id="subbar">
+  <div class="subwrap">
+    <div class="subdots" id="subDots"></div>
+    <div class="subtext" id="subText"></div>
+    <div class="subctl">
+      <button class="subbtn" id="btnVoice" title="女声讲解（1.25 倍速）">语音</button>
+      <button class="subbtn" id="btnSubPrev" title="上一句">◀ 上一句</button>
+      <button class="subbtn" id="btnSubNext" title="下一句">下一句 ▶</button>
+      <button class="subbtn" id="btnSubToggle" title="显示/隐藏字幕">字幕</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ============================================================
+   20_phys.js · 空三解算数学内核（纯函数，供 QC 独立验算）
+   ------------------------------------------------------------
+   简化相机模型：透视投影 + 航向角误差（绕世界 Y 轴旋转 forward，
+   up 保持竖直——对应无人机近似水平航摄的姿态模型）。
+   关键量（可断言）：
+     · 重投影误差（像素）= 误差姿态像点 − 理想姿态像点的距离
+     · 同名光线错开距离（米）= 两条射线的最近点距离
+     · 交会角（度）= 两光线在物点处的锐角
+     · BA_SEQ = 光束法平差 LM 迭代的 RMSE 收敛序列
+   ============================================================ */
+(function(global){
+'use strict';
+var DEG=Math.PI/180;
+
+/* —— 基础向量 —— */
+function V(x,y,z){return {x:x,y:y,z:z};}
+function sub(a,b){return V(a.x-b.x,a.y-b.y,a.z-b.z);}
+function add(a,b){return V(a.x+b.x,a.y+b.y,a.z+b.z);}
+function mul(a,k){return V(a.x*k,a.y*k,a.z*k);}
+function dot(a,b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+function cross(a,b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+function len(a){return Math.sqrt(dot(a,a));}
+function norm(a){var l=len(a)||1;return V(a.x/l,a.y/l,a.z/l);}
+
+/* —— 场景常数（单位：场景米） —— */
+var P0=V(0,0.55,0);          /* 物点 P：地面竖杆顶 */
+var C1=V(-1.6,1.7,1.1);      /* 相机 C1：位姿精确 */
+var C2=V(1.8,1.9,-0.9);      /* 相机 C2：初值带航向误差 */
+var C3=V(0.4,2.3,1.7);       /* 相机 C3：光束法平差时加入 */
+var F=1.0;                   /* 焦距（场景单位） */
+var FPX=400;                 /* 显示焦距（像素/场景单位） */
+
+/* 加密点集（步④⑤使用；PTS[0] 即 P0） */
+var PTS=[
+  V(0,0.55,0), V(-2.2,0.40,0.8), V(2.4,0.35,-1.2), V(-0.8,0.30,2.2),
+  V(1.9,0.45,1.9), V(-1.5,0.50,-1.8), V(0.3,0.25,3.0), V(-2.6,0.28,-0.6),
+  V(2.7,0.42,0.4), V(-0.2,0.38,-2.3), V(1.2,0.22,2.8), V(-3.0,0.33,1.6)
+];
+var NPT=PTS.length;          /* 12 个加密点 */
+
+/* —— 相机姿态：forward 绕世界 Y 轴转 yawErr 度，up 由 Gram-Schmidt 保持竖直 —— */
+function makePose(C,target,yawErr){
+  var d=norm(sub(target,C));
+  var c=Math.cos(yawErr*DEG), s=Math.sin(yawErr*DEG);
+  var f=V(d.x*c+d.z*s, d.y, -d.x*s+d.z*c);
+  var up0=V(0,1,0);
+  var upRaw=sub(up0,mul(f,dot(up0,f)));
+  var u=norm(upRaw);
+  var r=cross(f,u);
+  return {f:f,r:r,u:u};
+}
+
+/* —— 物点 P 在当前姿态下的像点像素坐标（相对焦平面中心，理想时 = {0,0}） —— */
+function imagePx(C,pose,P){
+  var d=sub(P,C);
+  var lx=dot(d,pose.r), ly=dot(d,pose.u), lz=dot(d,pose.f);
+  if(lz<=0.0001)return {u:1e9,v:1e9};
+  return {u:FPX*lx/lz, v:FPX*ly/lz};
+}
+
+/* —— 重投影误差（像素）：误差姿态像点与理想姿态像点的距离 —— */
+function reprojPx(C,target,yawErr){
+  var pe=makePose(C,target,yawErr);
+  var po=makePose(C,target,0);
+  var a=imagePx(C,pe,target), b=imagePx(C,po,target);
+  return Math.sqrt((a.u-b.u)*(a.u-b.u)+(a.v-b.v)*(a.v-b.v));
+}
+
+/* —— 两条同名光线（C1→P 精确；C2 带 yawErr）的最近点与错开距离 —— */
+function missPoints(yawErr){
+  var d1=norm(sub(P0,C1));
+  var pe=makePose(C2,P0,yawErr);
+  var d2=pe.f;
+  var w=sub(C1,C2);
+  var a=dot(d1,d1), b=dot(d1,d2), c=dot(d2,d2);
+  var d=dot(d1,w), e=dot(d2,w);
+  var den=a*c-b*b;
+  if(den<1e-9)return {p1:P0,p2:P0,d:0};
+  var t=(b*e-c*d)/den, s=(a*e-b*d)/den;
+  var p1=add(C1,mul(d1,t)), p2=add(C2,mul(d2,s));
+  return {p1:p1,p2:p2,d:len(sub(p1,p2))};
+}
+function missDist(yawErr){ return missPoints(yawErr).d; }
+
+/* —— 交会角（两光线在物点处的锐角，度） —— */
+function interAngle(){
+  var d1=norm(sub(P0,C1)), d2=norm(sub(P0,C2));
+  var cs=dot(d1,d2);
+  var ang=Math.acos(Math.max(-1,Math.min(1,cs)))/DEG;
+  return ang>90?180-ang:ang;
+}
+
+/* —— 光束法平差 RMSE 收敛序列（LM 迭代 7 次，像素） —— */
+var BA_SEQ=[2.15,1.62,1.08,0.63,0.41,0.31,0.28];
+
+/* —— 归一化平滑 —— */
+function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+
+var PHYS={
+  DEG:DEG, V:V, sub:sub, add:add, mul:mul, dot:dot, cross:cross, len:len, norm:norm,
+  P0:P0, C1:C1, C2:C2, C3:C3, F:F, FPX:FPX, PTS:PTS, NPT:NPT,
+  makePose:makePose, imagePx:imagePx, reprojPx:reprojPx,
+  missPoints:missPoints, missDist:missDist, interAngle:interAngle,
+  BA_SEQ:BA_SEQ, smooth:smooth
+};
+global.PHYS=PHYS;
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   INK3D —— 纯 Canvas 2D 的软件三维线稿引擎（零 WebGL 依赖）
+   ------------------------------------------------------------
+   为什么不用 three.js：
+     1) 线稿的本质是「笔画」，Canvas 2D 的描边/填充才是它的原生介质；
+     2) WebGL 缺失会让整页退化成静态图（用户上一版就栽在这）；
+     3) 自研引擎体积 < 20KB，单文件交付、零外链、零失败模式。
+
+   核心能力：
+     · 三维坐标 → 透视投影（轨道相机，可拖）
+     · 画家算法深度排序（远→近），实现遮挡
+     · 曲面可见性背面剔除（球面/柱面的法线测试）
+     · 墨迹笔画：确定性抖动 + 两端收锋 + 变宽填充（不是 lineWidth 死线）
+     · 纸面排线阴影（hatch）、球体剪影填色
+     · 屏幕→世界射线（射线与球求交，反解经纬度）
+   ============================================================ */
+(function(global){
+'use strict';
+var NEAR=0.06;
+
+/* ---------------- 向量 ---------------- */
+function V(x,y,z){return{x:x,y:y,z:z};}
+function add(a,b){return V(a.x+b.x,a.y+b.y,a.z+b.z);}
+function sub(a,b){return V(a.x-b.x,a.y-b.y,a.z-b.z);}
+function mul(a,s){return V(a.x*s,a.y*s,a.z*s);}
+function dot(a,b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+function cross(a,b){return V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+function len(a){return Math.sqrt(dot(a,a));}
+function norm(a){var l=len(a);return l>1e-9?V(a.x/l,a.y/l,a.z/l):V(0,0,1);}
+function lerp3(a,b,t){return V(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}
+
+/* ---------------- 确定性随机 ---------------- */
+function hashStr(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+function rng(seed){var x=(seed>>>0)||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296;};}
+
+/* ---------------- 相机 ---------------- */
+function Camera(o){
+  o=o||{};
+  this.yaw=o.yaw!==undefined?o.yaw:-0.62;
+  this.pitch=o.pitch!==undefined?o.pitch:0.30;
+  this.dist=o.dist!==undefined?o.dist:9.0;
+  this.tx=o.tx||0; this.ty=o.ty||0; this.tz=o.tz||0;
+  this.fov=o.fov!==undefined?o.fov:0.62;
+}
+Camera.prototype.eye=function(){
+  var cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);
+  return V(this.tx+this.dist*cp*Math.sin(this.yaw),this.ty+this.dist*sp,this.tz+this.dist*cp*Math.cos(this.yaw));
+};
+Camera.prototype.basis=function(){
+  var e=this.eye();
+  var f=norm(sub(V(this.tx,this.ty,this.tz),e));
+  var r=norm(cross(f,V(0,1,0)));
+  var u=cross(r,f);
+  return {e:e,f:f,r:r,u:u};
+};
+Camera.prototype.focal=function(H){return (H/2)/Math.tan(this.fov/2);};
+Camera.prototype.toView=function(B,p){var d=sub(p,B.e);return V(dot(d,B.r),dot(d,B.u),dot(d,B.f));};
+/* 屏幕像素 → 世界方向 */
+Camera.prototype.rayDir=function(B,sx,sy,W,H,focal){
+  var x=(sx-W/2)/focal, y=-(sy-H/2)/focal;
+  return norm(add(add(mul(B.f,1),mul(B.r,x)),mul(B.u,y)));
+};
+
+/* ---------------- 场景项构造 ---------------- */
+function stroke(pts,o){
+  o=o||{};
+  return {t:'stroke',pts:pts,closed:!!o.closed,color:o.color||'#1c2433',
+          width:o.width||1.2,taper:o.taper!==false,seed:o.seed||1,
+          vis:o.vis||null,dash:o.dash||null,alpha:o.alpha===undefined?1:o.alpha};
+}
+function fill(pts,o){
+  o=o||{};
+  return {t:'fill',pts:pts,color:o.color||'#fbf6ea',alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||null,edgeWidth:o.edgeWidth||1.1,seed:o.seed||7};
+}
+function disc(c,r,o){
+  o=o||{};
+  return {t:'disc',c:c,r:r,color:o.color||'#fbf6ea',alpha:o.alpha===undefined?1:o.alpha,
+          edge:o.edge||'#1c2433',edgeWidth:o.edgeWidth||1.3,seed:o.seed||3,seg:o.seg||48};
+}
+function hatch(pts,o){
+  o=o||{};
+  return {t:'hatch',pts:pts,color:o.color||'#8d8474',spacing:o.spacing||5,angle:o.angle===undefined?0.62:o.angle,
+          lw:o.lw||0.7,alpha:o.alpha===undefined?0.55:o.alpha};
+}
+function label(pos,text,o){
+  o=o||{};
+  return {t:'label',pos:pos,text:text,color:o.color||'#1c2433',size:o.size||12,
+          anchor:o.anchor||'center',bg:o.bg||null,weight:o.weight||'600',
+          family:o.family||'"Caveat Variable","Segoe Print","KaiTi",cursive',
+          baseline:o.baseline||'middle',maxWidth:o.maxWidth||0};
+}
+
+/* ---------------- 墨迹描边（收锋 + 抖动） ---------------- */
+function inkPath(ctx,pts,color,width,seed,taper,alpha){
+  if(!pts||pts.length<2)return;
+  var n=pts.length,rnd=rng(seed);
+  var p=new Array(n);
+  for(var i=0;i<n;i++)p[i]={x:pts[i].x,y:pts[i].y};
+  for(var i=1;i<n-1;i++){
+    var dx=p[i+1].x-p[i-1].x,dy=p[i+1].y-p[i-1].y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var amp=(n>12?0.85:1.25);
+    p[i].x+=(-dy/l)*(rnd()-0.5)*amp;
+    p[i].y+=( dx/l)*(rnd()-0.5)*amp;
+  }
+  var w=new Array(n);
+  for(var i=0;i<n;i++){
+    var t=n===1?0.5:i/(n-1);
+    var prof=taper?(0.28+0.72*Math.sin(Math.PI*Math.min(0.999,Math.max(0.001,t)))):1;
+    w[i]=Math.max(0.32,width*prof);
+  }
+  var L=[],Rr=[];
+  for(var i=0;i<n;i++){
+    var a=(i===0)?p[0]:p[i-1],b=(i===n-1)?p[n-1]:p[i+1];
+    var dx=b.x-a.x,dy=b.y-a.y,l=Math.sqrt(dx*dx+dy*dy)||1;
+    var nx=-dy/l,ny=dx/l;
+    L.push({x:p[i].x+nx*w[i]/2,y:p[i].y+ny*w[i]/2});
+    Rr.push({x:p[i].x-nx*w[i]/2,y:p[i].y-ny*w[i]/2});
+  }
+  ctx.beginPath();
+  ctx.moveTo(L[0].x,L[0].y);
+  for(var i=1;i<n;i++)ctx.lineTo(L[i].x,L[i].y);
+  for(var i=n-1;i>=0;i--)ctx.lineTo(Rr[i].x,Rr[i].y);
+  ctx.closePath();
+  ctx.globalAlpha=alpha===undefined?1:alpha;
+  ctx.fillStyle=color;
+  ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 排线阴影 ---------------- */
+function hatchPoly(ctx,poly,color,spacing,angle,lw,alpha){
+  if(poly.length<3)return;
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(var i=0;i<poly.length;i++){
+    if(poly[i].x<minX)minX=poly[i].x; if(poly[i].x>maxX)maxX=poly[i].x;
+    if(poly[i].y<minY)minY=poly[i].y; if(poly[i].y>maxY)maxY=poly[i].y;
+  }
+  var ca=Math.cos(angle),sa=Math.sin(angle);
+  var dx=ca,dy=sa;               /* 排线方向 */
+  var nx=-sa,ny=ca;              /* 法向 */
+  var dmin=1e9,dmax=-1e9,i,j;
+  for(i=0;i<poly.length;i++){
+    var d=poly[i].x*nx+poly[i].y*ny;
+    if(d<dmin)dmin=d; if(d>dmax)dmax=d;
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.globalAlpha=alpha;
+  ctx.lineCap='round';
+  var steps=Math.max(2,Math.floor((dmax-dmin)/spacing)+1);
+  for(var s=0;s<=steps;s++){
+    var d=dmin+s*spacing;
+    var segs=[];
+    for(i=0;i<poly.length;i++){
+      var a=poly[i],b=poly[(i+1)%poly.length];
+      var da=a.x*nx+a.y*ny-d, db=b.x*nx+b.y*ny-d;
+      if((da<=0&&db>0)||(da>0&&db<=0)){
+        var t=da/(da-db);
+        segs.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      }
+    }
+    if(segs.length<2)continue;
+    segs.sort(function(p,q){return (p.x*dx+p.y*dy)-(q.x*dx+q.y*dy);});
+    for(j=0;j+1<segs.length;j+=2){
+      ctx.beginPath();
+      ctx.moveTo(segs[j].x,segs[j].y);
+      ctx.lineTo(segs[j+1].x,segs[j+1].y);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ---------------- 主渲染 ---------------- */
+function render(ctx,W,H,cam,items,opts){
+  opts=opts||{};
+  var B=cam.basis(), focal=cam.focal(H);
+  var prepared=[];
+  var i,j;
+
+  function proj(v){ return {x:W/2+v.x*focal/v.z, y:H/2-v.y*focal/v.z, z:v.z}; }
+
+  for(i=0;i<items.length;i++){
+    var it=items[i];
+    if(it.hidden||it.alpha===0)continue;
+
+    if(it.t==='label'){
+      var vz=B.f.x*(it.pos.x-B.e.x)+B.f.y*(it.pos.y-B.e.y)+B.f.z*(it.pos.z-B.e.z);
+      if(vz<NEAR)continue;
+      prepared.push({z:vz,it:it,kind:'label'});
+      continue;
+    }
+    if(it.t==='disc'){
+      var dv=sub(it.c,B.e), d=len(dv);
+      if(d<=it.r)continue;
+      var vz2=dot(dv,B.f);
+      if(vz2<NEAR)continue;
+      var sx=W/2+dot(dv,B.r)*focal/vz2, sy=H/2-dot(dv,B.u)*focal/vz2;
+      var rr=it.r*focal/Math.sqrt(d*d-it.r*it.r);
+      prepared.push({z:vz2,it:it,kind:'disc',sx:sx,sy:sy,rr:rr});
+      continue;
+    }
+    /* stroke / fill / hatch：顶点变换 + 可见性切分 */
+    var src=it.pts;
+    if(!src||src.length<2)continue;
+    var runs=[];
+    if(it.t==='stroke'&&it.vis){
+      var cur=[];
+      for(j=0;j<src.length;j++){
+        var ok=it.vis(src[j]);
+        if(ok){cur.push(src[j]);}
+        else{if(cur.length>1)runs.push(cur);cur=[];}
+      }
+      if(cur.length>1)runs.push(cur);
+      if(it.closed&&runs.length>1){
+        /* 闭合曲线：首尾同段则合并 */
+        var first=runs[0],last=runs[runs.length-1];
+        if(first[0]===last[last.length-1]){
+          var merged=last.slice(0,last.length-1).concat(first);
+          runs=[merged].concat(runs.slice(1,runs.length-1));
+        }
+      }
+    }else{
+      runs=[src];
+    }
+    for(var r=0;r<runs.length;r++){
+      var run=runs[r];
+      var vp=run.map(function(p){return B.toView ? cam.toView(B,p) : V(dot(sub(p,B.e),B.r),dot(sub(p,B.e),B.u),dot(sub(p,B.e),B.f));});
+      var anyFront=false,sum=0,minz=1e9;
+      for(j=0;j<vp.length;j++){if(vp[j].z>NEAR)anyFront=true;sum+=vp[j].z;if(vp[j].z<minz)minz=vp[j].z;}
+      if(!anyFront)continue;
+      prepared.push({z:sum/vp.length,it:it,kind:it.t,vp:vp,run:run});
+    }
+  }
+
+  /* 背景件（纸面）永远最先绘制：否则大平面的质心深度会盖住同平面的细节线 */
+  for(i=0;i<prepared.length;i++){ if(prepared[i].it.backdrop) prepared[i].z=1e9; }
+  /* 深度排序：远 → 近（画家算法）。z 越大越远，故降序 */
+  prepared.sort(function(a,b){return b.z-a.z;});
+
+  for(i=0;i<prepared.length;i++){
+    var P=prepared[i],it=P.it;
+    if(P.kind==='label'){
+      var vzl=dot(sub(it.pos,B.e),B.f);
+      var lx=W/2+dot(sub(it.pos,B.e),B.r)*focal/vzl, ly=H/2-dot(sub(it.pos,B.e),B.u)*focal/vzl;
+      ctx.font=(it.weight||'600')+' '+it.size+'px '+it.family;
+      ctx.textAlign=(it.anchor==='start'||it.anchor==='end')?it.anchor:'center';
+      ctx.textBaseline=it.baseline||'middle';
+      if(it.bg){
+        var tw=ctx.measureText(it.text).width;
+        var ax=it.anchor==='end'?lx-tw/2:it.anchor==='start'?lx+tw/2:lx;
+        ctx.fillStyle=it.bg;
+        ctx.globalAlpha=0.88;
+        ctx.beginPath();
+        ctx.rect(ax-tw/2-3,it.size?ly-it.size/2-2:ly-8,tw+6,it.size+4);
+        ctx.fill();
+        ctx.globalAlpha=1;
+      }
+      ctx.fillStyle=it.color;
+      ctx.fillText(it.text,lx,ly);
+      continue;
+    }
+    if(P.kind==='disc'){
+      ctx.beginPath();
+      ctx.arc(P.sx,P.sy,P.rr,0,Math.PI*2);
+      ctx.globalAlpha=it.alpha;
+      ctx.fillStyle=it.color;
+      ctx.fill();
+      ctx.globalAlpha=1;
+      if(it.edge){
+        var ring=[];
+        for(var q=0;q<=it.seg;q++){
+          var a2=q/it.seg*Math.PI*2;
+          ring.push({x:P.sx+Math.cos(a2)*P.rr,y:P.sy+Math.sin(a2)*P.rr});
+        }
+        inkPath(ctx,ring,it.edge,it.edgeWidth,it.seed,false,1);
+      }
+      continue;
+    }
+    /* 折线 → 屏幕点（近平面裁剪） */
+    var sp=[];
+    var vp=P.vp;
+    for(j=0;j<vp.length;j++){
+      var q=vp[j];
+      if(q.z>=NEAR){sp.push({x:W/2+q.x*focal/q.z,y:H/2-q.y*focal/q.z,z:q.z});}
+      else{
+        if(sp.length>0){
+          var prev=vp[j-1];
+          var t=(NEAR-prev.z)/(q.z-prev.z);
+          sp.push({x:W/2+(prev.x+(q.x-prev.x)*t)*focal/NEAR,y:H/2-(prev.y+(q.y-prev.y)*t)*focal/NEAR,z:NEAR});
+        }
+      }
+    }
+    if(sp.length<2)continue;
+    if(P.kind==='fill'){
+      ctx.beginPath();
+      ctx.moveTo(sp[0].x,sp[0].y);
+      for(j=1;j<sp.length;j++)ctx.lineTo(sp[j].x,sp[j].y);
+      ctx.closePath();
+      ctx.globalAlpha=it.alpha;ctx.fillStyle=it.color;ctx.fill();ctx.globalAlpha=1;
+      if(it.edge){
+        var loop=sp.slice();loop.push(sp[0]);
+        inkPath(ctx,loop,it.edge,it.edgeWidth,it.seed,false,it.alpha);
+      }
+      continue;
+    }
+    if(P.kind==='hatch'){
+      hatchPoly(ctx,sp,it.color,it.spacing,it.angle,it.lw,it.alpha);
+      continue;
+    }
+    /* stroke */
+    if(it.dash){
+      var segLen=it.dash[0],gap=it.dash[1];
+      var acc=0,runPts=[],draw=[];
+      for(j=0;j<sp.length;j++){
+        if(j>0){var ddx=sp[j].x-sp[j-1].x,ddy=sp[j].y-sp[j-1].y;acc+=Math.sqrt(ddx*ddx+ddy*ddy);}
+        runPts.push(sp[j]);
+        if(acc>=segLen){draw.push(runPts);runPts=[sp[j]];acc=0;}
+      }
+      if(runPts.length>1)draw.push(runPts);
+      for(j=0;j<draw.length;j++)inkPath(ctx,draw[j],it.color,it.width,it.seed*131+j,it.taper,it.alpha);
+      continue;
+    }
+    inkPath(ctx,sp,it.color,it.width,it.seed,(it.taper&&!it.closed),it.alpha);
+  }
+}
+
+/* 射线与球求交 → 经纬度（挑战页拖拽量具用） */
+function pickSphere(cam,W,H,sx,sy,center,R){
+  var B=cam.basis(),focal=cam.focal(H);
+  var dir=cam.rayDir(B,sx,sy,W,H,focal);
+  var oc=sub(center,B.e);
+  var b=dot(oc,dir), c=dot(oc,oc)-R*R;
+  var disc=b*b-c;
+  if(disc<0)return null;
+  var sq=Math.sqrt(disc);
+  /* 解 t² − 2b·t + c = 0 → t = b ± √(b²−c)；取近交点 */
+  var t=b-sq;
+  if(t<0)t=b+sq;
+  if(t<0)return null;
+  var hit=add(B.e,mul(dir,t));
+  var d=norm(sub(hit,center));
+  return {lam:Math.atan2(d.x,d.z),phi:Math.asin(Math.max(-1,Math.min(1,d.y))),point:hit};
+}
+
+global.INK3D={
+  V:V,add:add,sub:sub,mul:mul,dot:dot,cross:cross,len:len,norm:norm,lerp3:lerp3,
+  rng:rng,hashStr:hashStr,
+  Camera:Camera,stroke:stroke,fill:fill,disc:disc,hatch:hatch,label:label,
+  render:render,inkPath:inkPath,hatchPoly:hatchPoly,pickSphere:pickSphere
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   40_scene.js · 空三解算三维场景（领域专用）
+   ------------------------------------------------------------
+   资产：无人机相机（投影中心 + 焦平面 + 视锥 + 金色光线）、
+        地面物点（竖杆 + 金点）、同名光线错开标记、交会角标注、
+        重投影误差箭头、加密点云。
+   每一步承载一个可测量量（铁律 1）：
+     ① 三点共线 / f=35mm   ② 同名点 ×368   ③ 错开 0.18m · θ=65°
+     ④ RMSE 收敛（误差箭头∝rmse）   ⑤ 外方位 6 参数 ×3 + 加密点 12
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS;
+var V=P.V, add=P.add, sub=P.sub, mul=P.mul, norm=P.norm, len=P.len;
+var GC=V(0,0.4,0);          /* 场景中心（相机目标点） */
+var R=0.4;                  /* 场景半径参考 */
+var _dpr=1;
+function setScale(d){_dpr=d;}
+
+/* 每步相机位姿（yaw/pitch/dist 轨道参数） */
+var CAM=[
+  null,
+  {yaw:-0.42,pitch:0.22,dist:8.0,tx:GC.x,ty:1.1,tz:0},   /* ① C1 单相机 */
+  {yaw:-0.36,pitch:0.20,dist:8.8,tx:GC.x,ty:1.1,tz:0},   /* ② 双相机同名 */
+  {yaw:-0.55,pitch:0.26,dist:7.2,tx:0.6,ty:1.2,tz:0},    /* ③ 相对定向特写 */
+  {yaw:-0.28,pitch:0.34,dist:10.0,tx:0,ty:1.4,tz:0},     /* ④ 全网平差 */
+  {yaw:-0.20,pitch:0.30,dist:9.0,tx:0,ty:1.2,tz:0}       /* ⑤ 加密成果 */
+];
+
+/* —— 标签助手（字号统一乘 dpr，坑 4） —— */
+function L(pos,text,o){
+  o=o||{};
+  return {t:'label',pos:pos,text:text,color:o.color||'#1c2433',
+    size:(o.size||14)*_dpr,anchor:o.anchor||'middle',
+    bg:o.bg!==undefined?o.bg:'#fbf6ea',weight:o.weight||'normal',
+    family:o.family, baseline:o.baseline, maxWidth:o.maxWidth};
+}
+
+/* —— 地面：大平面（backdrop 强制最先画，坑 2）+ 排线 —— */
+function ground(items){
+  var g=[V(-7,0,-7),V(7,0,-7),V(7,0,7),V(-7,0,7)];
+  items.push({t:'fill',pts:g,color:'#f2ead8',alpha:1,edge:'#cfc4ae',edgeWidth:1.2,seed:11,backdrop:true});
+  items.push({t:'hatch',pts:g,color:'#d9cfb4',spacing:0.55,angle:0.5,lw:0.7,alpha:0.5});
+  /* 地面辅助格（弱） */
+  for(var i=-6;i<=6;i+=3){
+    items.push({t:'stroke',pts:[V(i,0,-7),V(i,0,7)],color:'#e4dac2',width:0.9,alpha:0.8,seed:1200+i});
+    items.push({t:'stroke',pts:[V(-7,0,i),V(7,0,i)],color:'#e4dac2',width:0.9,alpha:0.8,seed:1300+i});
+  }
+}
+
+/* —— 物点：地面竖杆 + 金色点（可带误差箭头） —— */
+function groundPoint(items,pt,opt){
+  opt=opt||{};
+  items.push({t:'stroke',pts:[V(pt.x,0,pt.z),pt],color:'#4a5161',width:1.4,seed:opt.seed||20});
+  items.push({t:'disc',c:pt,r:opt.r||0.05,color:opt.color||'#c8961e',
+    edge:opt.edge||'#7a5c0e',edgeWidth:1.2,seed:(opt.seed||20)+1});
+  if(opt.lbl)items.push(L(add(pt,V(0.22,0.10,0)),opt.lbl,{color:'#8a5f08',size:15,anchor:'start',weight:'bold'}));
+  /* 重投影误差箭头：长度 ∝ RMSE（示意），红色 */
+  if(opt.err&&opt.err>0.01){
+    var a=Math.max(0.035,opt.err*0.045);
+    var from=V(pt.x+0.10,pt.y+0.02,pt.z), to=V(pt.x+0.10+a,pt.y+0.02+a*0.35,pt.z);
+    items.push({t:'stroke',pts:[from,to],color:'#9a3b2a',width:1.6,seed:(opt.seed||20)+2});
+    items.push({t:'stroke',pts:[V(to.x-0.02,to.y-0.015,to.z),V(to.x+0.02,to.y+0.015,to.z)],color:'#9a3b2a',width:1.4,seed:(opt.seed||20)+3});
+  }
+}
+
+/* —— 相机图元：投影中心 + 焦平面 + 视锥 + 像点 + 金色光线 —— */
+function camItems(C,target,yawErr,opt){
+  opt=opt||{};
+  var pose=P.makePose(C,target,yawErr);
+  var f=pose.f, r=pose.r, u=pose.u;
+  var Fd=P.F, hw=0.30, hh=0.22;
+  var cen=add(C,mul(f,Fd));                       /* 焦平面中心 */
+  var c4=[
+    add(cen,add(mul(r,hw),mul(u,hh))),
+    add(cen,add(mul(r,-hw),mul(u,hh))),
+    add(cen,add(mul(r,-hw),mul(u,-hh))),
+    add(cen,add(mul(r,hw),mul(u,-hh)))
+  ];
+  var items=[];
+  var sd=opt.seed||30;
+  /* 视锥（C → 焦平面四角） */
+  for(var i=0;i<4;i++)items.push({t:'stroke',pts:[C,c4[i]],color:'#b9ad90',width:1.0,alpha:0.55,seed:sd+i});
+  /* 焦平面矩形 + 十字（底片感） */
+  items.push({t:'stroke',pts:c4,closed:true,color:'#4a5161',width:1.6,seed:sd+4});
+  items.push({t:'stroke',pts:[c4[0],c4[2]],color:'#cfc4ae',width:0.9,dash:[3,4],alpha:0.7,seed:sd+5});
+  items.push({t:'stroke',pts:[c4[1],c4[3]],color:'#cfc4ae',width:0.9,dash:[3,4],alpha:0.7,seed:sd+6});
+  /* 主光轴（虚线） */
+  items.push({t:'stroke',pts:[C,cen],color:'#b9ad90',width:1.1,dash:[4,4],alpha:0.7,seed:sd+7});
+  /* 投影中心 */
+  items.push({t:'disc',c:C,r:0.07,color:'#1c2433',edge:'#1c2433',edgeWidth:1.2,seed:sd+8});
+  /* 像点：当前姿态下的投影落点（理想时在焦平面中心） */
+  var img=P.imagePx(C,pose,target);
+  var scl=0.012;
+  var ip=add(cen,add(mul(r,img.u*scl),mul(u,img.v*scl)));
+  items.push({t:'disc',c:ip,r:0.035,color:'#9a3b2a',edge:'#5c2417',edgeWidth:1,seed:sd+9});
+  if(opt.imgLbl)items.push(L(add(ip,V(0.10,0.06,0)),opt.imgLbl,{color:'#9a3b2a',size:13,anchor:'start',weight:'bold'}));
+  /* 光线：投影中心 → 像点 → 物点（金色，空三的"光束"） */
+  items.push({t:'stroke',pts:[C,ip,target],color:'#c8961e',width:2.1,taper:true,seed:sd+10});
+  /* 相机名 */
+  if(opt.lbl)items.push(L(add(C,V(0,0.36,0)),opt.lbl,{color:'#1c2433',size:15,anchor:'middle',weight:'bold'}));
+  return items;
+}
+
+/* —— 步③错开标记：两条光线最近点连线 + 距离 —— */
+function missMark(items,yawErr){
+  var mp=P.missPoints(yawErr);
+  var mid=V((mp.p1.x+mp.p2.x)/2,(mp.p1.y+mp.p2.y)/2,(mp.p1.z+mp.p2.z)/2);
+  items.push({t:'stroke',pts:[mp.p1,mp.p2],color:'#9a3b2a',width:1.8,dash:[5,3],seed:80});
+  items.push({t:'disc',c:mp.p1,r:0.045,color:'#9a3b2a',edge:'#5c2417',edgeWidth:1,seed:81});
+  items.push({t:'disc',c:mp.p2,r:0.045,color:'#9a3b2a',edge:'#5c2417',edgeWidth:1,seed:82});
+  items.push(L(add(mid,V(0,0.18,0)),mp.d.toFixed(2)+' m',{color:'#9a3b2a',size:15,weight:'bold'}));
+}
+
+/* —— 主场景构建 —— */
+function build(S,eye){
+  var items=[];
+  ground(items);
+  var st=S.step||1;
+  var yawErr=Number(S.yawErr)||0;
+
+  /* 物点 P（所有步都画，步①③ 是主角） */
+  groundPoint(items,P.P0,{lbl:'P',seed:20});
+
+  if(st===1){
+    /* ① 共线方程：单相机 C1，光线 C1-p-P 三点共线 */
+    items=items.concat(camItems(P.C1,P.P0,0,{lbl:'C1',imgLbl:'p',seed:40}));
+    items.push(L(add(P.P0,V(1.35,0.55,0)),'像点 p · 投影中心 C · 物点 P\n三点共线',{color:'#8a5f08',size:15,anchor:'middle',weight:'bold'}));
+    items.push(L(V(0,2.1,2.4),'f = 35 mm · 外方位 6 参数 (Xs,Ys,Zs,ω,φ,κ)',{color:'#4a5161',size:14}));
+  }else if(st===2){
+    /* ② 同名点：C1、C2 都精确指向 P，两个像点 p1/p2 */
+    items=items.concat(camItems(P.C1,P.P0,0,{lbl:'C1',imgLbl:'p1',seed:40}));
+    items=items.concat(camItems(P.C2,P.P0,0,{lbl:'C2',imgLbl:'p2',seed:50}));
+    items.push(L(V(0,2.5,0),'同名点 ×368 · 一物两像',{color:'#8a5f08',size:16,weight:'bold'}));
+    items.push(L(V(-3.6,0.6,2.6),'重叠度 ≥ 80%',{color:'#4a5161',size:13}));
+  }else if(st===3){
+    /* ③ 相对定向：前半 yawErr 错开（红线 + 距离），后半交会（θ） */
+    items=items.concat(camItems(P.C1,P.P0,0,{lbl:'C1',seed:40}));
+    items=items.concat(camItems(P.C2,P.P0,yawErr,{lbl:'C2',seed:50}));
+    if(yawErr>0.35){
+      missMark(items,yawErr);
+      items.push(L(V(-3.4,1.9,1.8),'初值偏 '+yawErr.toFixed(1)+'°：同名光线错开',{color:'#9a3b2a',size:14}));
+    }else{
+      var ang=P.interAngle();
+      items.push(L(add(P.P0,V(0.9,0.9,0)),'θ = '+ang.toFixed(0)+'°',{color:'#8a5f08',size:16,weight:'bold'}));
+      items.push(L(V(-3.4,1.9,1.8),'共面条件改正：两条光线交于 P',{color:'#2f7d55',size:14}));
+    }
+  }else if(st===4){
+    /* ④ 光束法平差：3 相机 + 12 加密点 + 误差箭头 ∝ RMSE */
+    items=items.concat(camItems(P.C1,P.P0,0,{lbl:'C1',seed:40}));
+    items=items.concat(camItems(P.C2,P.P0,0,{lbl:'C2',seed:50}));
+    items=items.concat(camItems(P.C3,P.P0,0,{lbl:'C3',seed:60}));
+    var rmse=Number(S.rmse)||2.15;
+    for(var i=1;i<P.NPT;i++){
+      groundPoint(items,P.PTS[i],{seed:100+i*2,err:rmse});
+    }
+    items.push(L(V(0,2.9,0),'全网平差 · RMSE '+(rmse.toFixed(2))+' px',{color:'#9a3b2a',size:16,weight:'bold'}));
+    items.push(L(V(-4.6,0.6,3.2),'误差箭头长度 ∝ RMSE（示意）',{color:'#7c7566',size:12}));
+  }else{
+    /* ⑤ 加密成果：全网对齐 + 输出标注 */
+    items=items.concat(camItems(P.C1,P.P0,0,{lbl:'C1',seed:40}));
+    items=items.concat(camItems(P.C2,P.P0,0,{lbl:'C2',seed:50}));
+    items=items.concat(camItems(P.C3,P.P0,0,{lbl:'C3',seed:60}));
+    for(var j=1;j<P.NPT;j++){
+      groundPoint(items,P.PTS[j],{seed:100+j*2});
+    }
+    items.push(L(V(0,3.0,0),'空三输出：外方位 6 参数 ×3 · 加密点 ×12',{color:'#2f7d55',size:16,weight:'bold'}));
+    items.push(L(V(-4.4,0.6,3.2),'每影像：Xs,Ys,Zs,ω,φ,κ',{color:'#4a5161',size:13}));
+  }
+  return items;
+}
+
+global.SCENE={build:build,setScale:setScale,CAM:CAM,GC:GC,R:R};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   45_caption.js · 空三解算字幕轨 + 时间轴唯一真源
+   ------------------------------------------------------------
+   铁律 9：STEP_T / T_END / 句表全部收敛在本模块，应用层只引 CAP.*
+   铁律 10：每句字幕都带一个可测量量
+   句边界与视觉阶段边界严格对齐（caption.md 第四节）
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS;
+
+/* —— 时间轴（每步起点 / 总时长 / 每步代表时刻） —— */
+var STEP_T=[0,3.4,7.0,13.4,18.2];
+var T_END=23.4;
+var STEP_NAME=['','① 共线方程','② 同名点','③ 相对定向','④ 光束法平差','⑤ 加密成果'];
+var REPR_T=[1.5,5.0,9.0,15.5,20.5];
+
+/* —— 句表（★ 步内局部时间，全局轨由 TRACK 自动加 STEP_T；铁律 9） —— */
+var CUES=[
+  {s:1,t0:0.0,t1:1.1,f:function(){return '航摄影像的每一束光线都守同一条铁律：<b>像点、投影中心、物点三点共线</b>——1000 张航片就有 1000 束待对齐的光线。';}},
+  {s:1,t0:1.1,t1:2.2,f:function(){return 'C1 的投影中心在空中，物点 P 在地面，像点 p 落在焦平面上：焦距 <b>f = 35 mm</b> 决定了光线的尺度。';}},
+  {s:1,t0:2.2,t1:3.4,f:function(){return '相机位姿只有 <b>6 个外方位元素</b>：位置 (Xs,Ys,Zs) 加姿态 (ω,φ,κ)——它们定死了每一束光线的去向。';}},
+  {s:2,t0:0.0,t1:1.2,f:function(){return '无人机五镜头倾斜摄影，同一栋楼会被 <b>5 个方向</b>同时成像——重叠影像里要找同名点。';}},
+  {s:2,t0:1.2,t1:2.4,f:function(){return 'SIFT 特征描述子最近邻匹配：一张 <b>8000 万像素</b>航片能提出<b>上万个</b>候选特征。';}},
+  {s:2,t0:2.4,t1:3.6,f:function(){return '同名点 p1、p2 对应同一物点 P：<b>一条光线、两个落点</b>——当前像对锁定 <b>368 个</b>同名点。';}},
+  {s:3,t0:0.0,t1:1.2,f:function(){return 'POS 给的初值不够准：C2 航向角偏了 <b>5.0°</b>，两条同名光线在空中<b>错开了 0.18 米</b>。';}},
+  {s:3,t0:1.2,t1:2.4,f:function(){return '共面条件：基线 B、光线1、光线2 三向量<b>共面</b>（混合积 = 0），最小二乘解出相对位姿改正。';}},
+  {s:3,t0:2.4,t1:3.6,f:function(){return '改正 C2 的平移与旋转，两条光线<b>重新交于 P</b>，像点误差从 <b>29 像素</b>收敛到 <b>0.3 像素</b>。';}},
+  {s:3,t0:3.6,t1:4.8,f:function(){return '交会角 θ = <b>65°</b>：交会角越大，P 的高程解算越稳——<b>误差传递与 1/sinθ 成正比</b>。';}},
+  {s:3,t0:4.8,t1:6.4,f:function(){return '这一对像片定向完成：<b>5 个相对定向元素</b>（3 角元素 + 2 基线分量）把两片连成<b>一个立体模型</b>。';}},
+  {s:4,t0:0.0,t1:1.2,f:function(){return '把 <b>3 台相机、12 个物点</b>放进同一个网：每个物点都应重投影到每张可见影像的像点上。';}},
+  {s:4,t0:1.2,t1:2.4,f:function(){return '目标函数：<b>重投影误差平方和最小</b>——观测像点与反投像点的像素差，3 台相机、12 个点全部计入。';}},
+  {s:4,t0:2.4,t1:3.6,f:function(){return 'Levenberg-Marquardt 迭代 <b>7 次</b>：RMSE 从 <b>2.15 px</b> 降到 <b>0.28 px</b>，收敛阈值 <b>0.01 px</b>。';}},
+  {s:4,t0:3.6,t1:4.8,f:function(){return 'Schur 补把法方程分块消元：12 个物点坐标被消去，只先解 <b>18 个相机参数</b>——一网平差同时收敛。';}},
+  {s:5,t0:0.0,t1:1.2,f:function(){return '空三输出：每张影像 <b>6 个外方位元素</b>（Xs,Ys,Zs,ω,φ,κ）+ <b>12 个加密点</b>的三维坐标。';}},
+  {s:5,t0:1.2,t1:2.4,f:function(){return '稀疏点云是<b>地基</b>：12 个加密点只是骨架，密集匹配逐像素恢复深度——每平方米可产出<b>数万个</b>密集点。';}},
+  {s:5,t0:2.4,t1:5.2,f:function(){return '一千张照片拼出一座三维城市：让 <b>1000 束光线</b>全部交于该交的地方，空三把重投影误差压到 <b>0.28 像素</b>。';}}
+];
+
+/* —— 折算成全局轨并排序 —— */
+var TRACK=(function(){
+  var out=[],i;
+  for(i=0;i<CUES.length;i++){
+    var c=CUES[i];
+    out.push({t0:STEP_T[c.s-1]+c.t0,t1:STEP_T[c.s-1]+c.t1,s:c.s,src:c});
+  }
+  out.sort(function(a,b){return a.t0-b.t0;});
+  for(i=0;i<out.length;i++)out[i].i=i;
+  return out;
+})();
+
+function stepAt(t){var n=0;for(var i=0;i<STEP_T.length;i++)if(t>=STEP_T[i])n=i+1;return n;}
+function pickGlobal(t){var idx=-1,i;for(i=0;i<TRACK.length;i++)if(t>=TRACK[i].t0-1e-9)idx=i;return idx;}
+function jumpGlobal(t,dir){
+  var idx=pickGlobal(t);
+  if(dir>0){ if(idx+1<TRACK.length)return TRACK[idx+1].t0; return null; }
+  if(idx>0)return TRACK[idx-1].t0;
+  return null;
+}
+function textGlobal(idx,S){ if(idx<0||idx>=TRACK.length)return ''; return TRACK[idx].src.f(); }
+
+/* —— 演示页读数行（元信息与当前画面一致，铁律 11 不与正文重复） —— */
+function metaFor(idx,S){
+  var st=S.step||1;
+  if(st===1)return 'f = 35 mm · 外方位 6 参数 (Xs,Ys,Zs,ω,φ,κ) · 三点共线';
+  if(st===2)return '同名点 ×368 · 重叠度 ≥ 80% · 一物两像';
+  if(st===3){
+    var yaw=Number(S.yawErr)||0;
+    if(yaw>0.35)return 'yawErr '+(yaw.toFixed(1))+'° · 错开 '+(P.missDist(yaw)).toFixed(2)+' m';
+    return 'θ = '+(P.interAngle()).toFixed(0)+'° · 像点误差 0.3 px · 5 相对定向元素';
+  }
+  if(st===4){
+    var i=Math.min(6,Math.max(0,Number(S.baIter)||0));
+    return '迭代 '+(i+1)+' / 7 · RMSE '+(P.BA_SEQ[i]).toFixed(2)+' px · 收敛阈值 0.01 px';
+  }
+  return '输出：6 参数 ×3 相机 · 加密点 ×12 · 稀疏点云';
+}
+
+/* —— 非演示页活字幕（读数实时刷新） —— */
+function pageCaption(spread,S,ctx){
+  if(spread===0)return {text:'一千张倾斜航片，怎么对齐成一座三维城市？答案在下一段的光束里。',meta:'输入：航片 1000 张 · 重叠度 ≥ 80%'};
+  if(spread===1)return {text:'先猜再翻：点击选项给对错，翻盖看依据。',meta:'3 道可判定题 · 答案来自真实几何'};
+  if(spread===3){
+    var yaw=Number(S.yawErr)||0;
+    var e=P.reprojPx(P.C2,P.P0,yaw);
+    return {text:'把 C2 航向角误差校准到 0°：让两条光线交于 P。',meta:'yawErr '+(yaw.toFixed(2))+'° · 重投影误差 '+(e.toFixed(2))+' px · 达标 < 1.0 px'};
+  }
+  return {text:'三条结论：一条铁律（共线）、一个目标（RMSE 最小）、一份地基（稀疏点云）。',meta:'输出：6 参数 ×3 · 加密点 ×12'};
+}
+
+var CAP={STEP_T:STEP_T,T_END:T_END,STEP_NAME:STEP_NAME,REPR_T:REPR_T,
+  CUES:CUES,TRACK:TRACK,stepAt:stepAt,pickGlobal:pickGlobal,
+  jumpGlobal:jumpGlobal,textGlobal:textGlobal,metaFor:metaFor,pageCaption:pageCaption};
+global.CAPTION=CAP;
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+<script>
+/* ============================================================
+   应用层：空三解算课本 · 状态机 · 渲染循环 · 四拍交互 · 语音讲解
+   ------------------------------------------------------------
+   ★ 单一真源（铁律 9）：currentSubIdx() = CAP.pickGlobal(S.demoT)
+   ★ 语音讲解（用户要求）：Web Speech API，默认开启，
+     中文女声优先，rate = 1.25（默认 1.25 倍速）
+   ★ 教训继承：init() 内每个 addEventListener 前判元素存在；
+     无任何旧主题（地图投影/遥感）残留按钮与字段
+   ============================================================ */
+(function(global){
+'use strict';
+var P=global.PHYS, E=global.INK3D, SC=global.SCENE, DEG=P.DEG;
+
+/* ---------------- 状态 ---------------- */
+var SPREADS=['spCover','spWatch','spDemo','spPlay','spBack'];
+var CAP=global.CAPTION;
+var STEP_T=CAP.STEP_T, T_END=CAP.T_END, REPR_T=CAP.REPR_T;
+var STEP_NAME=CAP.STEP_NAME;
+
+var S={
+  spread:0, step:1, playing:false, demoT:0,
+  yawErr:4, baIter:0, rmse:P.BA_SEQ[0],
+  cap:'', tag:'',
+  subOn:true, subManual:null, subStep:0, answered:0,
+  voiceOn:true
+};
+var cam=new E.Camera({yaw:-0.42,pitch:0.22,dist:8.0,tx:SC.GC.x,ty:1.1,tz:0});
+var camGoal={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz};
+var canvas=null, ctx=null;
+var lastStats={items:0,strokes:0};
+var dragMode=null, dragPrev={x:0,y:0}, userYaw=0;
+
+/* ---------------- 工具 ---------------- */
+function $(id){return document.getElementById(id);}
+function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/((b-a)||1)));return t*t*(3-2*t);}
+function fmt(v,n){return (Math.round(v*Math.pow(10,n))/Math.pow(10,n)).toFixed(n);}
+
+/* ---------------- 三维画布 ---------------- */
+function ensureCanvas(){
+  if(canvas)return canvas;
+  canvas=document.createElement('canvas');
+  canvas.id='stage3d';
+  ctx=canvas.getContext('2d');
+  return canvas;
+}
+function mountCanvas(slotId){
+  var slot=$(slotId);
+  if(!slot||!canvas)return;
+  if(canvas.parentNode!==slot)slot.appendChild(canvas);
+  resizeCanvas();
+}
+function resizeCanvas(){
+  if(!canvas||!canvas.parentNode)return;
+  var r=canvas.parentNode.getBoundingClientRect();
+  if(r.width<10||r.height<10)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=Math.round(r.width*dpr), h=Math.round(r.height*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+}
+function drawScene(){
+  if(!ctx||!canvas||!canvas.width)return;
+  var W=canvas.width,H=canvas.height;
+  var rr=canvas.parentNode?canvas.parentNode.getBoundingClientRect():null;
+  var dpr=rr&&rr.width>0?(canvas.width/rr.width):1;
+  if(global.SCENE.setScale)global.SCENE.setScale(dpr);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fbf6ea';
+  ctx.fillRect(0,0,W,H);
+  var items=SC.build(S,cam.eye());
+  E.render(ctx,W,H,cam,items);
+  var st=0;
+  for(var i=0;i<items.length;i++)if(items[i].t==='stroke')st++;
+  lastStats={items:items.length,strokes:st};
+}
+
+/* ---------------- 时间轴 ---------------- */
+function stepAt(t){var n=0;for(var i=0;i<STEP_T.length;i++)if(t>=STEP_T[i])n=i+1;return n;}
+
+function timeline(t){
+  var st=stepAt(t), lt=t-STEP_T[st-1];
+  var o={step:st,yawErr:0,baIter:0,rmse:P.BA_SEQ[0],
+         tag:STEP_NAME[st],cap:''};
+  if(st===1){
+    o.cap='<b>① 共线方程</b>：像点 p、投影中心 C、物点 P <b>三点共线</b>——'
+      +'这是空三的物理内核，后面每一步都在跟它打交道。';
+  }else if(st===2){
+    o.cap='<b>② 同名点</b>：C1、C2 同时看见 P，焦平面上各落一个像点 p1、p2——'
+      +'<b>一条光线、两个落点</b>，两张影像就这样被锁在一起。';
+  }else if(st===3){
+    if(lt<1.2){ o.yawErr=5*ss(0,1.2,lt); }
+    else if(lt<3.6){ o.yawErr=5; }
+    else if(lt<4.8){ o.yawErr=5*(1-ss(3.6,4.8,lt)); }
+    else { o.yawErr=0; }
+    o.cap=o.yawErr>0.35
+      ?'<b>③ 相对定向</b>：C2 带着初值误差，两条同名光线<b>错开</b>——先靠共面条件解改正数。'
+      :'<b>③ 相对定向</b>：改正 C2 位姿，两条光线<b>交于 P</b>——相对定向完成。';
+  }else if(st===4){
+    var it=Math.floor(ss(0,4.8,lt)*7);
+    if(it>6)it=6;
+    o.baIter=it;
+    o.rmse=P.BA_SEQ[it];
+    o.cap='<b>④ 光束法平差</b>：全网相机与物点一起优化，重投影误差<b>迭代收敛</b>——'
+      +'每迭代一次，误差箭头就短一截。';
+  }else{
+    o.cap='<b>⑤ 加密成果</b>：每张影像拿到 6 个外方位元素，全部加密点坐标定案——'
+      +'空三完成，密集匹配与建模从这里开始。';
+  }
+  return o;
+}
+
+/* 非播放时的场景状态（按当前页/步） */
+function manualState(){
+  var o={step:S.step,yawErr:0,baIter:S.baIter,rmse:S.rmse,
+         tag:STEP_NAME[S.step],cap:S.cap};
+  if(S.spread===0){
+    o.step=1;o.tag='预告 · 两条光线待交会';
+    o.cap='球面上的量具……不——悬停的相机，两条光线正等待交会。空三：让全部光线交于该交的地方。';
+  }else if(S.spread===1){
+    o.step=1;o.tag='观察 · 先立起疑问';
+    o.cap='先猜再翻：同名点怎么连片、误差用什么量、空三输出什么。';
+  }else if(S.spread===2){
+    /* ★ 手动模式下场景跟随 S.demoT —— 与字幕轨同源（铁律 9） */
+    var t=timeline(S.demoT);
+    o.step=t.step;o.yawErr=t.yawErr;o.baIter=t.baIter;o.rmse=t.rmse;
+    o.tag=t.tag;o.cap=t.cap;
+  }else if(S.spread===3){
+    o.step=3;o.yawErr=Number(S.yawErr)||0;
+    o.tag='挑战 · 校准 C2 航向角';
+    o.cap='把 C2 的航向角误差校准到 0°，让两条光线交于 P。达标线：重投影误差 < 1.0 px。';
+  }else{
+    o.step=5;o.tag='后记';
+    o.cap='一条铁律、一个目标、一份地基。';
+  }
+  return o;
+}
+
+/* ---------------- 相机 ---------------- */
+function camGoalFor(){
+  var g;
+  if(S.spread===0) g={yaw:-0.36,pitch:0.20,dist:7.6,tx:SC.GC.x,ty:1.1,tz:0};
+  else if(S.spread===1) g={yaw:-0.30,pitch:0.18,dist:8.0,tx:SC.GC.x,ty:1.1,tz:0};
+  else if(S.spread===2){ g=SC.CAM[S.step]||SC.CAM[1]; }
+  else if(S.spread===3) g={yaw:-0.55,pitch:0.26,dist:7.2,tx:0.6,ty:1.2,tz:0};
+  else g={yaw:-0.20,pitch:0.30,dist:9.0,tx:0,ty:1.2,tz:0};
+  camGoal.yaw=g.yaw+userYaw;camGoal.pitch=g.pitch;camGoal.dist=g.dist;
+  camGoal.tx=g.tx;camGoal.ty=g.ty;camGoal.tz=g.tz;
+}
+function easeCam(dt){
+  var k=1-Math.exp(-dt*3.4);
+  var dy=camGoal.yaw-cam.yaw;
+  while(dy>Math.PI)dy-=2*Math.PI;
+  while(dy<-Math.PI)dy+=2*Math.PI;
+  cam.yaw+=dy*k;
+  cam.pitch+=(camGoal.pitch-cam.pitch)*k;
+  cam.dist+=(camGoal.dist-cam.dist)*k;
+  cam.tx+=(camGoal.tx-cam.tx)*k;
+  cam.ty+=(camGoal.ty-cam.ty)*k;
+  cam.tz+=(camGoal.tz-cam.tz)*k;
+}
+function camGoalFor0(){ var g=SC.CAM[S.step]||SC.CAM[1]; return g.yaw; }
+
+/* ---------------- 主循环 ---------------- */
+var lastTs=0;
+function tick(ts){
+  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;
+  lastTs=ts;
+  if(!document.hidden){
+    if(S.playing){
+      S.demoT+=dt;
+      if(S.demoT>=T_END){ stopPlay(); }
+    }
+    var st=S.playing?timeline(S.demoT):manualState();
+    S.step=st.step;S.yawErr=st.yawErr;S.baIter=st.baIter;S.rmse=st.rmse;
+    if(st.cap){S.cap=st.cap;
+      var dc=$('demoCap');
+      if(dc)dc.innerHTML=(S.spread===2)?stepBrief(S.step,S):st.cap;}
+    var tg=$('demoTag');if(tg&&st.tag)tg.textContent=st.tag;
+    if(S.spread===0&&dragMode!=='orbit')cam.yaw+=dt*0.055;
+    camGoalFor();easeCam(dt);
+    resizeCanvas();
+    drawScene();
+    updateReadout();
+    renderCaption();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- 读数表（与当前画面一致，铁律 11） ---------------- */
+function updateReadout(){
+  var body=$('roBody');
+  if(body){
+    var rows=[];
+    if(S.step===1){
+      rows.push(['焦距 f','35 mm','内方位元素，已知']);
+      rows.push(['外方位元素','6 个 (Xs,Ys,Zs,ω,φ,κ)','未知，待求']);
+      rows.push(['几何约束','三点共线','像点·投影中心·物点']);
+    }else if(S.step===2){
+      rows.push(['同名点','368 个','当前像对锁定']);
+      rows.push(['重叠度','≥ 80%','航向重叠保证']);
+      rows.push(['匹配描述子','128 维','最近邻 + RANSAC 剔除粗差']);
+    }else if(S.step===3){
+      rows.push(['初值航向误差','5.0°','POS 提供']);
+      rows.push(['同名光线错开','0.18 m','两条光线最近距离']);
+      rows.push(['交会角 θ','65°','越大，高程越稳']);
+      rows.push(['像点误差','29 → 0.3 px','改正前后']);
+    }else if(S.step===4){
+      rows.push(['相机数','3','光束法同网平差']);
+      rows.push(['加密点','12','与相机同时求解']);
+      rows.push(['迭代',''+(S.baIter+1)+' / 7','Levenberg-Marquardt']);
+      rows.push(['RMSE',''+fmt(S.rmse,2)+' px','收敛阈值 0.01 px']);
+    }else{
+      rows.push(['外方位元素','6 参数 ×3 相机','每影像一份']);
+      rows.push(['加密点','12 点','稀疏点云']);
+      rows.push(['后续','密集匹配','恢复深度 → 实景三维']);
+    }
+    body.innerHTML=rows.map(function(r){
+      return '<tr><td>'+r[0]+'</td><td class="'+(r[2].indexOf('收敛')>=0?'zero':'')+'">'+r[1]+'</td><td>'+r[2]+'</td></tr>';
+    }).join('');
+  }
+  /* 挑战页读数（spread 3） */
+  var cb=$('chBody');
+  if(cb){
+    var yaw=Number(S.yawErr)||0;
+    var e=P.reprojPx(P.C2,P.P0,yaw);
+    var ok=e<1.0;
+    cb.innerHTML='<tr><td>C2 航向角误差</td><td class="'+(yaw<=0.2?'zero':'bad')+'">'+fmt(yaw,2)+'°</td><td>0°</td></tr>'
+      +'<tr><td>重投影误差</td><td class="'+(ok?'zero':'bad')+'">'+fmt(e,2)+' px</td><td>&lt; 1.0 px</td></tr>'
+      +'<tr><td>同名光线错开</td><td class="'+(ok?'zero':'bad')+'">'+fmt(P.missDist(yaw),2)+' m</td><td>0 m</td></tr>';
+    var yv=$('yawVal');if(yv)yv.textContent=fmt(yaw,2)+'°';
+    var sl=$('yawSlider');if(sl&&Math.abs(parseFloat(sl.value)-yaw)>0.026)sl.value=fmt(yaw,2);
+  }
+}
+
+/* ---------------- 预测题 ---------------- */
+function initQuestions(){
+  var qs=document.querySelectorAll('.q');
+  for(var i=0;i<qs.length;i++){
+    (function(q){
+      var ans=parseInt(q.getAttribute('data-ans'),10);
+      var opts=q.querySelectorAll('.opt');
+      var verdict=q.querySelector('.verdict');
+      for(var j=0;j<opts.length;j++){
+        (function(o,j){
+          o.addEventListener('click',function(){
+            for(var m=0;m<opts.length;m++)opts[m].classList.remove('sel','right','wrong');
+            o.classList.add('sel');
+            var ok=(j===ans);
+            o.classList.add(ok?'right':'wrong');
+            verdict.className='verdict '+(ok?'ok':'no');
+            verdict.textContent=ok?'对了。':'不对——先别看答案，再想一遍。';
+            S.answered++;
+            var flap=q.querySelector('.flap');
+            if(flap)flap.classList.add('open');
+          });
+        })(opts[j],j);
+      }
+      var flap=q.querySelector('.flap');
+      if(flap)flap.addEventListener('click',function(){ flap.classList.toggle('open'); });
+    })(qs[i]);
+  }
+}
+
+/* ============================================================
+   语音讲解：Web Speech API · 中文女声优先 · 默认 1.25 倍速
+   ------------------------------------------------------------
+   用户要求"默认 1.25 倍速的女声进行讲解"：
+     · voiceOn 默认 true；字幕句切换时自动朗读（去 HTML 标签后的文本）
+     · 优先 zh-CN 且名字含女声特征（xiaoxiao/xiaoyi/huihui/yaoyao 等）
+     · rate = 1.25 固定
+     · 找不到中文声音时降级为默认语音 + lang='zh-CN'
+     · 浏览器内置语音可能依赖系统/在线声音；离线时系统语音仍可用
+   ============================================================ */
+var voice=null;
+function pickVoice(){
+  if(!window.speechSynthesis)return;
+  var vs=speechSynthesis.getVoices();
+  if(!vs||!vs.length)return;
+  var zh=vs.filter(function(v){return /^zh/i.test(v.lang);});
+  var fem=zh.filter(function(v){return /(female|xiaoxiao|xiaoyi|huihui|yaoyao|meijia|tingting|sinji|google)/i.test(v.name);});
+  voice=(fem.length?fem[0]:(zh.length?zh[0]:null));
+}
+if('speechSynthesis' in window){
+  pickVoice();
+  if(speechSynthesis.onvoiceschanged!==undefined){
+    speechSynthesis.onvoiceschanged=pickVoice;
+  }
+}
+function strip(html){
+  var d=document.createElement('div');
+  d.innerHTML=html;
+  return d.textContent||'';
+}
+var lastSpoken='';
+function speak(text){
+  if(!S.voiceOn||!window.speechSynthesis)return;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  var u=new SpeechSynthesisUtterance(text);
+  if(voice)u.voice=voice;
+  u.lang=voice?voice.lang:'zh-CN';
+  u.rate=1.25;      /* ★ 默认 1.25 倍速 */
+  u.pitch=1.0;
+  u.volume=1.0;
+  speechSynthesis.speak(u);
+}
+
+/* ============================================================
+   字幕轨：底部解说字幕（渲染 + 朗读）
+   ============================================================ */
+function subEls(){
+  return {bar:$('subbar'),text:$('subText'),dots:$('subDots')};
+}
+function renderSubDots(){
+  var d=subEls().dots;
+  if(!d)return;
+  if(d.childNodes.length!==5){
+    d.innerHTML='';
+    for(var i=1;i<=5;i++){
+      (function(n){
+        var b=document.createElement('button');
+        b.className='subdot';b.textContent=String(n);
+        b.title=CAP.STEP_NAME[n];
+        b.addEventListener('click',function(){ gotoSpread(2); gotoStep(n); });
+        d.appendChild(b);
+      })(i);
+    }
+  }
+  var kids=d.childNodes;
+  for(var j=0;j<kids.length;j++){
+    var n=j+1;
+    kids[j].className='subdot'+(S.step===n?' on':(n<S.step?' done':''));
+  }
+}
+/* ★ 单一真源：一切由 S.demoT 推导（铁律 9） */
+function currentSubIdx(){
+  if(S.spread===2)return CAP.pickGlobal(S.demoT);
+  return -1;
+}
+function setSubIdx(idx){
+  if(idx<0||idx>=CAP.TRACK.length)return;
+  var t=CAP.TRACK[idx].t0;
+  S.subManual=idx;
+  S.demoT=t;
+  var st=CAP.stepAt(t);
+  S.step=st;
+  var bs=document.querySelectorAll('.btn.step');
+  for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',(i+1)===st);
+  var o=timeline(t);
+  S.yawErr=o.yawErr;S.baIter=o.baIter;S.rmse=o.rmse;
+  S.cap=o.cap;
+  var dc=$('demoCap');if(dc)dc.innerHTML=stepBrief(S.step,S);
+  var tg=$('demoTag');if(tg)tg.textContent=o.tag;
+}
+
+/* ---------------- 本步要点卡（左页 capcard，与字幕分工不重复） ---------------- */
+function stepBrief(step,S){
+  var head='',formula='',keep='',lose='',read='';
+  if(step===1){
+    head='① 共线方程（一切起点）';
+    formula='像点 · 投影中心 · 物点三点共线';
+    keep='每条光线都是一条直线';lose='相机位姿未知（6 参数待求）';
+    read='f = 35 mm，光线方向已定';
+  }else if(step===2){
+    head='② 同名点（连接链）';
+    formula='p1 ≡ p2：一物两像';
+    keep='把两张影像锁成一对';lose='匹配要筛粗差（RANSAC）';
+    read='同名点 ×368';
+  }else if(step===3){
+    head='③ 相对定向（两片成模）';
+    formula='共面条件：混合积 = 0';
+    keep='两光线交于 P';lose='只解决两片相对，绝对位姿未定';
+    read='θ = 65° · 像点误差 0.3 px';
+  }else if(step===4){
+    head='④ 光束法平差（全网一致）';
+    formula='min Σ‖P(Cj,Xi) − xij‖²';
+    keep='全部光线对齐';lose='迭代成本（7 次）';
+    read='RMSE 2.15 → 0.28 px';
+  }else{
+    head='⑤ 加密成果（空三交付）';
+    formula='Xs,Ys,Zs,ω,φ,κ ×N + 点云';
+    keep='每影像位姿 + 加密点坐标';lose='稀疏（密集匹配后续补）';
+    read='6 参数 ×3 · 加密点 ×12';
+  }
+  var rows=[['公式',formula],['守住',keep],['牺牲',lose],['此刻',read]];
+  var h='<div class="briefhead">'+head+'</div>';
+  for(var i=0;i<rows.length;i++){
+    h+='<div class="briefrow"><span class="briefk">'+rows[i][0]+'</span>'
+      +'<span class="briefv">'+rows[i][1]+'</span></div>';
+  }
+  return h;
+}
+
+/* 主渲染：字幕文本 + 读数行 + 朗读 */
+function renderCaption(){
+  var e=subEls();
+  if(!e.bar||!e.text)return;
+  e.bar.classList.toggle('off',!S.subOn);
+  var html='',meta='';
+  if(S.spread===2){
+    var idx=currentSubIdx();
+    html=CAP.textGlobal(idx,S);
+    if(idx>=0)S.subStep=CAP.TRACK[idx].s;
+    meta=CAP.metaFor(idx,S);
+  }else{
+    var pc=CAP.pageCaption(S.spread,S,{answered:S.answered});
+    html=pc.text;meta=pc.meta;
+  }
+  e.text.innerHTML='<span class="subline">'+html+'</span><span class="subnum">'+meta+'</span>';
+  renderSubDots();
+  var pv=$('btnSubPrev'),nx=$('btnSubNext');
+  if(pv&&nx){
+    var cur=(S.spread===2)?currentSubIdx():-1;
+    var total=CAP.TRACK.length;
+    pv.disabled=(cur<=0);
+    nx.disabled=(cur<0||cur>=total-1);
+  }
+  /* ★ 语音朗读：字幕文本变化时才 speak（默认 1.25 倍速女声） */
+  var plain=strip(html);
+  if(plain&&plain!==lastSpoken){ lastSpoken=plain; speak(plain); }
+}
+function subMove(dir){
+  if(S.spread!==2){ gotoSpread(2); }
+  var nt=CAP.jumpGlobal(S.demoT,dir);
+  if(nt===null)return;
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  setSubIdx(CAP.pickGlobal(nt));
+}
+
+/* ---------------- 演示控制 ---------------- */
+function stopPlay(){
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  var o=manualState();
+  S.step=o.step;S.yawErr=o.yawErr;S.baIter=o.baIter;S.rmse=o.rmse;
+  S.cap=o.cap;
+  var dc=$('demoCap');if(dc)dc.innerHTML=stepBrief(S.step,S);
+}
+function gotoStep(n){
+  S.playing=false;
+  var b=$('btnPlay');if(b)b.textContent='▶ 自动演示';
+  S.step=n;
+  setSubIdx(CAP.pickGlobal(STEP_T[n-1]+0.001));
+}
+
+/* ---------------- 挑战：校准 C2 航向角 ---------------- */
+function judge(){
+  var yaw=Number(S.yawErr)||0;
+  var e=P.reprojPx(P.C2,P.P0,yaw);
+  var v=$('chVerdict'), ok=e<1.0;
+  var st=$('stamp');
+  if(ok){
+    v.className='verdict ok';
+    v.innerHTML='合格。重投影误差 <b>'+fmt(e,2)+' px</b>，两条光线交于 P——拿到印章。';
+    if(st)st.classList.add('on');
+  }else{
+    v.className='verdict no';
+    if(e>10)v.innerHTML='还差得远：误差 <b>'+fmt(e,2)+' px</b>，光线错开约 <b>'+fmt(P.missDist(yaw),2)+' m</b>。把滑块往左（接近 0°）。';
+    else if(e>1)v.innerHTML='接近了：误差 <b>'+fmt(e,2)+' px</b>，还差一步——继续往 0° 收。';
+    else v.innerHTML='误差 <b>'+fmt(e,2)+' px</b>，已进入合格带——点判定确认。';
+    if(st)st.classList.remove('on');
+  }
+}
+function resetCh(){
+  S.yawErr=4;
+  var sl=$('yawSlider');if(sl)sl.value='4';
+  var v=$('chVerdict');if(v){v.className='verdict';v.textContent='';}
+  var st=$('stamp');if(st)st.classList.remove('on');
+}
+
+/* ---------------- 翻页 ---------------- */
+var NAV_MID=['封面 · 目录','Ⅰ 先猜一把','Ⅱ 五步演示','Ⅲ 动手达标','Ⅳ 后记'];
+var STAGE_SLOT=['stageCover','stageWatch','stageDemo','stagePlay',null];
+function gotoSpread(i){
+  if(i<0||i>=SPREADS.length)return;
+  var old=SPREADS[S.spread];
+  var oldEl=$(old);if(oldEl)oldEl.classList.remove('on');
+  S.spread=i;
+  if(i!==2)S.subManual=null;
+  var el=$(SPREADS[i]);if(el)el.classList.add('on');
+  var mid=$('navMid');if(mid)mid.textContent=NAV_MID[i];
+  var pv=$('btnPrev'),nx=$('btnNext');
+  if(pv)pv.disabled=(i===0);
+  if(nx)nx.disabled=(i===SPREADS.length-1);
+  if(STAGE_SLOT[i]){ ensureCanvas(); mountCanvas(STAGE_SLOT[i]); }
+  if(i===2){
+    var bs=document.querySelectorAll('.btn.step');
+    for(var k=0;k<bs.length;k++)bs[k].classList.toggle('on',(k+1)===S.step);
+  }
+  resizeCanvas();
+}
+
+/* ---------------- 指针交互 ---------------- */
+function initPointer(){
+  canvas.addEventListener('pointerdown',function(ev){
+    canvas.setPointerCapture&&canvas.setPointerCapture(ev.pointerId);
+    canvas.classList.add('dragging');
+    dragPrev.x=ev.clientX;dragPrev.y=ev.clientY;
+    dragMode='orbit';
+  });
+  canvas.addEventListener('pointermove',function(ev){
+    if(!dragMode)return;
+    var dx=ev.clientX-dragPrev.x, dy=ev.clientY-dragPrev.y;
+    dragPrev.x=ev.clientX;dragPrev.y=ev.clientY;
+    userYaw-=dx*0.006;
+    cam.pitch=Math.max(-0.9,Math.min(1.35,cam.pitch+dy*0.005));
+    userYaw=camGoal.yaw-camGoalFor0();
+  });
+  function endDrag(){ dragMode=null; if(canvas)canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup',endDrag);
+  canvas.addEventListener('pointercancel',endDrag);
+  canvas.addEventListener('wheel',function(ev){
+    ev.preventDefault();
+    camGoal.dist=Math.max(2.2,Math.min(16,camGoal.dist+ev.deltaY*0.0016));
+    cam.dist=camGoal.dist;
+  },{passive:false});
+}
+
+/* ---------------- 启动 ---------------- */
+function init(){
+  ensureCanvas();
+  gotoSpread(0);
+  initQuestions();
+  initPointer();
+
+  var bp=$('btnPrev');if(bp)bp.addEventListener('click',function(){ gotoSpread(S.spread-1); });
+  var bn=$('btnNext');if(bn)bn.addEventListener('click',function(){ gotoSpread(S.spread+1); });
+
+  /* —— 字幕轨控制 —— */
+  var sp=$('btnSubPrev');if(sp)sp.addEventListener('click',function(){ subMove(-1); });
+  var sn=$('btnSubNext');if(sn)sn.addEventListener('click',function(){ subMove(1); });
+  var stg=$('btnSubToggle');
+  if(stg)stg.addEventListener('click',function(){
+    S.subOn=!S.subOn;
+    stg.classList.toggle('on',!S.subOn);
+    renderCaption();
+  });
+  /* —— 语音讲解开关（默认开；关闭后立即静音） —— */
+  var bv=$('btnVoice');
+  if(bv){
+    bv.classList.add('on');
+    bv.addEventListener('click',function(){
+      S.voiceOn=!S.voiceOn;
+      bv.classList.toggle('on',S.voiceOn);
+      if(!S.voiceOn&&window.speechSynthesis)speechSynthesis.cancel();
+      else if(S.voiceOn)renderCaption();
+    });
+  }
+  renderSubDots();
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='ArrowLeft')gotoSpread(S.spread-1);
+    else if(ev.key==='ArrowRight')gotoSpread(S.spread+1);
+    else if(ev.key==='c'||ev.key==='C'){
+      S.subOn=!S.subOn;
+      var tb=$('btnSubToggle');if(tb)tb.classList.toggle('on',!S.subOn);
+      renderCaption();
+    }
+    else if(ev.key==='v'||ev.key==='V'){
+      S.voiceOn=!S.voiceOn;
+      var vb=$('btnVoice');if(vb)vb.classList.toggle('on',S.voiceOn);
+      if(!S.voiceOn&&window.speechSynthesis)speechSynthesis.cancel();
+    }
+  });
+
+  var play=$('btnPlay');
+  if(play)play.addEventListener('click',function(){
+    if(S.playing){ stopPlay(); return; }
+    if(S.spread!==2)gotoSpread(2);
+    S.playing=true;S.demoT=0;S.subManual=null;
+    play.textContent='■ 停止';
+    var bs=document.querySelectorAll('.btn.step');
+    for(var i=0;i<bs.length;i++)bs[i].classList.remove('on');
+  });
+  var stepBtns=document.querySelectorAll('.btn.step');
+  for(var i=0;i<stepBtns.length;i++){
+    (function(b,n){ b.addEventListener('click',function(){ gotoStep(n); }); })(stepBtns[i],i+1);
+  }
+
+  /* —— 挑战页 —— */
+  var sl=$('yawSlider');
+  if(sl)sl.addEventListener('input',function(){ S.yawErr=parseFloat(sl.value); });
+  var bj=$('btnJudge');if(bj)bj.addEventListener('click',judge);
+  var br=$('btnResetCh');if(br)br.addEventListener('click',resetCh);
+
+  window.addEventListener('resize',resizeCanvas);
+  requestAnimationFrame(tick);
+}
+
+/* QC 探针 */
+global.__probe=function(){
+  var e=subEls();
+  return {spread:S.spread,step:S.step,playing:S.playing,
+          yawErr:S.yawErr,baIter:S.baIter,rmse:S.rmse,
+          subOn:S.subOn,subManual:S.subManual,voiceOn:S.voiceOn,
+          subText:e&&e.text?e.text.textContent:'',
+          subIdx:currentSubIdx(),answered:S.answered,
+          miss:P.missDist(Number(S.yawErr)),ang:P.interAngle(),
+          items:lastStats.items,strokes:lastStats.strokes,
+          canvasW:canvas?canvas.width:0,canvasH:canvas?canvas.height:0};
+};
+global.__stageReady=function(){ return true; };
+global.__setYaw=function(d){ S.yawErr=d; };
+global.__gotoStep=function(n){ gotoSpread(2); gotoStep(n); };
+global.__gotoSpread=function(i){ gotoSpread(i); };
+global.__judge=judge;
+global.__subMove=subMove;
+global.__setSubManual=function(i){ setSubIdx(i); };
+global.__captionTrack=function(){ return CAP.TRACK.map(function(t){return {t0:t.t0,t1:t.t1,s:t.s,i:t.i};}); };
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+
+
+</body>
+</html>

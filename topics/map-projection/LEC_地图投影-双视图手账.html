@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>地图投影 · 双视图手账交互讲义（3D 地球与切圆柱 × 2D 展开地图与公式推导）</title>
+<meta name="description" content="面向测绘、遥感与 GIS 专业的地图投影双视图手账交互讲义：7 步渐进拆解从球面微元到圆柱展开、等积/等角/等距公式推导、蒂索指示圆与不可兼得定理。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='14' fill='%23FBF6EC' stroke='%232C1E14' stroke-width='2'/%3E%3Cellipse cx='18' cy='18' rx='6' ry='14' fill='none' stroke='%232C1E14' stroke-width='1.4'/%3E%3Cpath d='M4 18h28' stroke='%23C24D38' stroke-width='2'/%3E%3Ccircle cx='22' cy='11' r='3' fill='rgba(212,155,42,0.45)' stroke='%23C88428' stroke-width='1.5'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --paper-bg:#FBF6EC;
+    --paper-card:#FFFDF8;
+    --paper-soft:#F5EDE0;
+    --desk-bg:#E5D9C8;
+    --ink:#2C1E14;
+    --ink-soft:#664D3B;
+    --ink-muted:#8C7560;
+    --line-soft:#DACAB2;
+    --amber:#C88428;
+    --gold:#D49B2A;
+    --terra:#C24D38;
+    --sage:#2F7A52;
+    --slate:#2A5D8F;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+    --hand:"Kaiti SC","STKaiti","KaiTi","ZCOOL XiaoWei","Noto Serif SC",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    background-color:var(--desk-bg);
+    background-image:
+      radial-gradient(rgba(100,70,40,0.09) 1px, transparent 1px),
+      linear-gradient(145deg,#EFE5D4 0%,#DDD0B8 100%);
+    background-size:20px 20px,100% 100%;
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    padding:14px 12px 92px;
+  }
+  .font-hand{ font-family:var(--hand); }
+  .mono{ font-family:var(--mono); }
+
+  /* ============ 手账主体 ============ */
+  .journal-sheet{
+    max-width:1400px;
+    margin:0 auto;
+    background-color:var(--paper-bg);
+    background-image:radial-gradient(rgba(110,82,58,0.16) 1px, transparent 1px);
+    background-size:18px 18px;
+    border:2px solid #D2C0A4;
+    border-radius:20px;
+    box-shadow:0 16px 40px rgba(50,34,20,0.15), 0 2px 6px rgba(50,34,20,0.08), inset 0 0 42px rgba(215,193,160,0.22);
+    position:relative;
+    padding:18px 22px 26px;
+  }
+  .notebook-rings{ display:none; }
+  @media (min-width:1120px){
+    .journal-sheet{ padding-left:34px; }
+    .notebook-rings{
+      display:flex; flex-direction:column; justify-content:space-evenly;
+      position:absolute; left:-13px; top:32px; bottom:32px; width:24px;
+      pointer-events:none; z-index:20;
+    }
+    .ring-item{
+      width:24px; height:11px; border-radius:999px;
+      border:2px solid #5B4331;
+      background:linear-gradient(90deg,#9A7D63 0%,#DFCBB2 45%,#6A4F3B 100%);
+      box-shadow:0 2px 3px rgba(59,40,27,0.25);
+    }
+  }
+
+  .sketch-box{
+    background:var(--paper-card);
+    border:1.8px solid var(--ink);
+    border-radius:14px 17px 15px 16px / 16px 14px 17px 15px;
+    box-shadow:3px 3px 0 rgba(44,30,20,0.12);
+    position:relative;
+  }
+  .sketch-box-soft{
+    background:var(--paper-soft);
+    border:1.4px dashed #BBA386;
+    border-radius:12px;
+  }
+
+  .washi-tape{
+    position:absolute; height:18px; width:82px; opacity:0.82;
+    pointer-events:none; z-index:8;
+    box-shadow:0 1px 3px rgba(59,40,27,0.12);
+    clip-path:polygon(3% 0%,97% 2%,100% 25%,96% 52%,100% 78%,97% 100%,2% 98%,0% 72%,4% 48%,0% 22%);
+  }
+  .washi-amber{ background:repeating-linear-gradient(-45deg,rgba(217,155,92,.65),rgba(217,155,92,.65) 7px,rgba(232,182,127,.72) 7px,rgba(232,182,127,.72) 14px); }
+  .washi-sage{ background:repeating-linear-gradient(45deg,rgba(104,146,112,.68),rgba(104,146,112,.68) 6px,rgba(138,176,144,.75) 6px,rgba(138,176,144,.75) 12px); }
+  .washi-slate{ background:repeating-linear-gradient(-45deg,rgba(74,114,130,.58),rgba(74,114,130,.58) 6px,rgba(105,145,161,.65) 6px,rgba(105,145,161,.65) 12px); }
+
+  /* ============ 顶部页眉 ============ */
+  .masthead{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+    padding-bottom:14px; border-bottom:2px dashed #D6C4AA;
+  }
+  .masthead-left{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .icon-box{
+    width:46px; height:46px; border:2px solid var(--ink); border-radius:12px;
+    background:#FDF1DC; display:flex; align-items:center; justify-content:center;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.16); flex-shrink:0;
+  }
+  .title-row{ display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; }
+  .title-row h1{ margin:0; font-size:24px; letter-spacing:0.01em; }
+  .badge-sub{ font-size:13px; color:var(--slate); font-weight:700; }
+  .subtitle{ margin:2px 0 0; font-size:13px; color:var(--ink-soft); }
+  .head-controls{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+  .sketch-btn{
+    border:1.6px solid var(--ink); background:var(--paper-card); color:var(--ink);
+    border-radius:10px; padding:7px 12px; font-size:13px; font-weight:600;
+    font-family:inherit; cursor:pointer;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.16);
+    transition:transform .12s ease, background .15s ease, box-shadow .12s ease;
+  }
+  .sketch-btn:hover:not(:disabled){ background:#FFF6E6; transform:translate(-1px,-1px); box-shadow:3px 3px 0 rgba(44,30,20,0.20); }
+  .sketch-btn:active:not(:disabled){ transform:translate(1px,1px); box-shadow:1px 1px 0 rgba(44,30,20,0.16); }
+  .sketch-btn:disabled{ opacity:0.42; cursor:not-allowed; }
+  .sketch-btn.active-pill{ background:#FCE8D8; border-color:var(--terra); color:#8E2B19; }
+  .sketch-btn.gold-btn{ border-color:var(--amber); color:#8A5608; background:#FFF9EC; }
+  .sketch-btn.gold-btn.active-pill{ background:var(--amber); color:#FFFDF8; border-color:var(--ink); }
+
+  /* ============ 7 步渐进导航栏 ============ */
+  .step-nav{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:7px;
+    margin:14px 0;
+  }
+  @media (max-width:1100px){ .step-nav{ grid-template-columns:repeat(4,1fr); } }
+  @media (max-width:680px){ .step-nav{ grid-template-columns:repeat(2,1fr); } }
+  .step-tab{
+    border:1.5px solid #CDBBA2; background:#F6EEDF; color:var(--ink-soft);
+    border-radius:11px; padding:8px 8px; display:flex; align-items:center; gap:7px;
+    text-align:left; cursor:pointer; font-family:inherit; transition:all .16s ease;
+  }
+  .step-tab:hover{ border-color:var(--ink); background:#FFF9EE; }
+  .step-tab.active{
+    background:var(--paper-card); border:2px solid var(--ink); color:var(--ink);
+    box-shadow:2.5px 2.5px 0 rgba(44,30,20,0.16);
+  }
+  .step-tab .num{
+    width:23px; height:23px; border-radius:50%; background:#E5D5BE; color:var(--ink-soft);
+    font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .step-tab.active .num{ background:var(--terra); color:#FFFDF8; }
+  .step-tab .st-name{ font-size:13px; font-weight:700; line-height:1.18; }
+  .step-tab .st-sub{ font-size:10.5px; color:var(--ink-muted); margin-top:1px; }
+
+  /* ============ 双视图主舞台 ============ */
+  .dual-stage-wrap{ padding:14px 16px; margin-bottom:16px; }
+  .dual-stage-top{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    margin-bottom:10px;
+  }
+  .dual-stage-top h2{ margin:0; font-size:18.5px; }
+  .mode-bar{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .mode-label{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .mode-btn{
+    padding:5px 10px; font-size:12px; border-radius:999px;
+    border:1.4px solid #C5B299; background:#F8F1E3; color:var(--ink-soft);
+    cursor:pointer; font-family:inherit; font-weight:600; transition:all .14s;
+  }
+  .mode-btn:hover{ border-color:var(--ink); color:var(--ink); }
+  .mode-btn.on{ background:var(--ink); color:#FFFDF8; border-color:var(--ink); }
+
+  .dual-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:920px){ .dual-grid{ grid-template-columns:1fr; } }
+
+  .view-panel{
+    background:linear-gradient(175deg,#FFFDF7 0%,#F6EEDF 100%);
+    border:1.5px solid #CEBCA3; border-radius:12px;
+    position:relative; overflow:hidden;
+    box-shadow:inset 0 2px 8px rgba(60,42,20,0.07);
+  }
+  .view-panel.focus-ring{
+    border-color:var(--terra);
+    box-shadow:0 0 0 2px rgba(194,77,56,0.16), inset 0 2px 8px rgba(60,42,20,0.07);
+  }
+  .view-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px 6px; border-bottom:1px dashed #DFD0B9;
+    background:rgba(255,253,248,0.74);
+  }
+  .view-title{ font-size:14px; font-weight:700; color:var(--ink); }
+  .view-hint{ font-size:11.5px; color:var(--ink-muted); }
+  .view-subbar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+    padding:6px 10px; background:#F8F1E4; border-bottom:1px dashed #DFD0B9;
+    font-size:11.5px; color:var(--ink-soft);
+  }
+  .chan-group{ display:flex; flex-wrap:wrap; gap:4px; }
+  .chan-btn{
+    padding:3px 8px; border-radius:6px; border:1.2px solid #C8B59B;
+    background:#FFFDF8; color:var(--ink-soft); font-size:11.5px; font-weight:600;
+    cursor:pointer; font-family:inherit; transition:.12s;
+  }
+  .chan-btn:hover{ border-color:var(--ink); color:var(--ink); }
+  .chan-btn.on{ background:var(--terra); color:#FFFDF8; border-color:var(--terra); }
+  .unroll-ctrl{ display:flex; align-items:center; gap:6px; font-weight:600; color:var(--ink-soft); }
+  .unroll-ctrl input[type="range"]{ width:92px; accent-color:var(--terra); cursor:pointer; }
+
+  .canvas-box{ position:relative; width:100%; height:385px; }
+  @media (max-width:640px){ .canvas-box{ height:310px; } }
+  .canvas-box canvas{ display:block; width:100%; height:100%; }
+  #canvas3d{ cursor:grab; touch-action:none; }
+  #canvas3d.dragging{ cursor:grabbing; }
+  #canvas2d{ cursor:ns-resize; touch-action:none; }
+
+  .view-foot{
+    padding:7px 12px; font-size:12px; color:var(--ink-soft);
+    border-top:1px dashed #DFD0B9; background:rgba(255,253,248,0.68);
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;
+  }
+  .legend-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+
+  /* ============ 中部双栏 ============ */
+  .main-columns{ display:grid; grid-template-columns:1.06fr 0.94fr; gap:16px; align-items:start; }
+  @media (max-width:960px){ .main-columns{ grid-template-columns:1fr; } }
+  .col-stack{ display:flex; flex-direction:column; gap:16px; }
+  .card-pad{ padding:16px 18px; }
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .card-head h3{ margin:0; font-size:18px; }
+  .tag{
+    font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px;
+    background:#E6F0F5; color:#234E68; border:1px solid #A8C5D6; white-space:nowrap;
+  }
+  .card-intro{ font-size:13.5px; line-height:1.75; color:#453122; margin:0 0 10px; }
+
+  /* 推导链条卡片（几何原因 → 数学公式 → 当前纬度实算代入） */
+  .derive-box{
+    background:#FCF7EB; border:1.4px solid #D9C6AA; border-radius:11px;
+    padding:10px 13px; margin:8px 0 10px;
+  }
+  .derive-row{
+    display:flex; gap:10px; padding:5px 0; font-size:13px; line-height:1.62;
+    border-bottom:1px dotted rgba(160,140,112,0.45);
+  }
+  .derive-row:last-child{ border-bottom:none; }
+  .derive-k{
+    flex:0 0 74px; font-weight:700; font-size:12px; color:var(--terra);
+    text-align:right; padding-top:1px;
+  }
+  .derive-v{ flex:1; color:var(--ink); }
+  .derive-v .eq{
+    display:inline-block; background:#FFFDF8; border:1px solid #DECBB0;
+    border-radius:6px; padding:1px 7px; font-family:var(--mono); font-size:12.5px; font-weight:700; color:#1E486B;
+  }
+  .card-tip{ margin-top:8px; padding:9px 12px; font-size:12.5px; color:var(--ink-soft); line-height:1.68; }
+
+  /* 实验台滑块 */
+  .lab-row{ margin-bottom:12px; }
+  .lab-label{ display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin-bottom:5px; }
+  .lab-label .val{ font-family:var(--mono); font-weight:700; color:var(--terra); font-size:16px; }
+  .lab-axis{ display:flex; justify-content:space-between; font-size:11px; color:var(--ink-muted); margin-top:3px; }
+  input[type="range"].journal-slider{
+    -webkit-appearance:none; appearance:none; width:100%; height:8px;
+    border-radius:999px; background:#E8DBC5; border:1.4px solid #8A6F56; outline:none;
+  }
+  input[type="range"].journal-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:20px; height:20px; border-radius:50%;
+    background:var(--terra); border:2px solid var(--ink); cursor:pointer;
+    box-shadow:1.5px 1.5px 0 rgba(44,30,20,0.25);
+  }
+  input[type="range"].journal-slider::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--terra); border:2px solid var(--ink); cursor:pointer;
+  }
+
+  .toggle-row{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px; border-radius:10px; background:#FAF3E6; border:1px solid #E1D1B8;
+    margin-bottom:12px; font-size:12.5px;
+  }
+  .toggle-row label{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; color:var(--ink); }
+  .toggle-row input[type="checkbox"]{ accent-color:var(--terra); width:15px; height:15px; cursor:pointer; }
+
+  /* 2% 底线挑战 + 印章 */
+  .challenge-bar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 13px; border-radius:12px; background:#FFF8EB; border:1.5px dashed var(--amber);
+    margin-top:8px;
+  }
+  .challenge-left{ flex:1; min-width:200px; }
+  .challenge-title{ font-size:13.5px; font-weight:700; color:#8A5608; margin-bottom:4px; }
+  .challenge-verdict{ font-size:12.5px; color:var(--ink-soft); min-height:20px; }
+  .challenge-verdict.ok{ color:var(--sage); font-weight:700; }
+  .challenge-verdict.no{ color:var(--terra); font-weight:700; }
+  .stamp{
+    width:82px; height:82px; border:3px double var(--terra); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    color:var(--terra); font-weight:800; font-size:12.5px; line-height:1.25;
+    transform:rotate(-14deg) scale(1.45); opacity:0; pointer-events:none;
+    transition:transform .42s cubic-bezier(.2,1.5,.4,1), opacity .25s;
+    background:rgba(194,77,56,0.05); flex-shrink:0;
+  }
+  .stamp.on{ transform:rotate(-14deg) scale(1); opacity:0.94; }
+
+  /* 右栏：实时指标 + 三投影对照表 + 微元代入板 */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; text-align:center; }
+  @media (max-width:600px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi{ padding:9px 5px; border-radius:11px; border:1.4px solid #E0CEB4; background:#FAF3E6; }
+  .kpi .k-label{ font-size:11px; color:var(--ink-soft); }
+  .kpi .k-val{ font-family:var(--mono); font-size:16px; font-weight:800; margin-top:2px; }
+  .kpi .k-sub{ font-size:10px; color:var(--ink-muted); margin-top:1px; }
+  .kpi.ok{ border-color:#8CC09B; background:#EFF8F1; }
+  .kpi.ok .k-val{ color:var(--sage); }
+  .kpi.bad{ border-color:#E5A598; background:#FDF1EE; }
+  .kpi.bad .k-val{ color:var(--terra); }
+  .kpi.info{ border-color:#A8C5D6; background:#EEF5F9; }
+  .kpi.info .k-val{ color:var(--slate); }
+
+  .ro-table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:10px; }
+  .ro-table th,.ro-table td{ padding:6px 6px; text-align:right; border-bottom:1px solid #EBDFC8; }
+  .ro-table th:first-child,.ro-table td:first-child{ text-align:left; }
+  .ro-table th{ color:var(--ink-soft); font-weight:700; font-size:11.5px; }
+  .ro-table td.v{ font-family:var(--mono); }
+  .ro-table td.ok{ color:var(--sage); font-weight:700; }
+  .ro-table td.bad{ color:var(--terra); font-weight:600; }
+  .ro-table tr.sel td{ background:rgba(212,155,42,0.12); font-weight:600; }
+
+  .live-math{
+    margin-top:10px; padding:10px 12px; border-radius:10px;
+    background:#FAF4E8; border:1.3px solid #D9C7AC; font-size:12.5px; line-height:1.8;
+  }
+  .live-math .mono{ font-weight:700; color:#1E486B; }
+
+  /* ============ 底部扩展区 ============ */
+  .extra-section{ margin-top:18px; }
+  .extra-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .extra-pane{ display:none; }
+  .extra-pane.on{ display:block; }
+
+  .quiz-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:920px){ .quiz-grid{ grid-template-columns:1fr; } }
+  .q-card{ padding:14px 15px; display:flex; flex-direction:column; gap:8px; }
+  .q-title{ font-size:14px; font-weight:700; line-height:1.5; }
+  .q-opts{ display:flex; flex-wrap:wrap; gap:6px; }
+  .opt{
+    font-size:12.5px; border:1.4px solid #CBB99F; background:var(--paper-card);
+    padding:5px 10px; border-radius:8px; cursor:pointer; font-family:inherit; transition:.14s;
+  }
+  .opt:hover{ border-color:var(--ink); background:#FFF7E8; }
+  .opt.right{ border-color:var(--sage); background:#EBF7EF; color:var(--sage); font-weight:700; }
+  .opt.wrong{ border-color:var(--terra); background:#FCEEEB; color:var(--terra); }
+  .q-verdict{ font-size:12px; min-height:18px; color:var(--ink-soft); }
+  .q-verdict.ok{ color:var(--sage); font-weight:700; }
+  .q-verdict.no{ color:var(--terra); font-weight:700; }
+
+  .flap{ perspective:1000px; cursor:pointer; margin-top:auto; }
+  .flap-inner{ position:relative; transform-style:preserve-3d; transition:transform .56s cubic-bezier(.4,.1,.2,1); min-height:96px; }
+  .flap.open .flap-inner{ transform:rotateY(180deg); }
+  .flap-face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    background:var(--paper-soft); border:1.3px solid #D3C1A7; border-radius:10px;
+    padding:9px 11px; font-size:12px; line-height:1.62; color:var(--ink-soft);
+    overflow:auto;
+  }
+  .flap-face.back{ transform:rotateY(180deg); background:#FFFDF7; border-color:var(--amber); color:var(--ink); }
+  .flap-lid{ display:inline-block; font-family:var(--hand); font-size:15px; color:var(--terra); border-bottom:1.4px dashed var(--terra); margin-bottom:4px; }
+
+  .scene-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:860px){ .scene-grid{ grid-template-columns:1fr; } }
+  .scene-card{ padding:15px 16px; }
+  .scene-card h4{ margin:0 0 6px; font-size:15.5px; color:var(--ink); }
+  .scene-card p{ margin:0; font-size:12.5px; line-height:1.75; color:#553D2C; }
+  .boundary{
+    margin-top:14px; padding:13px 16px; border:1.6px solid var(--amber); border-left:5px solid var(--terra);
+    border-radius:12px; background:#FDF6EA; font-size:13px; line-height:1.78; color:#4D3626;
+  }
+  .boundary b{ color:var(--terra); }
+
+  .foot{ margin-top:18px; font-size:12px; color:var(--ink-muted); text-align:center; line-height:1.7; }
+
+  /* ============ 底部字幕轨 ============ */
+  .subbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:linear-gradient(180deg,rgba(251,246,236,0.97),rgba(242,233,215,0.99));
+    border-top:1.8px solid var(--ink);
+    box-shadow:0 -6px 22px rgba(40,28,14,0.18);
+  }
+  .subbar.off .subtext, .subbar.off .subdots{ display:none; }
+  .subbar.off .subwrap{ justify-content:flex-end; }
+  .subwrap{
+    max-width:1400px; margin:0 auto; padding:8px 16px 9px;
+    display:flex; gap:14px; align-items:center;
+  }
+  .subdots{ display:flex; gap:4px; flex:0 0 auto; }
+  .subdot{
+    width:23px; height:23px; border-radius:50%; border:1.4px solid var(--ink-muted);
+    background:transparent; color:var(--ink-muted); font-family:inherit; font-size:11px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .subdot.on{ background:var(--ink); color:#FFFDF8; border-color:var(--ink); }
+  .subdot.done{ border-color:var(--ink-soft); color:var(--ink-soft); }
+  .subtext{ flex:1; min-width:0; font-size:14px; line-height:1.45; color:var(--ink); }
+  .subtext b{ color:var(--terra); }
+  .subnum{ display:block; font-family:var(--mono); font-size:11.5px; color:#8A5A10; margin-top:2px; }
+  .subctl{ display:flex; gap:6px; flex:0 0 auto; }
+  .subbtn{
+    font-family:inherit; font-size:12px; padding:4px 10px; cursor:pointer;
+    border:1.3px solid var(--ink-soft); background:var(--paper-card); border-radius:6px; color:var(--ink);
+  }
+  .subbtn:hover:not(:disabled){ background:#FFF5E2; }
+  .subbtn:disabled{ opacity:0.38; cursor:not-allowed; }
+  .subbtn.on{ background:var(--ink); color:#FFFDF8; }
+  @media (max-width:760px){
+    .subwrap{ flex-wrap:wrap; gap:6px; }
+    .subtext{ flex-basis:100%; order:3; font-size:13px; }
+    .subctl{ margin-left:auto; }
+  }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .journal-sheet{ box-shadow:none; border:none; padding:10px; }
+    .subbar, .head-controls, .mode-bar, .extra-tabs{ display:none !important; }
+    .extra-pane{ display:block !important; margin-top:14px; }
+    .flap-inner{ transform:none !important; min-height:auto; }
+    .flap-face{ position:static; }
+    .flap-face.back{ transform:none; margin-top:6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="journal-sheet">
+  <div class="notebook-rings" aria-hidden="true">
+    <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    <div class="ring-item"></div><div class="ring-item"></div>
+  </div>
+
+  <!-- 顶部页眉 -->
+  <header class="masthead">
+    <div class="masthead-left">
+      <div class="icon-box">
+        <svg viewBox="0 0 36 36" width="30" height="30" fill="none" stroke="#2C1E14" stroke-width="1.8">
+          <circle cx="18" cy="18" r="13" fill="#FFFDF8"/>
+          <ellipse cx="18" cy="18" rx="6" ry="13" stroke="#664D3B" stroke-width="1.2"/>
+          <path d="M5 18h26" stroke="#C24D38" stroke-width="1.8"/>
+          <path d="M8 11h20" stroke="#2A5D8F" stroke-width="1.1" stroke-dasharray="3 2"/>
+          <circle cx="22" cy="11" r="3.2" fill="rgba(212,155,42,0.35)" stroke="#C88428" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title-row">
+          <h1 class="font-hand">摊平的地球 · 地图投影双视图手账交互讲义</h1>
+          <span class="badge-sub">3D 球面与切圆柱 × 2D 展开地图与公式推导</span>
+        </div>
+        <p class="subtitle">7 步渐进拆解「空间曲面 → 切圆柱 → 剪开摊平 → 局部尺度因子 a, b → 等积/等角/等距公式推导 → 不可兼得定理」。</p>
+      </div>
+    </div>
+    <div class="head-controls">
+      <button id="btnPlay" class="sketch-btn gold-btn">▶ 7 步自动连播</button>
+      <button id="btnReplay" class="sketch-btn">↺ 重播全流程</button>
+    </div>
+  </header>
+
+  <!-- 7 步渐进导航 -->
+  <nav class="step-nav" id="stepNav" aria-label="地图投影 7 步原理导航"></nav>
+
+  <!-- 核心：真双视图同屏联动舞台 -->
+  <section class="sketch-box dual-stage-wrap">
+    <div class="washi-tape washi-slate" style="top:-9px;right:48px;transform:rotate(2deg);"></div>
+    <div class="dual-stage-top">
+      <h2 id="stageHeading" class="font-hand">① 球面微元基准：纬度 φ、纬线圈半径 r = R·cosφ 与球面真圆</h2>
+      <div class="mode-bar" role="group" aria-label="圆柱投影公式切换">
+        <span class="mode-label">当前投影：</span>
+        <button class="mode-btn on" data-kind="eqarea">等积圆柱 y = R·sinφ</button>
+        <button class="mode-btn" data-kind="merc">墨卡托(等角) y = R·ln tan</button>
+        <button class="mode-btn" data-kind="eqdist">等距圆柱 y = R·φ</button>
+      </div>
+    </div>
+
+    <div class="dual-grid">
+      <!-- 左视窗：3D 地球 + 切圆柱（可剪开摊平） + 几何标尺 -->
+      <div class="view-panel" id="panel3d">
+        <div class="view-head">
+          <span class="view-title">左视窗 · 3D 球面与切圆柱（空间几何原型）</span>
+          <span class="view-hint">拖拽旋转 3D 视角 · 滚轮缩放</span>
+        </div>
+        <div class="view-subbar">
+          <span>🌐 <b>标尺：</b>红线=赤道，蓝线=纬圈半径 r=Rcosφ，金圆=球面真圆</span>
+          <div class="unroll-ctrl" title="亲手把切圆柱沿背面经线剪开并摊平">
+            <span>剪开摊平</span>
+            <input type="range" id="slUnroll" min="0" max="100" step="1" value="0" />
+            <span class="mono" id="valUnroll">0%</span>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="canvas3d"></canvas>
+        </div>
+        <div class="view-foot">
+          <span>
+            <i class="legend-dot" style="background:#C24D38;"></i>赤道 φ=0°
+            <i class="legend-dot" style="background:#2A5D8F;margin-left:7px;"></i>r = R·cosφ
+            <i class="legend-dot" style="background:#D49B2A;margin-left:7px;"></i>蒂索真圆 (12°)
+          </span>
+          <span class="mono" id="badge3d">φ = 45.0° · r = 0.707R</span>
+        </div>
+      </div>
+
+      <!-- 右视窗：2D 展开地图 / 三投影显微镜叠比 / 不可兼得曲线 -->
+      <div class="view-panel" id="panel2d">
+        <div class="view-head">
+          <span class="view-title">右视窗 · 2D 展开地图与变形显微镜</span>
+          <span class="view-hint">上下拖动金色蒂索圆改纬度 · 实时联动左图</span>
+        </div>
+        <div class="view-subbar">
+          <div class="chan-group" role="group" aria-label="右视窗通道切换">
+            <button class="chan-btn on" data-chan="map">2D 展开地图</button>
+            <button class="chan-btn" data-chan="micro">三投影叠比镜</button>
+            <button class="chan-btn" data-chan="curve">不可兼得曲线</button>
+          </div>
+          <span class="mono" id="rightSummary">a=1.414 · b=0.707 · k=1.000</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="canvas2d"></canvas>
+        </div>
+        <div class="view-foot">
+          <span>
+            <i class="legend-dot" style="background:#D49B2A;"></i>可上下拖动的蒂索圆
+            <span style="margin-left:8px;" id="keepLoseBadge">守住面积 · 牺牲角度</span>
+          </span>
+          <span class="mono" id="badge2d">角变形 ω = 36.87°</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中部双栏：左（7步公式推导卡 + 实验台与 2% 底线挑战） / 右（实时微元代入 + 三投影对照表） -->
+  <div class="main-columns">
+    <div class="col-stack">
+      <!-- 7 步精细公式推导卡 -->
+      <section class="sketch-box card-pad">
+        <div class="washi-tape washi-amber" style="top:-9px;left:32px;transform:rotate(-2deg);"></div>
+        <div class="card-head">
+          <h3 id="cardTitle" class="font-hand">01 球面微元基准</h3>
+          <span id="cardTag" class="tag">几何起点</span>
+        </div>
+        <p id="cardIntro" class="card-intro"></p>
+        <div class="derive-box" id="deriveBox"></div>
+        <div id="cardTip" class="sketch-box-soft card-tip"></div>
+      </section>
+
+      <!-- 实验台 + 2% 底线挑战印章 -->
+      <section class="sketch-box card-pad">
+        <div class="washi-tape washi-sage" style="top:-9px;right:28px;transform:rotate(1.8deg);"></div>
+        <div class="card-head">
+          <h3 class="font-hand">纬度实验台 &amp; 墨卡托 2% 面积底线挑战</h3>
+          <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">左右双视图实时联动</span>
+        </div>
+
+        <div class="toggle-row">
+          <label><input type="checkbox" id="chkTissotGrid" checked /> 右图显示多纬度蒂索圆阵列（0°/30°/60°）</label>
+          <label><input type="checkbox" id="chkCyl" checked /> 左图显示切圆柱与投影光线</label>
+        </div>
+
+        <div class="lab-row">
+          <div class="lab-label">
+            <span>量具纬度 <span class="mono">φ</span>（拖动看高纬形变如何暴涨）</span>
+            <span id="valPhi" class="val">45.0° N</span>
+          </div>
+          <input id="slPhi" type="range" class="journal-slider" min="0" max="75" step="0.1" value="45.0" />
+          <div class="lab-axis"><span>0° 赤道(无变形)</span><span>8.05° (2%底线)</span><span>45°</span><span>60° (×4面积)</span><span>75°</span></div>
+        </div>
+
+        <div class="challenge-bar">
+          <div class="challenge-left">
+            <div class="challenge-title">🏆 2% 底线挑战：拖出墨卡托面积误差「恰好 ≈ 2.0%」（误差在 1.75%~2.25%）的纬线</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;">
+              <button class="sketch-btn gold-btn" id="btnJudge">判定当前纬度</button>
+              <button class="sketch-btn" id="btnResetCh">重置到 30°N</button>
+              <button class="sketch-btn" id="btnGoto60">跳到 60°N 看暴涨</button>
+            </div>
+            <div class="challenge-verdict" id="chVerdict">公式：墨卡托面积税 = sec²φ − 1。拖动滑块或右图金圆后点「判定当前纬度」。</div>
+          </div>
+          <div class="stamp" id="stamp">合格<br>2% 底线</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右栏：实时微元公式代入 + 三投影变形对照表 -->
+    <div class="col-stack">
+      <section class="sketch-box card-pad">
+        <div class="card-head">
+          <h3 class="font-hand">当前纬度实时代入与三投影对照</h3>
+          <span class="mono" style="font-size:11.5px;color:var(--slate);" id="phiBadgeRight">φ = 45.0°</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi info" id="kpiA">
+            <div class="k-label">东西倍率 a</div>
+            <div class="k-val" id="mA">—</div>
+            <div class="k-sub">sec φ（三者相同）</div>
+          </div>
+          <div class="kpi info" id="kpiB">
+            <div class="k-label">南北倍率 b</div>
+            <div class="k-val" id="mB">—</div>
+            <div class="k-sub">g'(φ) 决定性质</div>
+          </div>
+          <div class="kpi ok" id="kpiK">
+            <div class="k-label">面积比 k=a·b</div>
+            <div class="k-val" id="mK">—</div>
+            <div class="k-sub">1.000 = 保面积</div>
+          </div>
+          <div class="kpi bad" id="kpiOm">
+            <div class="k-label">最大角变形 ω</div>
+            <div class="k-val" id="mOm">—</div>
+            <div class="k-sub">0.00° = 保角度</div>
+          </div>
+        </div>
+
+        <div class="live-math" id="liveMath"></div>
+
+        <table class="ro-table">
+          <thead>
+            <tr>
+              <th>圆柱投影</th>
+              <th>纬线公式 y/R</th>
+              <th>东西 a</th>
+              <th>南北 b</th>
+              <th>面积比 k</th>
+              <th>角变形 ω</th>
+            </tr>
+          </thead>
+          <tbody id="roBody"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <!-- 底部扩展区：翻盖预测题 & 测绘/GIS 工程选型指南 -->
+  <section class="extra-section">
+    <div class="extra-tabs" role="tablist">
+      <button class="sketch-btn active-pill" data-pane="paneQuiz" role="tab" aria-selected="true">📝 先猜一把（地图投影翻盖测验 3 道）</button>
+      <button class="sketch-btn" data-pane="paneScenes" role="tab" aria-selected="false">🗺️ 测绘与 GIS 工程投影选型指南（高斯分带 / Web墨卡托 / 等积圆锥）</button>
+    </div>
+
+    <div class="extra-pane on" id="paneQuiz">
+      <div class="quiz-grid">
+        <div class="sketch-box q-card" data-ans="0">
+          <div class="q-title">① 为什么所有正轴圆柱投影，东西向长度比都等于 <b>a = sec φ</b>？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">纬圈 2πRcosφ 被强行撑成 2πR</button>
+            <button class="opt" data-idx="1">赤道半径在不断变小</button>
+            <button class="opt" data-idx="2">纬线之间被拉远了</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="lid">点击翻盖看解析</span><br>
+                提示：看左视窗蓝色的纬线圈半径 r = R·cosφ，再看外面套着的切圆柱半径 R。
+              </div>
+              <div class="flap-face back">
+                <b>答案：纬圈 2πRcosφ 被强行撑成了圆柱周长 2πR。</b><br>
+                高纬度纬线圈实际比赤道短，但套在圆柱上展开后，每条纬线都被画成和赤道一样宽，因此东西向必然放大 2πR / (2πRcosφ) = 1/cosφ = sec φ。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sketch-box q-card" data-ans="1">
+          <div class="q-title">② 墨卡托公式里诡异的 <b>ln tan(π/4 + φ/2)</b> 是怎么来的？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">凭经验凑出来的对数曲线</button>
+            <button class="opt" data-idx="1">令南北倍率 b = sec φ 积分求得</button>
+            <button class="opt" data-idx="2">为了保证极点面积不变</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="lid">点击翻盖看解析</span><br>
+                提示：等角要求局部不拉扁不拉长（b = a）。既然东西向已经撑大了 sec φ 倍，南北向必须怎么配合？
+              </div>
+              <div class="flap-face back">
+                <b>答案：强制令南北倍率 b = dy/(Rdφ) = sec φ，对 sec φ 积分即得 ln tan(π/4 + φ/2)。</b><br>
+                这样 a = b = sec φ，小圆落到纸上仍是正圆（ω = 0°），但代价是面积放大了 sec²φ 倍（60°N 放大 4 倍，极点趋于无穷）。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sketch-box q-card" data-ans="2">
+          <div class="q-title">③ 能否设计一张世界地图，同时做到「全图既保角又保面积」？</div>
+          <div class="q-opts">
+            <button class="opt" data-idx="0">可以，换圆锥投影就行</button>
+            <button class="opt" data-idx="1">可以，增加经纬网密度就行</button>
+            <button class="opt" data-idx="2">数学上不可能（高斯绝妙定理）</button>
+          </div>
+          <div class="q-verdict">先选一个，再翻盖核对</div>
+          <div class="flap" title="点击翻盖查看解析">
+            <div class="flap-inner">
+              <div class="flap-face">
+                <span class="lid">点击翻盖看解析</span><br>
+                提示：同时满足 a = b（保角）与 a·b = 1（保积），解出 a = b = 1，这在不可展曲面上能处处成立吗？
+              </div>
+              <div class="flap-face back">
+                <b>答案：数学上不可能。</b><br>
+                球面高斯曲率为 1/R² &gt; 0，平面高斯曲率为 0，两者无法等距展开。圆柱投影里只有在赤道（φ = 0°）这一条线上 a = b = 1，其余区域必须在角与面积之间做取舍。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="extra-pane" id="paneScenes">
+      <div class="scene-grid">
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">📐 测绘大比例尺：高斯-克吕格 / UTM</h4>
+          <p>把圆柱**横过来切在中央经线上**（横轴等角圆柱），并限制每带经差仅 3° 或 6°！由于离中央经线越近越像“赤道”，带内长度和面积变形被压到极小，完美兼顾工程放样保角与量测精度。</p>
+        </div>
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">🌐 互联网地图：Web 墨卡托 (EPSG:3857)</h4>
+          <p>正轴等角圆柱让建筑物转角始终是 90°、上北下南、导航方向不歪，且全球拼成规整正方形瓦片。但**严禁直接拿 Web 墨卡托算面积**——60°N 处面积虚胖 4 倍！</p>
+        </div>
+        <div class="sketch-box scene-card">
+          <h4 class="font-hand">🗺️ 国土与生态统计：Albers 等积圆锥</h4>
+          <p>做中国耕地面积、林地统计或人口密度专题图时，面积必须真实（k ≡ 1），中纬度东西跨度大的区域首选双标准纬线等积圆锥投影（如 CGCS2000 Albers）。</p>
+        </div>
+      </div>
+      <div class="boundary">
+        <b>一句话记住投影选型铁律：</b>
+        导航与工程放样看**角度** → 选**等角**（墨卡托 / 高斯-克吕格 / UTM）；
+        国土统计与密度制图看**面积** → 选**等积**（兰勃特等积 / Albers）；
+        航空航线与覆盖半径看**距离** → 选**等距**。没有任何一张平面地图能免交“变形税”，选投影本质上是**决定把税交在你不在乎的那个指标上**。
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">单文件离线地图投影手账交互讲义 · 零外部依赖 · 零 WebGL（纯 Canvas 2D 软件三维引擎与动态圆柱展开） · 快捷键：<span class="mono">←/→</span> 切步骤，<span class="mono">C</span> 开关字幕，<span class="mono">Ctrl+P</span> 打印讲义。</p>
+</div>
+
+<!-- 底部实时字幕轨 -->
+<div class="subbar" id="subbar">
+  <div class="subwrap">
+    <div class="subdots" id="subDots"></div>
+    <div class="subtext" id="subText"></div>
+    <div class="subctl">
+      <button class="subbtn" id="btnSubPrev" title="上一步">◀ 上一步</button>
+      <button class="subbtn" id="btnSubNext" title="下一步">下一步 ▶</button>
+      <button class="subbtn" id="btnSubToggle" title="显示或收起字幕 (C)">字幕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     1. 地图投影精确数学内核
+     ============================================================ */
+  var DEG = Math.PI / 180;
+
+  var PROJ = {
+    eqarea: {
+      name: "等积圆柱（兰勃特）", shortName: "等积圆柱",
+      formula: "y = R·sinφ", dyFormula: "b = cosφ",
+      keep: "面积 (k≡1)", lose: "角度 (压扁)",
+      y: function(phi){ return Math.sin(phi); },
+      dy: function(phi){ return Math.cos(phi); },
+      color: "#2A5D8F"
+    },
+    merc: {
+      name: "墨卡托（等角）", shortName: "墨卡托",
+      formula: "y = R·ln tan(π/4+φ/2)", dyFormula: "b = secφ",
+      keep: "角度 (ω≡0°)", lose: "面积 (×sec²φ)",
+      y: function(phi){ return Math.log(Math.tan(Math.PI / 4 + phi / 2)); },
+      dy: function(phi){ return 1 / Math.cos(phi); },
+      color: "#C24D38"
+    },
+    eqdist: {
+      name: "等距圆柱", shortName: "等距圆柱",
+      formula: "y = R·φ", dyFormula: "b ≡ 1",
+      keep: "经线距离 (b≡1)", lose: "角度与面积",
+      y: function(phi){ return phi; },
+      dy: function(){ return 1; },
+      color: "#2F7A52"
+    }
+  };
+  var KIND_LIST = ["eqarea", "merc", "eqdist"];
+
+  function scales(kind, phi){
+    var c = Math.max(0.05, Math.cos(phi));
+    var a = 1 / c;
+    var b = PROJ[kind].dy(phi);
+    var k = a * b;
+    var omega = Math.atan(Math.abs(a * a - b * b) / (2 * a * b)) / DEG;
+    return {a:a, b:b, k:k, omega:omega, y:PROJ[kind].y(phi)};
+  }
+
+  function famScales(t, phi){
+    var c = Math.max(0.05, Math.cos(phi));
+    var a = 1 / c;
+    var b = (1 - t) * c + t * a;
+    var k = a * b;
+    var omega = Math.atan(Math.abs(a * a - b * b) / (2 * a * b)) / DEG;
+    return {a:a, b:b, k:k, omega:omega};
+  }
+
+  function mercAreaErrPct(phi){
+    var c = Math.cos(phi);
+    return (1 / (c * c) - 1) * 100;
+  }
+
+  /* ============================================================
+     2. 七步渐进教学叙事与逐行公式推导
+     ============================================================ */
+  var STEPS = [
+    {
+      name: "球面微元", tag: "空间基准",
+      stageHeading: "① 球面微元基准：纬度 φ、纬线圈半径 r = R·cosφ 与球面真圆",
+      cardTitle: "01 先看地球本身：为什么高纬度的纬线圈越来越短？",
+      intro: "一切地图投影变形的根源，都藏在球面这一个几何事实里：赤道半径是 R，但到了纬度 φ 处，水平切出来的纬线圈半径只剩 r = R·cosφ。此时球面上的金色蒂索圆是标准真圆（东西、南北倍率均为 1）。",
+      derive: function(phi){
+        var c = Math.cos(phi);
+        return [
+          ["纬圈半径", '高纬圆圈变小：<span class="eq">r = R · cosφ</span>'],
+          ["微元弧长", '南北弧长 <span class="eq">dM = R·dφ</span>，东西弧长 <span class="eq">dN = R·cosφ·dλ</span>'],
+          ["当前代入", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，纬圈半径缩成赤道的 <b>' + (c*100).toFixed(1) + '%</b>（r = ' + c.toFixed(3) + 'R）。']
+        ];
+      },
+      tip: "💡 观察左视窗里的蓝色水平半径 r：拖动下方纬度滑块往北走，蓝色半径越来越短，但外面赤道半径永远是 R。",
+      focus: "3d", duration: 5.5, defaultKind: "eqarea", defaultChan: "map"
+    },
+    {
+      name: "东西拉伸", tag: "a = sec φ",
+      stageHeading: "② 套上切圆柱：为什么所有圆柱投影的东西向倍率恒为 a = sec φ？",
+      cardTitle: "02 第一笔变形税：把短纬圈强行撑成圆柱周长",
+      intro: "在地球赤道外紧密套上一根半径为 R 的切圆柱。无论你怎么排纬线高度，只要把球面经度 λ 直接对应成圆柱横坐标 x = R·λ，高纬度的短纬圈 2πRcosφ 就被强行撑宽成了 2πR！",
+      derive: function(phi){
+        var a = 1 / Math.cos(phi);
+        return [
+          ["几何原因", '纸面东西微元 <span class="eq">dx = R·dλ</span>，球面实际 <span class="eq">dN = R·cosφ·dλ</span>'],
+          ["东西倍率", '两者相除得：<span class="eq">a = dx / dN = 1 / cosφ = secφ</span>'],
+          ["当前代入", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，东西方向已被强行拉宽 <b>×' + a.toFixed(3) + '</b> 倍（三类圆柱投影完全一样）。']
+        ];
+      },
+      tip: "💡 记住这个核心结论：正轴圆柱投影里，横坐标 x = R·λ 定死了 a = secφ，你唯一能自由设计的只剩纵坐标 y = R·g(φ)！",
+      focus: "both", duration: 5.5, defaultKind: "eqarea", defaultChan: "map"
+    },
+    {
+      name: "水平→等积", tag: "y = R·sinφ",
+      stageHeading: "③ 水平投影：垂直地轴水平射到圆柱，天然守住面积（等积圆柱）",
+      cardTitle: "03 怎样还清东西拉伸的面积债？把南北方向等比例压扁！",
+      intro: "从球面沿垂直地轴的水平方向直接射向切圆柱，落点高度恰好是 y = R·sinφ。越往高纬纬线挤得越扁，南北倍率 b = cosφ，与东西拉伸 a = secφ 刚好抵消，面积一分不差！",
+      derive: function(phi){
+        var sc = scales("eqarea", phi);
+        return [
+          ["投影公式", '水平投影高度 <span class="eq">y = R·sinφ</span> ⇒ 南北倍率 <span class="eq">b = dy/(R·dφ) = cosφ</span>'],
+          ["面积守恒", '面积比 <span class="eq">k = a · b = secφ · cosφ ≡ 1.000</span>（完美保面积）'],
+          ["当前代价", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，a = ×' + sc.a.toFixed(2) + '、b = ×' + sc.b.toFixed(2) + '，圆被压成扁椭圆，角变形 <b>ω = ' + sc.omega.toFixed(2) + '°</b>。']
+        ];
+      },
+      tip: "💡 看左图金色水平投影线，再看右图被压扁的金色椭圆：面积虽然严格相等，但形状已经歪得很厉害。",
+      focus: "both", duration: 6.0, defaultKind: "eqarea", defaultChan: "map"
+    },
+    {
+      name: "推导墨卡托", tag: "y = R·ln tan",
+      stageHeading: "④ 强行拉回正圆：令 b = a = sec φ 积分，推导出墨卡托等角公式",
+      cardTitle: "04 墨卡托公式的真正来历：把扁椭圆拉回正圆",
+      intro: "航海家需要方向和角度绝对准确（小圆投影后仍是正圆，ω = 0°）。既然东西已经被撑大了 secφ 倍，那只能强行把南北也拉长 secφ 倍！把 b = dy/(R·dφ) = secφ 两边积分，就诞生了著名的墨卡托公式。",
+      derive: function(phi){
+        var sc = scales("merc", phi);
+        return [
+          ["等角条件", '要求小圆不变扁：<span class="eq">b = a = secφ</span> ⇒ <span class="eq">dy = R·secφ dφ</span>'],
+          ["积分得式", '积分结果即墨卡托：<span class="eq">y = R · ln tan(π/4 + φ/2)</span>'],
+          ["面积暴涨", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，ω = <b>0.00°</b>（完美正圆），但面积胀到 <b>k = sec²φ = ×' + sc.k.toFixed(3) + '</b>！']
+        ];
+      },
+      tip: "💡 拖一下纬度滑块到 60°N：右图金色圆依然是标准正圆，但面积瞬间暴涨到 4.000 倍（这就是格陵兰岛在地图上像非洲一样大的原因）。",
+      focus: "both", duration: 6.5, defaultKind: "merc", defaultChan: "map"
+    },
+    {
+      name: "纬线等距", tag: "y = R·φ",
+      stageHeading: "⑤ 等距圆柱：让纬线均匀排布 y = R·φ，守住经线距离",
+      cardTitle: "05 第三种排法：南北既不压扁也不拉长（b ≡ 1）",
+      intro: "如果直接把纬度弧度 φ 当作纵坐标 y = R·φ，南北向长度比恒为 b ≡ 1，所有纬线等间距排布。因为东西向仍被撑宽了 secφ 倍，金色圆变成介于两者之间的横扁椭圆。",
+      derive: function(phi){
+        var sc = scales("eqdist", phi);
+        return [
+          ["投影公式", '纬线均匀排布 <span class="eq">y = R·φ</span> ⇒ 南北倍率 <span class="eq">b = dy/(R·dφ) ≡ 1.000</span>'],
+          ["折衷代价", '面积比 <span class="eq">k = secφ</span>，角变形介于等积与等角之间'],
+          ["当前代入", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，a = ×' + sc.a.toFixed(2) + '、b = ×1.00，面积 ×' + sc.k.toFixed(3) + '，ω = ' + sc.omega.toFixed(2) + '°。']
+        ];
+      },
+      tip: "💡 点击右视窗顶部的「三投影叠比镜」，把三种投影在当前纬度的蒂索圆叠在一个显微镜里直接比大小和形状！",
+      focus: "2d", duration: 5.5, defaultKind: "eqdist", defaultChan: "micro"
+    },
+    {
+      name: "剪开摊平", tag: "3D → 2D 展开",
+      stageHeading: "⑥ 关键过渡：沿背面经线剪开切圆柱，平滑摊平成 2D 平面地图",
+      cardTitle: "06 为什么切圆柱能无损摊平，而球面不行？",
+      intro: "圆柱面和圆锥面属于「可展曲面」（高斯曲率为 0），沿一条母线剪开后可以不撕不皱地完全摊平成纸面——所以**所有变形都发生在「球面 → 圆柱」那一步**，「圆柱 → 平面」零变形！",
+      derive: function(phi){
+        var sc = scales(state.kind, phi);
+        return [
+          ["可展曲面", '圆柱高斯曲率 <span class="eq">K = 0</span>，剪开摊平不产生任何新变形'],
+          ["坐标对应", '圆柱弧长 <span class="eq">R·λ → 平面横轴 x</span>；圆柱高度 <span class="eq">R·g(φ) → 平面纵轴 y</span>'],
+          ["当前摊平", '当前摊平进度 <b>' + Math.round(state.unroll * 100) + '%</b>；拖动左图「剪开摊平」滑块亲手把曲筒展成平面！']
+        ];
+      },
+      tip: "💡 观察左视窗动画：切圆柱正在沿着背面 180° 经线被剪开，从弯筒平滑展平为一块长方形地图纸！",
+      focus: "3d", duration: 6.0, defaultKind: "merc", defaultChan: "map"
+    },
+    {
+      name: "不可兼得", tag: "权衡与底线",
+      stageHeading: "⑦ 不可兼得定理：角度与面积的权衡曲线，永远碰不到原点",
+      cardTitle: "07 为什么没有“完美世界地图”？看右图不可兼得曲线",
+      intro: "构造连续投影族 b(t) = (1−t)cosφ + t·secφ（t 从 0 等积平滑走到 1 等角）。右图以「面积误差 k−1」为横轴、「角变形 ω」为纵轴画出曲线：只要 φ ≠ 0°，曲线永远悬在半空、碰不到原点 (0,0)！",
+      derive: function(phi){
+        var e0 = famScales(0, phi), e1 = famScales(1, phi);
+        return [
+          ["矛盾方程", '保角要求 <span class="eq">a = b</span>，保积要求 <span class="eq">a·b = 1</span> ⇒ 唯一解 <span class="eq">a = b = 1</span>'],
+          ["成立范围", '只有赤道 <span class="eq">φ = 0°</span> 处 cos0° = 1 满足，撑不起一整张地图'],
+          ["当前鸿沟", 'φ = ' + (phi/DEG).toFixed(1) + '° 时，等积端 ω = <b>' + e0.omega.toFixed(1) + '°</b>，等角端面积 <b>×' + e1.k.toFixed(3) + '</b>，必须二选一！']
+        ];
+      },
+      tip: "💡 现在去下方完成「2% 底线挑战」拿红色印章，并翻开下方 3 道预测题巩固全部公式！",
+      focus: "2d", duration: 6.5, defaultKind: "merc", defaultChan: "curve"
+    }
+  ];
+
+  /* ============================================================
+     3. 状态
+     ============================================================ */
+  var state = {
+    step: 0,
+    stepTime: 0,
+    playing: false,
+    kind: "eqarea",
+    rightChan: "map",     // map | micro | curve
+    phiDeg: 45.0,
+    lamDeg: -22.0,
+    tissotR: 11 * DEG,
+    unroll: 0.0,          // 0 = 卷成圆柱, 1 = 彻底摊平
+    showTissotGrid: true,
+    showCyl: true,
+    subOn: true,
+    yaw: -0.52,
+    pitch: 0.28,
+    targetYaw: -0.52,
+    targetPitch: 0.28,
+    camDist: 5.6
+  };
+
+  /* ============================================================
+     4. 左视窗：3D 地球、纬圈半径标尺、水平投影光线与动态可展开切圆柱
+     ============================================================ */
+  var canvas3d = document.getElementById("canvas3d");
+  var ctx3d = canvas3d.getContext("2d");
+
+  function proj3D(x, y, z, w, h){
+    var cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    // 世界坐标：x 向右, y 向上(北极), z 朝向观察者
+    var rx = x * cy - z * sy;
+    var rz = x * sy + z * cy;
+    var ry = y * cp - rz * sp;
+    var depth = state.camDist - (y * sp + rz * cp);
+    var persp = state.camDist / Math.max(0.8, depth);
+    var sc = Math.min(w, h) * 0.31 * persp;
+    return { sx: w * 0.50 + rx * sc, sy: h * 0.52 - ry * sc, depth: depth, sc: sc };
+  }
+
+  function eyeVec(){
+    var cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    return { x: state.camDist * cp * sy, y: state.camDist * sp, z: state.camDist * cp * cy };
+  }
+
+  function sphPoint(phi, lam, R){
+    var cp = Math.cos(phi), sp = Math.sin(phi);
+    return { x: R * cp * Math.sin(lam), y: R * sp, z: R * cp * Math.cos(lam) };
+  }
+
+  // 动态展开的圆柱坐标：u = state.unroll (0=完整圆柱半径R, 1=沿背面剪开展成切于正面 z=R 的平面)
+  function unrollCylPoint(lam, yVal, R, u){
+    if(u < 0.002){
+      return { x: R * Math.sin(lam), y: yVal, z: R * Math.cos(lam) };
+    }
+    var cylX = R * Math.sin(lam), cylZ = R * Math.cos(lam);
+    var flatX = R * lam, flatZ = R + 0.08;
+    // 平滑插值，并在展开时略微前移避开地球
+    return {
+      x: cylX + (flatX - cylX) * u,
+      y: yVal,
+      z: cylZ + (flatZ - cylZ) * u
+    };
+  }
+
+  function draw3D(now){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas3d.parentNode.getBoundingClientRect();
+    var w = Math.max(100, Math.round(rect.width));
+    var h = Math.max(100, Math.round(rect.height));
+    if(canvas3d.width !== Math.round(w * dpr) || canvas3d.height !== Math.round(h * dpr)){
+      canvas3d.width = Math.round(w * dpr);
+      canvas3d.height = Math.round(h * dpr);
+    }
+    ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx3d.clearRect(0, 0, w, h);
+
+    state.yaw += (state.targetYaw - state.yaw) * 0.10;
+    state.pitch += (state.targetPitch - state.pitch) * 0.10;
+
+    var R = 1.0;
+    var phi = state.phiDeg * DEG;
+    var lam = state.lamDeg * DEG;
+    var eye = eyeVec();
+    var u = state.unroll;
+
+    function strokeCurve(pts, col, lw, dash){
+      if(pts.length < 2) return;
+      ctx3d.save();
+      ctx3d.strokeStyle = col; ctx3d.lineWidth = lw;
+      ctx3d.lineJoin = "round"; ctx3d.lineCap = "round";
+      if(dash) ctx3d.setLineDash(dash);
+      ctx3d.beginPath();
+      for(var i = 0; i < pts.length; i++){
+        var p = proj3D(pts[i].x, pts[i].y, pts[i].z, w, h);
+        if(i === 0) ctx3d.moveTo(p.sx, p.sy);
+        else ctx3d.lineTo(p.sx, p.sy);
+      }
+      ctx3d.stroke();
+      ctx3d.restore();
+    }
+
+    // 1) 地球外轮廓圆盘（展开接近 100% 时淡化地球让平面更清爽）
+    var globeAlpha = 1 - u * 0.55;
+    var centerP = proj3D(0, 0, 0, w, h);
+    var radPx = R * centerP.sc * 1.015;
+    ctx3d.save();
+    ctx3d.globalAlpha = globeAlpha;
+    ctx3d.beginPath();
+    ctx3d.arc(centerP.sx, centerP.sy, radPx, 0, Math.PI * 2);
+    ctx3d.fillStyle = "#FBF6EC";
+    ctx3d.fill();
+    ctx3d.strokeStyle = "#2C1E14";
+    ctx3d.lineWidth = 1.6;
+    ctx3d.stroke();
+
+    // 2) 地轴（N - S）
+    var poleN = proj3D(0, 1.32, 0, w, h);
+    var poleS = proj3D(0, -1.28, 0, w, h);
+    ctx3d.strokeStyle = "rgba(102,77,59,0.55)";
+    ctx3d.lineWidth = 1.1;
+    ctx3d.setLineDash([4, 3]);
+    ctx3d.beginPath(); ctx3d.moveTo(poleS.sx, poleS.sy); ctx3d.lineTo(poleN.sx, poleN.sy); ctx3d.stroke();
+    ctx3d.setLineDash([]);
+    ctx3d.fillStyle = "#664D3B"; ctx3d.font = '700 11px ui-monospace,Consolas,monospace';
+    ctx3d.textAlign = "center"; ctx3d.fillText("N", poleN.sx, poleN.sy - 8);
+
+    // 3) 球面经纬网（前半球实线 / 背半球虚线）
+    function isFront(pt){
+      return (pt.x * eye.x + pt.y * eye.y + pt.z * eye.z) > 0;
+    }
+    function drawSplitCurve(pts, frontCol, backCol, lwF, lwB){
+      var fRun = [], bRun = [];
+      for(var i = 0; i < pts.length; i++){
+        if(isFront(pts[i])){
+          if(bRun.length > 1) strokeCurve(bRun, backCol, lwB, [3, 3]);
+          bRun = [];
+          fRun.push(pts[i]);
+        }else{
+          if(fRun.length > 1) strokeCurve(fRun, frontCol, lwF, null);
+          fRun = [];
+          bRun.push(pts[i]);
+        }
+      }
+      if(fRun.length > 1) strokeCurve(fRun, frontCol, lwF, null);
+      if(bRun.length > 1) strokeCurve(bRun, backCol, lwB, [3, 3]);
+    }
+
+    for(var lat = -60; lat <= 60; lat += 30){
+      var ring = [];
+      for(var a = 0; a <= 48; a++) ring.push(sphPoint(lat * DEG, a / 48 * Math.PI * 2, R));
+      var isEq = (lat === 0);
+      drawSplitCurve(ring, isEq ? "#C24D38" : "rgba(44,30,20,0.45)", "rgba(140,117,96,0.28)", isEq ? 1.8 : 0.9, 0.7);
+    }
+    for(var lon = 0; lon < 360; lon += 30){
+      var mer = [];
+      for(var m = 0; m <= 36; m++) mer.push(sphPoint((-90 + 180 * m / 36) * DEG, lon * DEG, R));
+      drawSplitCurve(mer, "rgba(44,30,20,0.38)", "rgba(140,117,96,0.22)", 0.85, 0.65);
+    }
+
+    // 4) 当前纬度 φ 的纬线圈 + 蓝色水平半径标尺 r = R·cosφ
+    var curRing = [];
+    for(var cr = 0; cr <= 54; cr++) curRing.push(sphPoint(phi, cr / 54 * Math.PI * 2, R));
+    drawSplitCurve(curRing, "#2A5D8F", "rgba(42,93,143,0.32)", 1.9, 0.9);
+
+    var axisPt = { x: 0, y: R * Math.sin(phi), z: 0 };
+    var rimPt = sphPoint(phi, lam, R);
+    strokeCurve([axisPt, rimPt], "#2A5D8F", 2.2, null);
+    var midR = proj3D(rimPt.x * 0.48, rimPt.y, rimPt.z * 0.48, w, h);
+    ctx3d.save();
+    ctx3d.font = '700 10.5px ui-monospace,Consolas,monospace';
+    var rTxt = "r=R·cosφ";
+    var rW = ctx3d.measureText(rTxt).width + 10;
+    var rLx = midR.sx - rW * 0.85, rLy = midR.sy - 20;
+    ctx3d.fillStyle = "rgba(255,253,248,0.88)";
+    ctx3d.strokeStyle = "rgba(42,93,143,0.45)";
+    ctx3d.lineWidth = 1;
+    ctx3d.beginPath();
+    if(ctx3d.roundRect) ctx3d.roundRect(rLx, rLy, rW, 17, 4);
+    else ctx3d.rect(rLx, rLy, rW, 17);
+    ctx3d.fill(); ctx3d.stroke();
+    ctx3d.fillStyle = "#1E486B";
+    ctx3d.textAlign = "left"; ctx3d.textBaseline = "middle";
+    ctx3d.fillText(rTxt, rLx + 5, rLy + 9);
+    ctx3d.restore();
+
+    // 5) 球面金色蒂索真圆
+    var cp0 = Math.cos(phi), sp0 = Math.sin(phi);
+    var nV = { x: cp0 * Math.sin(lam), y: sp0, z: cp0 * Math.cos(lam) };
+    var e1 = { x: Math.cos(lam), y: 0, z: -Math.sin(lam) };
+    var e2 = { x: -sp0 * Math.sin(lam), y: cp0, z: -sp0 * Math.cos(lam) };
+    var tPts = [];
+    var tr = state.tissotR;
+    for(var ti = 0; ti <= 36; ti++){
+      var th = ti / 36 * Math.PI * 2;
+      var cth = Math.cos(th), sth = Math.sin(th);
+      tPts.push({
+        x: R * (Math.cos(tr) * nV.x + Math.sin(tr) * (cth * e1.x + sth * e2.x)),
+        y: R * (Math.cos(tr) * nV.y + Math.sin(tr) * (cth * e1.y + sth * e2.y)),
+        z: R * (Math.cos(tr) * nV.z + Math.sin(tr) * (cth * e1.z + sth * e2.z))
+      });
+    }
+    strokeCurve(tPts, "#D49B2A", 2.4, null);
+    ctx3d.restore();
+
+    // 6) 外套切圆柱（支持沿背面经线动态剪开摊平！）
+    var cylVisible = state.showCyl && (state.step >= 1 || u > 0.01);
+    if(cylVisible){
+      var halfH = 1.48;
+      var lamRange = (u > 0.02) ? (Math.PI * 0.85) : Math.PI;
+      var segU = 36;
+      // 上下边缘 + 赤道线 + 投影后纬线
+      var latLines = [-60, -30, 0, 30, 60];
+      for(var li = 0; li < latLines.length; li++){
+        var lDeg = latLines[li];
+        var yCyl = R * PROJ[state.kind].y(lDeg * DEG);
+        if(Math.abs(yCyl) > halfH) continue;
+        var cRing = [];
+        for(var k = 0; k <= segU; k++){
+          var lv = -lamRange + 2 * lamRange * k / segU;
+          cRing.push(unrollCylPoint(lv, yCyl, R * 1.02, u));
+        }
+        strokeCurve(cRing, lDeg === 0 ? "rgba(194,77,56,0.75)" : "rgba(47,98,128,0.42)", lDeg === 0 ? 1.5 : 0.95, lDeg === 0 ? [5, 3] : null);
+      }
+      // 上下边界线
+      var topEdge = [], botEdge = [];
+      for(var e = 0; e <= segU; e++){
+        var lv2 = -lamRange + 2 * lamRange * e / segU;
+        topEdge.push(unrollCylPoint(lv2, halfH, R * 1.02, u));
+        botEdge.push(unrollCylPoint(lv2, -halfH, R * 1.02, u));
+      }
+      strokeCurve(topEdge, "rgba(44,30,20,0.65)", 1.3, null);
+      strokeCurve(botEdge, "rgba(44,30,20,0.65)", 1.3, null);
+
+      // 圆柱经线母线
+      for(var ml = -150; ml <= 150; ml += 30){
+        var mlRad = ml * DEG;
+        if(Math.abs(mlRad) > lamRange + 0.01) continue;
+        strokeCurve([
+          unrollCylPoint(mlRad, -halfH, R * 1.02, u),
+          unrollCylPoint(mlRad, halfH, R * 1.02, u)
+        ], "rgba(44,30,20,0.28)", 0.85, null);
+      }
+
+      // 圆柱上的当前投影蒂索圆像 + 水平/映射投影射线
+      var yCurCyl = R * PROJ[state.kind].y(phi);
+      if(Math.abs(yCurCyl) <= halfH){
+        var imgPts = [];
+        for(var ii = 0; ii <= 36; ii++){
+          var pSph = tPts[ii];
+          var dLen = Math.hypot(pSph.x, pSph.y, pSph.z) || 1;
+          var pPhi = Math.asin(Math.max(-0.98, Math.min(0.98, pSph.y / dLen)));
+          var pLam = Math.atan2(pSph.x, pSph.z);
+          var py = Math.max(-halfH, Math.min(halfH, R * PROJ[state.kind].y(pPhi)));
+          imgPts.push(unrollCylPoint(pLam, py, R * 1.02, u));
+        }
+        strokeCurve(imgPts, "#C24D38", 2.2, null);
+
+        // 投影光线（从球面量具中心射向圆柱像中心）
+        var dstCenter = unrollCylPoint(lam, yCurCyl, R * 1.02, u);
+        strokeCurve([rimPt, dstCenter], "#C88428", 1.8, [4, 3]);
+        var dp = proj3D(dstCenter.x, dstCenter.y, dstCenter.z, w, h);
+        ctx3d.beginPath(); ctx3d.arc(dp.sx, dp.sy, 4.2, 0, Math.PI * 2);
+        ctx3d.fillStyle = "#C24D38"; ctx3d.fill();
+      }
+    }
+  }
+
+  /* ============================================================
+     5. 右视窗：3 种专业通道（2D 展开地图 / 三投影叠比镜 / 不可兼得曲线）
+     ============================================================ */
+  var canvas2d = document.getElementById("canvas2d");
+  var ctx2d = canvas2d.getContext("2d");
+
+  function draw2D(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas2d.parentNode.getBoundingClientRect();
+    var w = Math.max(100, Math.round(rect.width));
+    var h = Math.max(100, Math.round(rect.height));
+    if(canvas2d.width !== Math.round(w * dpr) || canvas2d.height !== Math.round(h * dpr)){
+      canvas2d.width = Math.round(w * dpr);
+      canvas2d.height = Math.round(h * dpr);
+    }
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx2d.clearRect(0, 0, w, h);
+
+    if(state.rightChan === "map") draw2DMap(w, h);
+    else if(state.rightChan === "micro") draw2DMicro(w, h);
+    else draw2DCurve(w, h);
+  }
+
+  // 通道 1：2D 展开地图 + 多纬度蒂索圆阵列 + 可拖动主量具
+  function draw2DMap(w, h){
+    var padL = 44, padR = 24, padT = 22, padB = 34;
+    var pw = w - padL - padR, ph = h - padT - padB;
+    var cx = padL + pw / 2, cy = padT + ph / 2;
+
+    // 统一比例尺：纵轴覆盖 y ∈ [-2.1, 2.1]（能装下墨卡托 75°N 的 y=2.03）
+    var yMax = 2.15;
+    var pxPerUnit = Math.min(pw / (Math.PI * 1.15), ph / (2 * yMax));
+    function mx(lamRad){ return cx + lamRad * pxPerUnit; }
+    function my(yVal){ return cy - yVal * pxPerUnit; }
+
+    var kind = state.kind;
+    var pr = PROJ[kind];
+
+    // 地图纸边框 + 墨卡托 75° 等比例高度参照虚线框（直观看出等积/等距的南北压缩）
+    var mapW = Math.PI * 1.05 * pxPerUnit;
+    if(kind !== "merc"){
+      var mercH = Math.min(yMax, PROJ.merc.y(75 * DEG));
+      var mTop = my(mercH), mBot = my(-mercH);
+      ctx2d.save();
+      ctx2d.strokeStyle = "rgba(194,77,56,0.28)";
+      ctx2d.lineWidth = 1.1;
+      ctx2d.setLineDash([4, 4]);
+      ctx2d.strokeRect(cx - mapW / 2, mTop, mapW, mBot - mTop);
+      ctx2d.fillStyle = "rgba(194,77,56,0.68)";
+      ctx2d.font = '600 10px ui-monospace,Consolas,monospace';
+      ctx2d.textAlign = "right"; ctx2d.textBaseline = "bottom";
+      ctx2d.fillText("虚线框 = 同比例墨卡托 ±75° 高度对照", cx + mapW / 2 - 4, mBot - 5);
+      ctx2d.restore();
+    }
+    var maxMapY = Math.min(yMax, pr.y(76 * DEG));
+    var topY = my(maxMapY), botY = my(-maxMapY);
+    ctx2d.fillStyle = "#FFFDF8";
+    ctx2d.strokeStyle = "#8C7560";
+    ctx2d.lineWidth = 1.3;
+    ctx2d.fillRect(cx - mapW / 2, topY, mapW, botY - topY);
+    ctx2d.strokeRect(cx - mapW / 2, topY, mapW, botY - topY);
+
+    // 经线（等间距）
+    ctx2d.strokeStyle = "rgba(102,77,59,0.22)";
+    ctx2d.lineWidth = 1;
+    for(var lon = -90; lon <= 90; lon += 30){
+      var x = mx(lon * DEG);
+      ctx2d.beginPath(); ctx2d.moveTo(x, topY); ctx2d.lineTo(x, botY); ctx2d.stroke();
+    }
+
+    // 纬线（体现各投影最核心的疏密差异！）
+    for(var lat = -75; lat <= 75; lat += 15){
+      var yVal = pr.y(lat * DEG);
+      if(Math.abs(yVal) > maxMapY + 0.01) continue;
+      var y = my(yVal);
+      var isEq = (lat === 0);
+      ctx2d.strokeStyle = isEq ? "#C24D38" : "rgba(42,93,143,0.34)";
+      ctx2d.lineWidth = isEq ? 1.8 : 1.0;
+      ctx2d.beginPath(); ctx2d.moveTo(cx - mapW / 2, y); ctx2d.lineTo(cx + mapW / 2, y); ctx2d.stroke();
+
+      if(lat % 30 === 0){
+        ctx2d.fillStyle = isEq ? "#C24D38" : "#664D3B";
+        ctx2d.font = '600 10.5px ui-monospace,Consolas,monospace';
+        ctx2d.textAlign = "right"; ctx2d.textBaseline = "middle";
+        ctx2d.fillText(lat + "°", cx - mapW / 2 - 6, y);
+      }
+    }
+
+    // 背景多纬度蒂索圆阵列（0° / 30° / 60° 方便对比变形梯度）
+    if(state.showTissotGrid){
+      var arrLats = [-60, -30, 0, 30, 60];
+      var arrLons = [-60, 0, 60];
+      var baseR = 8 * DEG * pxPerUnit;
+      for(var ai = 0; ai < arrLats.length; ai++){
+        var lp = arrLats[ai] * DEG;
+        var scA = scales(kind, lp);
+        var pyA = my(pr.y(lp));
+        for(var aj = 0; aj < arrLons.length; aj++){
+          var pxA = mx(arrLons[aj] * DEG);
+          ctx2d.beginPath();
+          ctx2d.ellipse(pxA, pyA, baseR * scA.a, baseR * scA.b, 0, 0, Math.PI * 2);
+          ctx2d.fillStyle = "rgba(42,93,143,0.10)";
+          ctx2d.fill();
+          ctx2d.strokeStyle = "rgba(42,93,143,0.42)";
+          ctx2d.lineWidth = 1.0;
+          ctx2d.stroke();
+        }
+      }
+    }
+
+    // 主可拖动金色蒂索圆（与左图 3D 量具实时同步）
+    var phi = state.phiDeg * DEG;
+    var sc = scales(kind, phi);
+    var curX = mx(state.lamDeg * DEG);
+    var curY = my(pr.y(phi));
+    var r0 = state.tissotR * pxPerUnit;
+    var rx = r0 * sc.a;
+    var ry = r0 * sc.b;
+
+    // 淡灰参考圆（球面真圆原始大小，一眼看出放大或压扁）
+    ctx2d.save();
+    ctx2d.beginPath();
+    ctx2d.arc(curX, curY, r0, 0, Math.PI * 2);
+    ctx2d.strokeStyle = "rgba(102,77,59,0.52)";
+    ctx2d.lineWidth = 1.1;
+    ctx2d.setLineDash([3, 3]);
+    ctx2d.stroke();
+    ctx2d.restore();
+
+    // 投影后变形椭圆
+    ctx2d.beginPath();
+    ctx2d.ellipse(curX, curY, rx, ry, 0, 0, Math.PI * 2);
+    ctx2d.fillStyle = "rgba(212,155,42,0.28)";
+    ctx2d.fill();
+    ctx2d.strokeStyle = "#C24D38";
+    ctx2d.lineWidth = 2.2;
+    ctx2d.stroke();
+
+    // 标出东西半轴 a 与南北半轴 b
+    ctx2d.strokeStyle = "#2A5D8F"; ctx2d.lineWidth = 1.6;
+    ctx2d.beginPath(); ctx2d.moveTo(curX, curY); ctx2d.lineTo(curX + rx, curY); ctx2d.stroke();
+    ctx2d.strokeStyle = "#2F7A52"; ctx2d.lineWidth = 1.6;
+    ctx2d.beginPath(); ctx2d.moveTo(curX, curY); ctx2d.lineTo(curX, curY - ry); ctx2d.stroke();
+
+    // 随动标注气泡
+    var txt = "φ=" + state.phiDeg.toFixed(1) + "° · a=×" + sc.a.toFixed(2) + " b=×" + sc.b.toFixed(2);
+    ctx2d.font = '700 11px ui-monospace,Consolas,monospace';
+    var tw = ctx2d.measureText(txt).width + 14;
+    var bx = Math.min(w - tw - 8, Math.max(8, curX + rx + 10));
+    var by = Math.max(10, Math.min(h - 32, curY - 12));
+    ctx2d.fillStyle = "rgba(255,253,248,0.95)";
+    ctx2d.strokeStyle = "#C88428"; ctx2d.lineWidth = 1.2;
+    ctx2d.beginPath();
+    if(ctx2d.roundRect) ctx2d.roundRect(bx, by, tw, 22, 6);
+    else ctx2d.rect(bx, by, tw, 22);
+    ctx2d.fill(); ctx2d.stroke();
+    ctx2d.fillStyle = "#2C1E14";
+    ctx2d.textAlign = "left"; ctx2d.textBaseline = "middle";
+    ctx2d.fillText(txt, bx + 7, by + 11);
+
+    // 顶部角标
+    ctx2d.fillStyle = "#664D3B";
+    ctx2d.font = '600 11.5px "Noto Serif SC",serif';
+    ctx2d.textAlign = "left"; ctx2d.textBaseline = "top";
+    ctx2d.fillText(pr.name + "（虚线圆 = 球面原尺寸）", padL, 6);
+  }
+
+  // 通道 2：三投影显微镜叠比（把三者的蒂索圆按同一基准叠画对比）
+  function draw2DMicro(w, h){
+    var phi = state.phiDeg * DEG;
+    var cx = w * 0.5, cy = h * 0.54;
+    var scM = scales("merc", phi);
+    var maxScale = Math.max(1.8, scM.a);
+    var baseR = Math.min(w, h) * 0.34 / maxScale;
+
+    ctx2d.fillStyle = "#453122";
+    ctx2d.font = '700 13px "Noto Serif SC",serif';
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "top";
+    ctx2d.fillText("三投影蒂索指示圆显微镜叠比（φ = " + state.phiDeg.toFixed(1) + "°）", cx, 14);
+
+    // 十字参考轴
+    ctx2d.strokeStyle = "rgba(102,77,59,0.25)"; ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    ctx2d.moveTo(26, cy); ctx2d.lineTo(w - 26, cy);
+    ctx2d.moveTo(cx, 44); ctx2d.lineTo(cx, h - 24);
+    ctx2d.stroke();
+
+    // 球面真圆基准
+    ctx2d.save();
+    ctx2d.beginPath(); ctx2d.arc(cx, cy, baseR, 0, Math.PI * 2);
+    ctx2d.strokeStyle = "#2C1E14"; ctx2d.lineWidth = 1.5; ctx2d.setLineDash([4, 3]); ctx2d.stroke();
+    ctx2d.restore();
+
+    // 按大小从大到小画：墨卡托 → 等距 → 等积
+    var order = ["merc", "eqdist", "eqarea"];
+    for(var i = 0; i < order.length; i++){
+      var k = order[i], pr = PROJ[k], sc = scales(k, phi);
+      var rx = baseR * sc.a, ry = baseR * sc.b;
+      ctx2d.beginPath();
+      ctx2d.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx2d.fillStyle = (k === state.kind) ? (pr.color + "2A") : (pr.color + "12");
+      ctx2d.fill();
+      ctx2d.strokeStyle = pr.color;
+      ctx2d.lineWidth = (k === state.kind) ? 2.6 : 1.5;
+      ctx2d.stroke();
+    }
+
+    // 图例说明（左上）
+    var items = [
+      {k:"merc", txt:"墨卡托（正圆，面积 ×" + scM.k.toFixed(2) + "）"},
+      {k:"eqdist", txt:"等距圆柱（横椭圆，b≡1）"},
+      {k:"eqarea", txt:"等积圆柱（扁椭圆，面积 ≡1）"}
+    ];
+    ctx2d.font = '600 11.5px "Noto Serif SC",serif';
+    ctx2d.textAlign = "left"; ctx2d.textBaseline = "middle";
+    for(var j = 0; j < items.length; j++){
+      var ly = 44 + j * 19;
+      ctx2d.fillStyle = PROJ[items[j].k].color;
+      ctx2d.fillRect(18, ly - 5, 11, 11);
+      ctx2d.fillStyle = "#2C1E14";
+      ctx2d.fillText(items[j].txt, 34, ly);
+    }
+  }
+
+  // 通道 3：不可兼得权衡曲线（横轴面积差 k-1，纵轴角变形 ω）
+  function draw2DCurve(w, h){
+    var phi = state.phiDeg * DEG;
+    var padL = 56, padR = 26, padT = 38, padB = 46;
+    var pw = w - padL - padR, ph = h - padT - padB;
+
+    var e0 = famScales(0, phi), e1 = famScales(1, phi);
+    var maxK = Math.max(0.5, (e1.k - 1) * 1.15);
+    var maxO = Math.max(25, e0.omega * 1.15);
+
+    function px(dk){ return padL + (dk / maxK) * pw; }
+    function py(om){ return padT + (1 - om / maxO) * ph; }
+
+    ctx2d.fillStyle = "#453122";
+    ctx2d.font = '700 13px "Noto Serif SC",serif';
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "top";
+    ctx2d.fillText("不可兼得权衡曲线（φ = " + state.phiDeg.toFixed(1) + "°）：永远碰不到原点", w / 2, 12);
+
+    // 坐标轴
+    ctx2d.strokeStyle = "#2C1E14"; ctx2d.lineWidth = 1.6;
+    ctx2d.beginPath();
+    ctx2d.moveTo(padL, padT); ctx2d.lineTo(padL, padT + ph); ctx2d.lineTo(padL + pw, padT + ph);
+    ctx2d.stroke();
+
+    // 原点“理想禁区”标注
+    ctx2d.beginPath(); ctx2d.arc(padL, padT + ph, 5.5, 0, Math.PI * 2);
+    ctx2d.fillStyle = "#2F7A52"; ctx2d.fill();
+    ctx2d.fillStyle = "#2F7A52"; ctx2d.font = '700 11px "Noto Serif SC",serif';
+    ctx2d.textAlign = "left"; ctx2d.textBaseline = "bottom";
+    ctx2d.fillText("理想原点 (0,0)：仅赤道 φ=0° 可达", padL + 10, padT + ph - 6);
+
+    // 轴标签
+    ctx2d.fillStyle = "#664D3B"; ctx2d.font = '600 11.5px "Noto Serif SC",serif';
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "top";
+    ctx2d.fillText("面积误差 k − 1 →（越右面积越胖）", padL + pw / 2, padT + ph + 14);
+    ctx2d.save();
+    ctx2d.translate(16, padT + ph / 2); ctx2d.rotate(-Math.PI / 2);
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+    ctx2d.fillText("角变形 ω (°) →", 0, 0);
+    ctx2d.restore();
+
+    // 权衡曲线
+    ctx2d.strokeStyle = "#C24D38"; ctx2d.lineWidth = 2.6;
+    ctx2d.beginPath();
+    for(var i = 0; i <= 60; i++){
+      var t = i / 60;
+      var s = famScales(t, phi);
+      var x = px(s.k - 1), y = py(s.omega);
+      if(i === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
+    }
+    ctx2d.stroke();
+
+    // 三端点标出：等积(t=0)、等距、等角(t=1)
+    var pts = [
+      {sc: e0, col: "#2A5D8F", lbl: "等积圆柱 (ω=" + e0.omega.toFixed(1) + "°)", dx: 10, dy: -2, align: "left"},
+      {sc: scales("eqdist", phi), col: "#2F7A52", lbl: "等距圆柱", dx: 10, dy: -8, align: "left"},
+      {sc: e1, col: "#C24D38", lbl: "墨卡托等角 (k=×" + e1.k.toFixed(2) + ")", dx: -8, dy: -16, align: "right"}
+    ];
+    for(var p = 0; p < pts.length; p++){
+      var it = pts[p];
+      var ux = px(it.sc.k - 1), uy = py(it.sc.omega);
+      ctx2d.beginPath(); ctx2d.arc(ux, uy, 5.5, 0, Math.PI * 2);
+      ctx2d.fillStyle = it.col; ctx2d.fill();
+      ctx2d.strokeStyle = "#FFFDF8"; ctx2d.lineWidth = 1.6; ctx2d.stroke();
+      ctx2d.fillStyle = it.col; ctx2d.font = '700 11px "Noto Serif SC",serif';
+      ctx2d.textAlign = it.align; ctx2d.textBaseline = "middle";
+      ctx2d.fillText(it.lbl, ux + it.dx, uy + it.dy);
+    }
+  }
+
+  /* ============================================================
+     6. UI 同步
+     ============================================================ */
+  function $(id){ return document.getElementById(id); }
+
+  function syncUI(){
+    var st = STEPS[state.step];
+    var phi = state.phiDeg * DEG;
+    var pr = PROJ[state.kind];
+    var sc = scales(state.kind, phi);
+
+    // 7 步导航激活
+    var tabs = document.querySelectorAll(".step-tab");
+    for(var i = 0; i < tabs.length; i++){
+      tabs[i].classList.toggle("active", i === state.step);
+    }
+    document.querySelectorAll(".mode-btn").forEach(function(b){
+      b.classList.toggle("on", b.dataset.kind === state.kind);
+    });
+    document.querySelectorAll(".chan-btn").forEach(function(b){
+      b.classList.toggle("on", b.dataset.chan === state.rightChan);
+    });
+
+    $("panel3d").classList.toggle("focus-ring", st.focus === "3d" || st.focus === "both");
+    $("panel2d").classList.toggle("focus-ring", st.focus === "2d" || st.focus === "both");
+
+    $("stageHeading").textContent = st.stageHeading;
+    $("cardTitle").textContent = st.cardTitle;
+    $("cardTag").textContent = st.tag;
+    $("cardIntro").textContent = st.intro;
+    $("cardTip").innerHTML = st.tip;
+
+    // 推导链条实时渲染
+    var dRows = st.derive(phi);
+    $("deriveBox").innerHTML = dRows.map(function(r){
+      return '<div class="derive-row"><div class="derive-k">' + r[0] + '</div><div class="derive-v">' + r[1] + "</div></div>";
+    }).join("");
+
+    // 双视窗角标
+    $("badge3d").textContent = "φ = " + state.phiDeg.toFixed(1) + "° · r = " + Math.cos(phi).toFixed(3) + "R";
+    $("rightSummary").textContent = "a=" + sc.a.toFixed(3) + " · b=" + sc.b.toFixed(3) + " · k=" + sc.k.toFixed(3);
+    $("keepLoseBadge").textContent = "守住 " + pr.keep + " · 牺牲 " + pr.lose;
+    $("badge2d").textContent = "角变形 ω = " + sc.omega.toFixed(2) + "°";
+
+    // 滑块同步
+    $("valPhi").textContent = state.phiDeg.toFixed(1) + "° N";
+    if(Math.abs(Number($("slPhi").value) - state.phiDeg) > 0.05) $("slPhi").value = state.phiDeg.toFixed(1);
+    $("valUnroll").textContent = Math.round(state.unroll * 100) + "%";
+    if(Math.abs(Number($("slUnroll").value) - Math.round(state.unroll * 100)) > 0.5) $("slUnroll").value = String(Math.round(state.unroll * 100));
+
+    // 右栏 KPI（准确绿/红判定）
+    $("phiBadgeRight").textContent = "φ = " + state.phiDeg.toFixed(1) + "° · " + pr.shortName;
+    $("mA").textContent = "×" + sc.a.toFixed(3);
+    $("mB").textContent = "×" + sc.b.toFixed(3);
+    $("mK").textContent = "×" + sc.k.toFixed(3);
+    $("mOm").textContent = sc.omega.toFixed(2) + "°";
+    $("kpiK").className = "kpi " + (Math.abs(sc.k - 1) <= 0.025 ? "ok" : "bad");
+    $("kpiOm").className = "kpi " + (sc.omega <= 0.05 ? "ok" : "bad");
+
+    // 当前纬度微元实时代入板
+    var mercErr = mercAreaErrPct(phi);
+    $("liveMath").innerHTML =
+      '<div><b>① 纬圈半径：</b>r = R·cos(' + state.phiDeg.toFixed(1) + '°) = <span class="mono">' + Math.cos(phi).toFixed(4) + ' R</span></div>'
+      + '<div><b>② 圆柱高度：</b>' + pr.formula + ' ⇒ y = <span class="mono">' + sc.y.toFixed(4) + ' R</span></div>'
+      + '<div><b>③ 墨卡托面积税：</b>sec²(' + state.phiDeg.toFixed(1) + '°) − 1 = <span class="mono">' + mercErr.toFixed(2) + '%</span>（2% 底线在 <b>8.05°</b>）</div>';
+
+    // 三投影对照表
+    var rows = "";
+    for(var kIdx = 0; kIdx < KIND_LIST.length; kIdx++){
+      var kd = KIND_LIST[kIdx], pInfo = PROJ[kd], s2 = scales(kd, phi);
+      var kOk = Math.abs(s2.k - 1) < 0.005;
+      var omOk = s2.omega < 0.05;
+      rows += "<tr" + (kd === state.kind ? ' class="sel"' : "") + ">"
+        + "<td>" + pInfo.shortName + "</td>"
+        + '<td class="v">' + pInfo.formula.replace("y = R·", "") + "</td>"
+        + '<td class="v">×' + s2.a.toFixed(3) + "</td>"
+        + '<td class="v">×' + s2.b.toFixed(3) + "</td>"
+        + '<td class="v ' + (kOk ? "ok" : "bad") + '">×' + s2.k.toFixed(3) + "</td>"
+        + '<td class="v ' + (omOk ? "ok" : "bad") + '">' + s2.omega.toFixed(2) + "°</td>"
+        + "</tr>";
+    }
+    $("roBody").innerHTML = rows;
+
+    renderSubbar(sc, mercErr);
+  }
+
+  function renderSubbar(sc, mercErr){
+    $("subbar").classList.toggle("off", !state.subOn);
+    $("btnSubToggle").classList.toggle("on", !state.subOn);
+    var dots = $("subDots").children;
+    for(var i = 0; i < dots.length; i++){
+      dots[i].className = "subdot" + (i === state.step ? " on" : (i < state.step ? " done" : ""));
+    }
+    var lines = [
+      "<b>① 球面微元：</b>纬度 φ = <b>" + state.phiDeg.toFixed(1) + "°</b> 处，纬线圈半径缩为 <b>" + Math.cos(state.phiDeg * DEG).toFixed(3) + "R</b>，球面金色小圆是真圆。",
+      "<b>② 东西拉伸：</b>短纬圈被强行撑到切圆柱周长，东西倍率恒为 <b>a = secφ = ×" + sc.a.toFixed(3) + "</b>。",
+      "<b>③ 水平→等积：</b>沿水平方向射到圆柱得 y = R·sinφ，南北倍率 cosφ 抵消拉伸，面积恒为 <b>×1.000</b>，代价是压扁。",
+      "<b>④ 推导墨卡托：</b>强制令 b = secφ 积分得 ln tan(π/4+φ/2)，恢复正圆 ω=0°，但面积税涨到 <b>" + mercErr.toFixed(1) + "%</b>。",
+      "<b>⑤ 纬线等距：</b>令 y = R·φ（b≡1），纬线均匀排布，切到「三投影叠比镜」可直接对比三枚椭圆。",
+      "<b>⑥ 剪开摊平：</b>圆柱是可展曲面，剪开摊平不产生新变形——所有变形都在球面投向圆柱时就定局了。",
+      "<b>⑦ 不可兼得：</b>右图权衡曲线永远碰不到原点 (0,0)，除了赤道 φ=0°，角度与面积只能二选一。"
+    ];
+    $("subText").innerHTML =
+      "<span>" + lines[state.step] + "</span>"
+      + '<span class="subnum">φ=' + state.phiDeg.toFixed(1) + "°  " + PROJ[state.kind].shortName
+      + "  a=×" + sc.a.toFixed(3) + "  b=×" + sc.b.toFixed(3)
+      + "  k=×" + sc.k.toFixed(3) + "  ω=" + sc.omega.toFixed(2) + "°</span>";
+
+    $("btnSubPrev").disabled = (state.step <= 0);
+    $("btnSubNext").disabled = (state.step >= STEPS.length - 1);
+  }
+
+  /* ============================================================
+     7. 七步切换与真补间动画
+     ============================================================ */
+  function updatePlayBtn(){
+    var btn = $("btnPlay");
+    btn.textContent = state.playing ? "⏸ 暂停演示" : "▶ 7 步自动连播";
+    btn.classList.toggle("active-pill", state.playing);
+  }
+
+  function smoothstep(t){
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  }
+
+  function setStep(idx, keepPlaying){
+    state.step = Math.max(0, Math.min(STEPS.length - 1, idx));
+    state.stepTime = 0;
+    if(!keepPlaying){
+      state.playing = false;
+      updatePlayBtn();
+    }
+    var st = STEPS[state.step];
+    state.kind = st.defaultKind;
+    state.rightChan = st.defaultChan;
+    if(state.step === 5){
+      state.unroll = state.playing ? 0.0 : 0.85;
+      state.targetYaw = -0.18; state.targetPitch = 0.20;
+    }else{
+      state.unroll = 0.0;
+    }
+    if(state.step === 0){
+      state.targetYaw = -0.52; state.targetPitch = 0.28;
+    }
+    syncUI();
+  }
+
+  function stepAnimation(dt){
+    if(!state.playing) return;
+    var dur = STEPS[state.step].duration;
+    state.stepTime += dt;
+    var prog = Math.min(1, state.stepTime / dur);
+
+    if(state.step === 0){
+      state.phiDeg = 20 + 40 * smoothstep(prog);
+      state.targetYaw += dt * 0.22;
+      syncUI();
+    }else if(state.step === 1 || state.step === 2){
+      state.phiDeg = 45 + 15 * Math.sin(prog * Math.PI);
+      state.targetYaw += dt * 0.16;
+      syncUI();
+    }else if(state.step === 3){
+      state.phiDeg = 30 + 30 * smoothstep(prog / 0.8);
+      syncUI();
+    }else if(state.step === 4){
+      state.phiDeg = 50;
+      syncUI();
+    }else if(state.step === 5){
+      // 圆柱从 0% 平滑剪开摊平到 100%
+      state.unroll = smoothstep(prog / 0.82);
+      state.targetYaw = -0.50 + 0.42 * state.unroll;
+      syncUI();
+    }else if(state.step === 6){
+      state.phiDeg = 10 + 50 * Math.sin(prog * Math.PI * 0.5);
+      syncUI();
+    }
+
+    if(state.stepTime >= dur){
+      if(state.step < STEPS.length - 1){
+        setStep(state.step + 1, true);
+      }else{
+        state.playing = false;
+        updatePlayBtn();
+      }
+    }
+  }
+
+  /* ============================================================
+     8. 事件绑定
+     ============================================================ */
+  function initUI(){
+    var nav = $("stepNav");
+    var dots = $("subDots");
+    STEPS.forEach(function(st, idx){
+      var btn = document.createElement("button");
+      btn.className = "step-tab" + (idx === 0 ? " active" : "");
+      btn.innerHTML = '<span class="num">' + (idx + 1) + '</span><div><div class="st-name">' + st.name + '</div><div class="st-sub">' + st.tag + "</div></div>";
+      btn.addEventListener("click", function(){ setStep(idx, false); });
+      nav.appendChild(btn);
+
+      var d = document.createElement("button");
+      d.className = "subdot" + (idx === 0 ? " on" : "");
+      d.textContent = String(idx + 1);
+      d.title = st.name;
+      d.addEventListener("click", function(){ setStep(idx, false); });
+      dots.appendChild(d);
+    });
+
+    $("btnPlay").addEventListener("click", function(){
+      state.playing = !state.playing;
+      if(state.playing && state.step === STEPS.length - 1 && state.stepTime >= STEPS[state.step].duration){
+        setStep(0, true);
+      }
+      updatePlayBtn();
+    });
+    $("btnReplay").addEventListener("click", function(){
+      setStep(0, true);
+      state.playing = true;
+      updatePlayBtn();
+    });
+
+    // 顶部投影模式切换
+    document.querySelectorAll(".mode-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.playing = false; updatePlayBtn();
+        state.kind = btn.dataset.kind;
+        syncUI();
+      });
+    });
+
+    // 右视窗通道切换
+    document.querySelectorAll(".chan-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.rightChan = btn.dataset.chan;
+        syncUI();
+      });
+    });
+
+    // 剪开摊平滑块 & 纬度滑块
+    $("slUnroll").addEventListener("input", function(e){
+      state.playing = false; updatePlayBtn();
+      state.unroll = Number(e.target.value) / 100;
+      if(state.unroll > 0.02) state.showCyl = true;
+      $("chkCyl").checked = state.showCyl;
+      syncUI();
+    });
+    $("slPhi").addEventListener("input", function(e){
+      state.playing = false; updatePlayBtn();
+      state.phiDeg = Number(e.target.value);
+      syncUI();
+    });
+
+    $("chkTissotGrid").addEventListener("change", function(e){ state.showTissotGrid = e.target.checked; });
+    $("chkCyl").addEventListener("change", function(e){ state.showCyl = e.target.checked; });
+
+    // 2% 底线挑战按钮
+    $("btnJudge").addEventListener("click", function(){
+      var err = mercAreaErrPct(state.phiDeg * DEG);
+      var ok = Math.abs(err - 2.0) <= 0.25;
+      var v = $("chVerdict");
+      if(ok){
+        v.className = "challenge-verdict ok";
+        v.textContent = "✓ 合格！φ = " + state.phiDeg.toFixed(1) + "° 处墨卡托面积税 = " + err.toFixed(2) + "%（理论精确值 8.05°），盖章通过！";
+        $("stamp").classList.add("on");
+      }else{
+        v.className = "challenge-verdict no";
+        v.textContent = (err < 1.75)
+          ? "✗ 偏南了：此刻面积误差仅 " + err.toFixed(2) + "%，往北（高纬）再拖一点。"
+          : "✗ 偏北了：此刻面积误差高达 " + err.toFixed(2) + "%，往赤道（低纬）方向回调。";
+        $("stamp").classList.remove("on");
+      }
+    });
+    $("btnResetCh").addEventListener("click", function(){
+      state.playing = false; updatePlayBtn();
+      state.kind = "merc"; state.rightChan = "map"; state.phiDeg = 30.0;
+      $("stamp").classList.remove("on");
+      $("chVerdict").className = "challenge-verdict";
+      $("chVerdict").textContent = "已切换到墨卡托 30°N，往低纬拖动寻找 2% 面积底线！";
+      syncUI();
+    });
+    $("btnGoto60").addEventListener("click", function(){
+      state.playing = false; updatePlayBtn();
+      state.kind = "merc"; state.phiDeg = 60.0;
+      $("stamp").classList.remove("on");
+      syncUI();
+    });
+
+    // 右图上下拖动改纬度 φ（直接可交互！）
+    var dragging2d = false;
+    function updatePhiFrom2D(e){
+      if(state.rightChan === "curve") return;
+      var rect = canvas2d.getBoundingClientRect();
+      var relY = (e.clientY - rect.top) / rect.height;
+      // 顶部≈75°N，中线≈0°
+      var deg = Math.max(0, Math.min(75, (0.52 - relY) / 0.44 * 75));
+      state.playing = false; updatePlayBtn();
+      state.phiDeg = Math.round(deg * 10) / 10;
+      syncUI();
+    }
+    canvas2d.addEventListener("pointerdown", function(e){
+      dragging2d = true;
+      if(canvas2d.setPointerCapture) canvas2d.setPointerCapture(e.pointerId);
+      updatePhiFrom2D(e);
+    });
+    canvas2d.addEventListener("pointermove", function(e){
+      if(!dragging2d) return;
+      updatePhiFrom2D(e);
+    });
+    function end2d(){ dragging2d = false; }
+    canvas2d.addEventListener("pointerup", end2d);
+    canvas2d.addEventListener("pointercancel", end2d);
+
+    // 左图 3D 拖拽旋转 + 滚轮缩放
+    var dragging3d = false, lx = 0, ly = 0;
+    canvas3d.addEventListener("pointerdown", function(e){
+      dragging3d = true; lx = e.clientX; ly = e.clientY;
+      canvas3d.classList.add("dragging");
+      if(canvas3d.setPointerCapture) canvas3d.setPointerCapture(e.pointerId);
+    });
+    canvas3d.addEventListener("pointermove", function(e){
+      if(!dragging3d) return;
+      var dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(-0.55, Math.min(1.25, state.targetPitch + dy * 0.007));
+    });
+    function end3d(){ dragging3d = false; canvas3d.classList.remove("dragging"); }
+    canvas3d.addEventListener("pointerup", end3d);
+    canvas3d.addEventListener("pointercancel", end3d);
+    canvas3d.addEventListener("wheel", function(e){
+      e.preventDefault();
+      state.camDist = Math.max(3.4, Math.min(8.8, state.camDist + e.deltaY * 0.0022));
+    }, {passive: false});
+
+    // 扩展标签与翻盖测验
+    document.querySelectorAll(".extra-tabs .sketch-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var target = btn.dataset.pane;
+        document.querySelectorAll(".extra-tabs .sketch-btn").forEach(function(b){
+          var act = (b === btn);
+          b.classList.toggle("active-pill", act);
+          b.setAttribute("aria-selected", act ? "true" : "false");
+        });
+        document.querySelectorAll(".extra-pane").forEach(function(p){
+          p.classList.toggle("on", p.id === target);
+        });
+      });
+    });
+
+    document.querySelectorAll(".q-card").forEach(function(card){
+      var ans = Number(card.dataset.ans);
+      var opts = card.querySelectorAll(".opt");
+      var verdict = card.querySelector(".q-verdict");
+      var flap = card.querySelector(".flap");
+      opts.forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var picked = Number(btn.dataset.idx);
+          opts.forEach(function(o){ o.classList.remove("right", "wrong"); });
+          var ok = (picked === ans);
+          btn.classList.add(ok ? "right" : "wrong");
+          verdict.className = "q-verdict " + (ok ? "ok" : "no");
+          verdict.textContent = ok ? "✓ 猜对了！已自动翻开解析。" : "✗ 再核对一下解析，抓住公式几何意义。";
+          flap.classList.add("open");
+        });
+      });
+      flap.addEventListener("click", function(){ flap.classList.toggle("open"); });
+    });
+
+    // 底部字幕轨与快捷键
+    $("btnSubPrev").addEventListener("click", function(){ setStep(state.step - 1, false); });
+    $("btnSubNext").addEventListener("click", function(){ setStep(state.step + 1, false); });
+    $("btnSubToggle").addEventListener("click", function(){ state.subOn = !state.subOn; syncUI(); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA")) return;
+      if(ev.key === "ArrowLeft") setStep(state.step - 1, false);
+      else if(ev.key === "ArrowRight") setStep(state.step + 1, false);
+      else if(ev.key === "c" || ev.key === "C"){ state.subOn = !state.subOn; syncUI(); }
+    });
+  }
+
+  /* ============================================================
+     9. 主循环
+     ============================================================ */
+  var lastTs = performance.now();
+  function loop(now){
+    var dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if(!document.hidden){
+      stepAnimation(dt);
+      draw3D(now);
+      draw2D();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  initUI();
+  setStep(2, false); // 默认展示第 3 步（球+切圆柱+2D展开图同屏完整可见），点击自动连播从第 1 步开始
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

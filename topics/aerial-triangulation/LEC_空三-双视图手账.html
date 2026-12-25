@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空三解算 · 无人机倾斜摄影双视图手账交互讲义</title>
+<style>
+  :root{
+    --paper:#FBF6EC;
+    --paper-card:#FFFDF8;
+    --paper-soft:#F4ECDC;
+    --ink:#2C1E14;
+    --ink-soft:#664D3B;
+    --ink-muted:#8C7560;
+    --line:#DFCFAF;
+    --red:#C24D38;
+    --red-soft:#FBE9E5;
+    --blue:#2A5D8F;
+    --blue-soft:#E8F1F8;
+    --green:#2F7A52;
+    --green-soft:#E7F5ED;
+    --gold:#C88428;
+    --gold-soft:#FDF3DF;
+    --purple:#6B4E8A;
+    --purple-soft:#F2ECF8;
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Courier New",monospace;
+    --sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    --serif:"Songti SC","STSong",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;padding:0;
+    background:#EDE2CE;
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  body{
+    background-image:radial-gradient(rgba(130,104,76,0.18) 1px,transparent 1px);
+    background-size:18px 18px;
+    padding:14px 14px 86px;
+  }
+
+  .notebook{
+    max-width:1320px;
+    margin:0 auto;
+    background:var(--paper);
+    border:1.5px solid #C8B493;
+    border-radius:16px;
+    box-shadow:0 14px 36px rgba(68,45,22,0.16),inset 0 0 0 1px rgba(255,255,255,0.65);
+    position:relative;
+    overflow:hidden;
+  }
+  .notebook::before{
+    content:"";
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:26px;
+    background:linear-gradient(90deg,#E6D8BE 0%,#F3E9D6 72%,transparent 100%);
+    border-right:1px dashed #CDB997;
+    pointer-events:none;
+    z-index:1;
+  }
+  .rings{
+    position:absolute;left:5px;top:36px;bottom:36px;width:16px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    pointer-events:none;z-index:2;
+  }
+  .ring{
+    width:15px;height:8px;border-radius:6px;
+    background:linear-gradient(180deg,#8A7968 0%,#4F4236 60%,#A89682 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,0.3);
+  }
+  .inner{padding:18px 24px 24px 42px;position:relative;z-index:3;}
+
+  /* 顶部标题区 */
+  .topbar{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:12px;padding-bottom:12px;border-bottom:1.5px dashed var(--line);
+  }
+  .title-wrap{display:flex;align-items:center;gap:12px;min-width:260px;}
+  .badge-icon{
+    width:42px;height:42px;border-radius:11px;
+    background:var(--paper-card);border:1.8px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.15);flex-shrink:0;
+  }
+  h1{margin:0;font-size:21px;font-weight:800;letter-spacing:0.3px;line-height:1.25;}
+  h1 small{font-size:12.5px;font-weight:600;color:var(--blue);margin-left:8px;}
+  .subtitle{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .top-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+
+  /* 按钮 */
+  .btn{
+    appearance:none;border:1.5px solid var(--ink);background:var(--paper-card);
+    color:var(--ink);font-family:var(--sans);font-size:12.5px;font-weight:700;
+    padding:6px 12px;border-radius:9px;cursor:pointer;
+    box-shadow:2px 2px 0 rgba(44,30,20,0.14);
+    transition:transform .1s ease,background .15s ease,box-shadow .1s ease;
+    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  }
+  .btn:hover{background:#FFF7E8;}
+  .btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(44,30,20,0.14);}
+  .btn.primary{background:var(--gold-soft);border-color:var(--gold);color:#7E4F0E;}
+  .btn.primary.playing{background:var(--red-soft);border-color:var(--red);color:var(--red);}
+  .btn.dark{background:var(--ink);color:#FFFDF8;}
+  .btn.small{padding:4px 9px;font-size:11.5px;border-radius:7px;box-shadow:1px 1px 0 rgba(44,30,20,0.12);}
+  .btn.on{background:var(--ink);color:#FFFDF8;}
+
+  /* 7步导航条 */
+  .stepper{
+    display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:7px;margin:12px 0 14px;
+  }
+  .step-pill{
+    border:1.5px solid var(--line);background:var(--paper-soft);
+    border-radius:10px;padding:7px 8px;cursor:pointer;text-align:left;
+    transition:all .15s ease;display:flex;align-items:center;gap:7px;min-width:0;
+  }
+  .step-pill:hover{border-color:var(--ink-soft);background:#FFF9EE;}
+  .step-pill.active{
+    background:var(--paper-card);border-color:var(--ink);
+    box-shadow:2px 2px 0 rgba(44,30,20,0.16);
+  }
+  .step-num{
+    width:21px;height:21px;border-radius:50%;flex-shrink:0;
+    background:#E5D7BC;color:var(--ink-soft);
+    font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  }
+  .step-pill.active .step-num{background:var(--red);color:#FFF;}
+  .step-meta{min-width:0;}
+  .step-title{font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .step-sub{font-size:10.5px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* 双视窗核心舞台 */
+  .stage-card{
+    background:var(--paper-card);border:1.6px solid #C8B493;border-radius:14px;
+    padding:12px 14px 14px;position:relative;
+    box-shadow:0 4px 14px rgba(68,45,22,0.06);
+  }
+  .washi{
+    position:absolute;top:-8px;right:48px;width:96px;height:18px;
+    background:rgba(42,93,143,0.22);border-left:2px dashed rgba(42,93,143,0.45);
+    border-right:2px dashed rgba(42,93,143,0.45);transform:rotate(-2deg);pointer-events:none;
+  }
+  .stage-head{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:10px;
+  }
+  .stage-headline{font-size:15px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .stage-headline .step-tag{
+    font-size:11px;padding:2px 8px;border-radius:999px;
+    background:var(--red-soft);color:var(--red);border:1px solid rgba(194,77,56,0.35);
+  }
+  .stage-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+
+  .dual-grid{display:grid;grid-template-columns:1.06fr 1fr;gap:12px;align-items:stretch;}
+  .viewport{
+    border:1.5px solid #D3C1A3;border-radius:12px;background:#FCF9F2;
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+  }
+  .viewport.right-vp{border-color:#D8A89D;background:#FFFDF9;}
+  .vp-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px 11px;background:var(--paper-soft);border-bottom:1px dashed var(--line);
+    font-size:12px;font-weight:800;color:var(--ink);
+  }
+  .viewport.right-vp .vp-head{background:#FAF0EC;border-bottom-color:#E7C7BF;}
+  .vp-hint{font-size:11px;font-weight:600;color:var(--ink-muted);}
+  .vp-toolbar{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+    padding:6px 10px;background:#FAF5EA;border-bottom:1px solid #EAE0CC;font-size:11.5px;
+  }
+  .vp-tabs{display:flex;gap:4px;flex-wrap:wrap;}
+  .vp-tab{
+    border:1px solid #CBB89A;background:#FFFDF8;color:var(--ink-soft);
+    font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;cursor:pointer;
+  }
+  .vp-tab.active{background:var(--red);color:#FFF;border-color:var(--red);}
+  .slider-inline{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink-soft);}
+  .slider-inline input[type=range]{width:112px;accent-color:var(--red);cursor:pointer;}
+
+  .canvas-box{position:relative;width:100%;height:390px;background:#FCF9F2;}
+  .canvas-box canvas{width:100%;height:100%;display:block;touch-action:none;}
+  .canvas-box.grab{cursor:grab;}
+  .canvas-box.grabbing{cursor:grabbing;}
+  .canvas-box.ew{cursor:ew-resize;}
+
+  .vp-foot{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+    padding:6px 10px;background:#FAF5EA;border-top:1px dashed var(--line);
+    font-size:11.5px;color:var(--ink-soft);
+  }
+  .legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle;}
+  .mono{font-family:var(--mono);}
+
+  /* 三栏公式推导卡（几何直觉 → 数学公式 → 实时数值代入） */
+  .formula-strip{
+    display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;margin-top:12px;
+  }
+  .f-box{
+    background:#FAF4E6;border:1.3px solid #DAC9A9;border-radius:10px;padding:10px 12px;
+  }
+  .f-box.math{background:#F5F8FC;border-color:#BFD3E6;}
+  .f-box.live{background:#FFF8EE;border-color:#E5C690;}
+  .f-label{
+    font-size:11px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;
+    margin-bottom:4px;display:flex;align-items:center;gap:5px;
+  }
+  .f-box .f-label{color:var(--ink-soft);}
+  .f-box.math .f-label{color:var(--blue);}
+  .f-box.live .f-label{color:#9E6212;}
+  .f-body{font-size:12.5px;color:var(--ink);line-height:1.58;}
+  .eq-line{
+    font-family:var(--mono);font-size:12.5px;font-weight:700;color:#1A3D5F;
+    background:rgba(255,255,255,0.82);border:1px solid #CFE0F0;border-radius:6px;
+    padding:4px 8px;margin:4px 0;display:block;word-break:break-word;
+  }
+  .kpi-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;}
+  .kpi-chip{
+    font-family:var(--mono);font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;
+    background:#FFFDF8;border:1px solid #DFCFAF;color:var(--ink);
+  }
+  .kpi-chip.ok{background:var(--green-soft);border-color:#98CFAF;color:var(--green);}
+  .kpi-chip.bad{background:var(--red-soft);border-color:#E5B1A7;color:var(--red);}
+
+  /* 交互控制带 */
+  .control-bar{
+    display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:10px;margin-top:10px;
+    background:#FAF4E6;border:1.3px dashed #CDB997;border-radius:11px;padding:10px 12px;
+  }
+  .ctrl-item label{
+    display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px;
+  }
+  .ctrl-item input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;}
+  .ctrl-note{font-size:11px;color:var(--ink-muted);margin-top:2px;}
+
+  /* 下半区两栏：左挑战 + 右自测，再下工程选型表 */
+  .lower-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:14px;margin-top:16px;}
+  .panel{
+    background:var(--paper-card);border:1.5px solid #C8B493;border-radius:13px;
+    padding:14px 16px;position:relative;
+  }
+  .panel h2{
+    margin:0 0 8px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:7px;
+    border-bottom:1.5px dashed var(--line);padding-bottom:7px;
+  }
+  .panel p{margin:0 0 8px;font-size:13px;color:var(--ink-soft);}
+
+  /* 挑战读数表与红色印章 */
+  .ch-table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 10px;}
+  .ch-table th,.ch-table td{
+    border-bottom:1px solid #E8DBC3;padding:5px 6px;text-align:left;
+  }
+  .ch-table th{font-size:11.5px;color:var(--ink-muted);font-weight:700;}
+  .ch-table td.val{font-family:var(--mono);font-weight:700;}
+  .ch-table td.ok{color:var(--green);}
+  .ch-table td.bad{color:var(--red);}
+
+  .challenge-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;}
+  .verdict-box{
+    font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:8px;
+    background:#FAF4E6;border:1px solid #E0CFAF;color:var(--ink-soft);flex:1;
+  }
+  .verdict-box.ok{background:var(--green-soft);border-color:#98CFAF;color:var(--green);}
+  .verdict-box.bad{background:var(--red-soft);border-color:#E5B1A7;color:var(--red);}
+
+  .stamp{
+    width:82px;height:82px;border-radius:50%;border:3px double var(--red);
+    color:var(--red);font-weight:900;font-size:13.5px;line-height:1.2;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    transform:rotate(-14deg) scale(1.45);opacity:0.14;flex-shrink:0;
+    transition:transform .42s cubic-bezier(.2,1.5,.4,1),opacity .25s ease;
+    background:rgba(194,77,56,0.04);user-select:none;
+  }
+  .stamp.on{transform:rotate(-14deg) scale(1);opacity:0.95;}
+
+  /* 3D 翻盖预测卡 */
+  .quiz-list{display:flex;flex-direction:column;gap:10px;}
+  .quiz-item{
+    border:1.3px solid #DFCFAF;border-radius:10px;padding:9px 11px;background:#FCF9F2;
+  }
+  .quiz-q{font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px;}
+  .quiz-opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+  .q-opt{
+    border:1.3px solid #CDB997;background:#FFFDF8;color:var(--ink);
+    font-size:12px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;
+  }
+  .q-opt:hover{border-color:var(--ink);}
+  .q-opt.right{background:var(--green-soft);border-color:var(--green);color:var(--green);}
+  .q-opt.wrong{background:var(--red-soft);border-color:var(--red);color:var(--red);}
+  .flap{perspective:900px;cursor:pointer;}
+  .flap-inner{
+    position:relative;transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.4,.1,.2,1);
+    min-height:46px;
+  }
+  .flap.open .flap-inner{transform:rotateX(180deg);}
+  .flap-face{
+    position:relative;backface-visibility:hidden;
+    background:#F4ECDC;border:1px dashed #CDB997;border-radius:7px;
+    padding:6px 9px;font-size:12px;color:var(--ink-soft);
+  }
+  .flap-face.back{
+    position:absolute;inset:0;transform:rotateX(180deg);
+    background:#FFFDF8;border:1px solid var(--gold);color:var(--ink);
+    overflow:auto;
+  }
+  .flap.open .flap-face.front{visibility:hidden;}
+  .flap.open .flap-face.back{position:relative;}
+
+  /* 工程选型与全流程表 */
+  .eng-panel{margin-top:14px;}
+  .eng-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;}
+  .eng-table th,.eng-table td{
+    border:1px solid #E2D4BA;padding:7px 9px;text-align:left;vertical-align:top;
+  }
+  .eng-table th{background:#F4ECDC;color:var(--ink);font-weight:800;}
+  .eng-table tr:nth-child(even) td{background:#FCF9F2;}
+  .tag-pill{
+    display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);border:1px solid #BED5EA;
+  }
+  .tag-pill.green{background:var(--green-soft);color:var(--green);border-color:#A8D7BE;}
+  .tag-pill.gold{background:var(--gold-soft);color:#8D5B12;border-color:#E5C690;}
+
+  .glossary-grid{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px;
+  }
+  .g-card{
+    background:#FAF4E6;border:1px solid #DFCFAF;border-radius:9px;padding:8px 10px;font-size:12px;
+  }
+  .g-card b{color:var(--red);display:block;margin-bottom:2px;font-size:12.5px;}
+
+  /* 底部实时字幕条 */
+  .subbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(251,246,236,0.96);
+    border-top:1.8px solid var(--ink);
+    box-shadow:0 -6px 22px rgba(44,30,20,0.16);
+    backdrop-filter:blur(6px);
+  }
+  .subbar.collapsed .sub-center,.subbar.collapsed .sub-dots{display:none;}
+  .subbar.collapsed .sub-inner{justify-content:flex-end;}
+  .sub-inner{
+    max-width:1320px;margin:0 auto;padding:8px 16px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .sub-dots{display:flex;gap:5px;flex-shrink:0;}
+  .sub-dot{
+    width:24px;height:24px;border-radius:50%;border:1.4px solid var(--ink-muted);
+    background:transparent;color:var(--ink-soft);font-size:11.5px;font-weight:800;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .sub-dot.active{background:var(--ink);color:#FFFDF8;border-color:var(--ink);}
+  .sub-center{flex:1;min-width:0;}
+  .sub-line{font-size:13.5px;font-weight:600;color:var(--ink);}
+  .sub-line b{color:var(--red);}
+  .sub-num{font-family:var(--mono);font-size:11.5px;color:#9B6514;margin-top:1px;}
+  .sub-ctl{display:flex;gap:6px;flex-shrink:0;}
+
+  @media (max-width:1060px){
+    .stepper{grid-template-columns:repeat(4,minmax(0,1fr));}
+    .dual-grid,.formula-strip,.control-bar,.lower-grid{grid-template-columns:1fr;}
+    .glossary-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .canvas-box{height:340px;}
+  }
+  @media print{
+    body{background:#FFF;padding:0;}
+    .notebook{box-shadow:none;border:1px solid #CCC;}
+    .subbar,.top-actions,.vp-toolbar{display:none !important;}
+    .flap-face.front{display:none;}
+    .flap-face.back{position:relative;transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="notebook">
+  <div class="rings" aria-hidden="true">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+  </div>
+
+  <div class="inner">
+    <!-- 顶部标题栏 -->
+    <div class="topbar">
+      <div class="title-wrap">
+        <div class="badge-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <rect x="4" y="6" width="9" height="6" rx="1.5" stroke="#2C1E14" stroke-width="2"/>
+            <rect x="19" y="6" width="9" height="6" rx="1.5" stroke="#2C1E14" stroke-width="2"/>
+            <line x1="8.5" y1="12" x2="16" y2="26" stroke="#C88428" stroke-width="2"/>
+            <line x1="23.5" y1="12" x2="16" y2="26" stroke="#2A5D8F" stroke-width="2"/>
+            <circle cx="16" cy="26" r="3.2" fill="#C24D38" stroke="#2C1E14" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>空三解算 · 无人机倾斜摄影双视图手账交互讲义 <small>3D 光束空间交会 × 2D 像平面重投影显微镜</small></h1>
+          <div class="subtitle">7 步渐进拆解「共线方程 → 多视同名点 → POS 初值错开 → 相对定向与交会角 → 像素重投影误差 → LM 光束法平差与 Schur 补 → 稀疏点云交付」。</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn primary" id="btnAutoPlay">▶ 7 步自动连播</button>
+        <button class="btn" id="btnResetAll">↺ 重置默认态</button>
+      </div>
+    </div>
+
+    <!-- 7步渐进导航 -->
+    <div class="stepper" id="stepper">
+      <button class="step-pill" data-step="0"><span class="step-num">1</span><span class="step-meta"><div class="step-title">共线铁律</div><div class="step-sub">p·C·P 三点共线</div></span></button>
+      <button class="step-pill" data-step="1"><span class="step-num">2</span><span class="step-meta"><div class="step-title">多视同名点</div><div class="step-sub">SIFT + RANSAC</div></span></button>
+      <button class="step-pill" data-step="2"><span class="step-num">3</span><span class="step-meta"><div class="step-title">POS 初值错开</div><div class="step-sub">光线异面 d=0.18m</div></span></button>
+      <button class="step-pill" data-step="3"><span class="step-num">4</span><span class="step-meta"><div class="step-title">相对定向</div><div class="step-sub">共面条件 · θ=65°</div></span></button>
+      <button class="step-pill" data-step="4"><span class="step-num">5</span><span class="step-meta"><div class="step-title">重投影误差</div><div class="step-sub">像方像素差 e_ij</div></span></button>
+      <button class="step-pill" data-step="5"><span class="step-num">6</span><span class="step-meta"><div class="step-title">光束法平差</div><div class="step-sub">LM 7次 + Schur补</div></span></button>
+      <button class="step-pill" data-step="6"><span class="step-num">7</span><span class="step-meta"><div class="step-title">稀疏点云</div><div class="step-sub">空三交付→实景三维</div></span></button>
+    </div>
+
+    <!-- 核心双视窗舞台 -->
+    <div class="stage-card">
+      <div class="washi" aria-hidden="true"></div>
+      <div class="stage-head">
+        <div class="stage-headline">
+          <span class="step-tag" id="stepTag">第 3 步 / 共 7 步</span>
+          <span id="stepHeading">③ POS 初值错开：航向角偏 Δκ 时，两条同名光线在三维空间异面错开</span>
+        </div>
+        <div class="stage-quick">
+          <button class="btn small" id="btnRunBA">⚡ 演示 LM 7 次迭代</button>
+          <button class="btn small" id="btnZeroYaw">🎯 一键归零 Δκ=0°</button>
+        </div>
+      </div>
+
+      <div class="dual-grid">
+        <!-- 左视窗：3D 无人机倾斜摄影与光束空间交会 -->
+        <div class="viewport left-vp">
+          <div class="vp-head">
+            <span>左视窗 · 3D 无人机光束与空间交会（物方空间）</span>
+            <span class="vp-hint">拖拽旋转 3D 视角 · 滚轮缩放</span>
+          </div>
+          <div class="vp-toolbar">
+            <span>🎥 金线=光束 · 红虚线=错开 d · 绿点=GCP</span>
+            <div class="slider-inline">
+              <span>C2 航向误差 Δκ</span>
+              <input type="range" id="yawTopSlider" min="-6" max="6" step="0.05" value="4.0">
+              <span class="mono" id="yawTopVal">4.00°</span>
+            </div>
+          </div>
+          <div class="canvas-box grab" id="leftBox">
+            <canvas id="cv3d"></canvas>
+          </div>
+          <div class="vp-foot">
+            <div>
+              <span class="legend-dot" style="background:#C88428"></span>主光线
+              <span class="legend-dot" style="background:#C24D38;margin-left:8px"></span>错开/残差
+              <span class="legend-dot" style="background:#2A5D8F;margin-left:8px"></span>相机视锥
+              <span class="legend-dot" style="background:#2F7A52;margin-left:8px"></span>控制点 GCP
+            </div>
+            <div class="mono" id="leftReadout">Δκ = 4.00° · 错开 d = 0.14 m</div>
+          </div>
+        </div>
+
+        <!-- 右视窗：2D 像平面显微镜 / LM收敛曲线 / 交会角精度 -->
+        <div class="viewport right-vp">
+          <div class="vp-head">
+            <span>右视窗 · 像平面重投影显微镜与平差分析</span>
+            <span class="vp-hint" id="rightHint">左右拖动蓝点直接校准 C2 航向角 Δκ</span>
+          </div>
+          <div class="vp-toolbar">
+            <div class="vp-tabs" id="rightTabs">
+              <button class="vp-tab active" data-mode="sensor">C2 像平面显微镜</button>
+              <button class="vp-tab" data-mode="ba">LM 收敛与 Schur 补</button>
+              <button class="vp-tab" data-mode="angle">交会角与高程误差</button>
+            </div>
+            <div class="mono" id="rightQuickStat" style="color:var(--ink-soft);font-weight:700;">e = 27.93 px</div>
+          </div>
+          <div class="canvas-box ew" id="rightBox">
+            <canvas id="cv2d"></canvas>
+          </div>
+          <div class="vp-foot">
+            <div id="rightLegend">红叉=观测 p₂ · 蓝圆=反投点 · 绿圈=1.0 px 合格带</div>
+            <div class="mono" id="rightFootStat">LM 迭代 1/7 · RMSE 2.15 px</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三栏结构化公式推导框 -->
+      <div class="formula-strip">
+        <div class="f-box">
+          <div class="f-label">① 空间与几何直觉</div>
+          <div class="f-body" id="fIntuition"></div>
+        </div>
+        <div class="f-box math">
+          <div class="f-label">② 核心数学公式与未知数</div>
+          <div class="f-body" id="fMath"></div>
+        </div>
+        <div class="f-box live">
+          <div class="f-label">③ 当前状态实时数值代入</div>
+          <div class="f-body" id="fLive"></div>
+        </div>
+      </div>
+
+      <!-- 联动参数调节带 -->
+      <div class="control-bar">
+        <div class="ctrl-item">
+          <label><span>C2 航向角误差 Δκ（联动左右视窗与挑战）</span><span class="mono" id="lblYaw">4.00°</span></label>
+          <input type="range" id="slYaw" min="-6" max="6" step="0.05" value="4.0">
+          <div class="ctrl-note">真实无人机 POS 初值常带 1°–5° 姿态偏差；观察 Δκ→0° 时三维错开 d 与像方像素差 e 如何同步归零。</div>
+        </div>
+        <div class="ctrl-item">
+          <label><span>LM 光束法平差迭代步（第 6 步）</span><span class="mono" id="lblIter">Iter 1 / 7</span></label>
+          <input type="range" id="slIter" min="0" max="6" step="1" value="0">
+          <div class="ctrl-note">拖动查看 Levenberg-Marquardt 从 RMSE 2.15 px 收敛到 0.28 px 时 12 个加密点残差箭头的收缩。</div>
+        </div>
+        <div class="ctrl-item">
+          <label><span>基线宽度缩放（影响交会角 θ）</span><span class="mono" id="lblBase">θ = 65.0°</span></label>
+          <input type="range" id="slBase" min="0.35" max="1.45" step="0.02" value="1.0">
+          <div class="ctrl-note">缩短基线会让交会角 θ 变尖，导致高程误差 1/sinθ 急剧放大——理解航向重叠度与基高比 B/H 的权衡。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下半区：动手达标挑战 + 翻盖自测卡 -->
+    <div class="lower-grid">
+      <div class="panel">
+        <h2>🎯 动手达标：把 C2 航向角校准进 1.0 px 合格带</h2>
+        <p>假设相机 <b>C1</b> 位姿已知且精确，<b>C2</b> 带着 POS 初值误差导致同名光线在物点 <b>P</b> 处异面错开。请拖动下方滑块（或直接在右视窗「像平面显微镜」拖动蓝点），把重投影误差压到 <b>&lt; 1.0 px</b> 后点击判定。</p>
+
+        <div style="display:flex;align-items:center;gap:10px;margin:8px 0;">
+          <span style="font-size:12px;font-weight:700;white-space:nowrap;">C2 航向误差 Δκ</span>
+          <input type="range" id="chSlider" min="-6" max="6" step="0.02" value="4.0" style="flex:1;accent-color:var(--red);">
+          <span class="mono" id="chYawVal" style="font-weight:800;color:var(--red);min-width:56px;text-align:right;">4.00°</span>
+        </div>
+
+        <table class="ch-table">
+          <thead>
+            <tr><th>测绘质检指标</th><th>当前实时值</th><th>合格红线</th></tr>
+          </thead>
+          <tbody id="chBody"></tbody>
+        </table>
+
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="btn primary" id="btnJudge">✓ 验收判定</button>
+          <button class="btn" id="btnResetCh">↺ 重置误差 (4.0°)</button>
+        </div>
+
+        <div class="challenge-foot">
+          <div class="verdict-box" id="chVerdict">当前尚未验收：试着把 Δκ 调到 ±0.14° 以内，观察右视窗蓝点落入绿色 1.0 px 合格圈。</div>
+          <div class="stamp" id="stamp">空三<br>合格</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>💡 先猜一把 · 翻盖自测（点选项即判对错并翻开依据）</h2>
+        <p>这三道题分别卡住学生学空三最容易混淆的三个核心概念：<b>同名点本质</b>、<b>目标函数单位</b>、<b>空三交付物</b>。</p>
+
+        <div class="quiz-list">
+          <div class="quiz-item" data-ans="0">
+            <div class="quiz-q">Q1 · 两张倾斜航片上的「同名点」p₁、p₂ 对应什么？</div>
+            <div class="quiz-opts">
+              <button class="q-opt">同一物点 P 的不同影像像点</button>
+              <button class="q-opt">同一台相机的连续曝光</button>
+              <button class="q-opt">两个高程相同的不同地物</button>
+            </div>
+            <div class="flap">
+              <div class="flap-inner">
+                <div class="flap-face front">👇 先选一个答案，再点卡片翻看几何依据</div>
+                <div class="flap-face back"><b>几何依据：</b>同名点 = 同一个三维地物点 P 在两台（或多台）相机像平面上的投影落点。它是把孤立航片锁成刚性摄影测量网的锁链——一物多像，才能三角交会。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quiz-item" data-ans="1">
+            <div class="quiz-q">Q2 · 光束法平差（BA）最小化的目标函数，单位是什么？</div>
+            <div class="quiz-opts">
+              <button class="q-opt">米（三维光线距离）</button>
+              <button class="q-opt">像素（像方重投影误差）</button>
+              <button class="q-opt">度（航向角残差）</button>
+            </div>
+            <div class="flap">
+              <div class="flap-inner">
+                <div class="flap-face front">👇 先选一个答案，再点卡片翻看数学依据</div>
+                <div class="flap-face back"><b>数学依据：</b>空三的直接观测量是影像上的像点坐标 (x, y)（噪声近似各向同性高斯分布，单位为像素）。把三维点反投回像平面算像素残差平方和，才是最大似然估计（MLE）。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quiz-item" data-ans="2">
+            <div class="quiz-q">Q3 · 空三解算完成后，最核心的交付成果是什么？</div>
+            <div class="quiz-opts">
+              <button class="q-opt">带纹理的实景三维 Mesh 模型</button>
+              <button class="q-opt">数字正射影像（DOM）</button>
+              <button class="q-opt">每张影像的 6 外方位元素 + 稀疏加密点云</button>
+            </div>
+            <div class="flap">
+              <div class="flap-inner">
+                <div class="flap-face front">👇 先选一个答案，再点卡片翻看工程依据</div>
+                <div class="flap-face back"><b>工程依据：</b>空三只输出每张照片精确的 6 个外方位元素 (Xs,Ys,Zs,ω,φ,κ)（及自检校内参）和稀疏加密点云。后续的 MVS 密集点云、TIN 建网、纹理映射、DOM/DSM 全都建立在这份地基之上。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 测绘/无人机倾斜摄影工程选型与质检指南 -->
+    <div class="panel eng-panel">
+      <h2>🛰️ 无人机倾斜摄影与点云工程指南：空三方案选型与核心术语</h2>
+      <table class="eng-table">
+        <thead>
+          <tr>
+            <th style="width:18%">空三解算模式</th>
+            <th style="width:24%">已知约束与数学特点</th>
+            <th style="width:28%">典型精度与质检红线</th>
+            <th style="width:30%">适用工程场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>自由网空三</b><br><span class="tag-pill">相对定向 + BA</span></td>
+            <td>仅靠同名点 + 弱 POS 初值；内部几何一致，但整体存在平移/旋转/尺度漂移（7 参数相似变换）。</td>
+            <td>相对重投影 RMSE <b>0.3–0.6 px</b>；绝对坐标误差可达米级。</td>
+            <td>快速建模预览、文物/室内局部无 GNSS 场景、相对量测。</td>
+          </tr>
+          <tr>
+            <td><b>像控点约束空三</b><br><span class="tag-pill green">GCP 绝对定向</span></td>
+            <td>在光束法平差中加入高精度地面控制点 GCP 观测方程（高权重），锁死全网绝对坐标与尺度。</td>
+            <td>像方 RMSE <b>&lt; 0.5–1.0 px</b>；检查点平面/高程中误差可达 <b>2–5 cm</b>（1:500 规范）。</td>
+            <td>大比例尺地形图测绘、实景三维中国、高精度工程土方量算。</td>
+          </tr>
+          <tr>
+            <td><b>RTK / PPK 免像控空三</b><br><span class="tag-pill gold">厘米级 POS 紧耦合</span></td>
+            <td>机载双频 RTK/PPK 提供厘米级曝光点坐标 (Xs,Ys,Zs)，直接作为强先验加入 BA 法方程（仍建议布少量检查点）。</td>
+            <td>像方 RMSE <b>&lt; 0.5 px</b>；高程需防焦距 f 标定偏差引起的系统性「碗状变形」。</td>
+            <td>山区/河道/带状公路等布控困难区域、大面积应急测绘。</td>
+          </tr>
+          <tr>
+            <td><b>空三 → 密集点云 → 实景三维</b><br><span class="tag-pill">全链路接力</span></td>
+            <td>空三输出精确位姿 + 稀疏点云 → <b>MVS 多视立体密集匹配</b>逐像素算深度图 → 点云融合 → 三角网 Mesh → 纹理映射。</td>
+            <td>空三若漂移 2 px，密集点云即出现「分层重影」或楼房拉花，必须先过空三质检再跑建模。</td>
+            <td>ContextCapture / Metashape / DJI Terra / COLMAP 标准三维重建流水线。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="glossary-grid">
+        <div class="g-card"><b>外方位元素 (6参数)</b>相机投影中心位置 (Xs,Ys,Zs) 与三姿态角 (ω,φ,κ)，决定每张航片在三维空间的精确位姿。</div>
+        <div class="g-card"><b>内方位元素与畸变</b>焦距 f、像主点 (x₀,y₀) 及径向/切向畸变 (k₁,k₂,p₁,p₂)，常在空三中开启自检校联合平差。</div>
+        <div class="g-card"><b>共面条件 (相对定向)</b>基线向量 B 与两同名光线 r₁、r₂ 的混合积 B·(r₁×r₂)=0，用 5 个元素把双片锁成刚性模型。</div>
+        <div class="g-card"><b>Schur 补分块消元</b>把海量的三维点坐标块 V⁻¹ 先消去，仅求解相机参数小矩阵 S = U − WV⁻¹Wᵀ，提速百倍。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部实时字幕轨 -->
+<div class="subbar" id="subbar">
+  <div class="sub-inner">
+    <div class="sub-dots" id="subDots"></div>
+    <div class="sub-center">
+      <div class="sub-line" id="subLine"></div>
+      <div class="sub-num" id="subNum"></div>
+    </div>
+    <div class="sub-ctl">
+      <button class="btn small" id="btnSubPrev">◀ 上一步</button>
+      <button class="btn small" id="btnSubNext">下一步 ▶</button>
+      <button class="btn small" id="btnVoice" title="1.25倍速中文讲解（快捷键 V）">🔊 语音</button>
+      <button class="btn small" id="btnSubToggle" title="展开/收起字幕（快捷键 C）">字幕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var DEG = Math.PI / 180;
+
+/* ==================== 1. 空三几何与数学内核 ==================== */
+function V(x,y,z){ return {x:x,y:y,z:z}; }
+function add(a,b){ return V(a.x+b.x, a.y+b.y, a.z+b.z); }
+function sub(a,b){ return V(a.x-b.x, a.y-b.y, a.z-b.z); }
+function mul(a,k){ return V(a.x*k, a.y*k, a.z*k); }
+function dot(a,b){ return a.x*b.x + a.y*b.y + a.z*b.z; }
+function cross(a,b){ return V(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x); }
+function len(a){ return Math.sqrt(dot(a,a)); }
+function norm(a){ var l=len(a)||1; return V(a.x/l, a.y/l, a.z/l); }
+
+var P0 = V(0, 0.58, 0);
+var C1_BASE = V(-1.65, 1.85, 1.05);
+var C2_BASE = V(1.80, 1.92, -0.92);
+var C3_BASE = V(0.35, 2.38, 1.72);
+var FPX = 400;          /* 像平面显示等效焦距（像素/单位） */
+var FOCAL_MM = 35;      /* 物理焦距 35mm */
+var BA_SEQ = [2.15, 1.62, 1.08, 0.63, 0.41, 0.31, 0.28];
+
+/* 12个稀疏加密点（其中前3个为地面控制点 GCP 示意） */
+var PTS = [
+  V(0, 0.58, 0),
+  V(-2.1, 0.42, 0.85),  V(2.3, 0.36, -1.15), V(-0.85, 0.34, 2.15),
+  V(1.85, 0.48, 1.75),  V(-1.55, 0.52, -1.75), V(0.35, 0.28, 2.75),
+  V(-2.5, 0.30, -0.55), V(2.55, 0.44, 0.45),  V(-0.25, 0.40, -2.2),
+  V(1.15, 0.26, 2.55),  V(-2.75, 0.36, 1.55)
+];
+var GCP_IDX = [1, 2, 5];
+
+function getCamPos(which, baseScale){
+  var s = baseScale || 1.0;
+  if(which === 1) return V(C1_BASE.x * s, C1_BASE.y, C1_BASE.z * s);
+  if(which === 2) return V(C2_BASE.x * s, C2_BASE.y, C2_BASE.z * s);
+  return V(C3_BASE.x * s, C3_BASE.y, C3_BASE.z * s);
+}
+
+function makePose(C, target, yawErrDeg){
+  var d = norm(sub(target, C));
+  var c = Math.cos(yawErrDeg * DEG), s = Math.sin(yawErrDeg * DEG);
+  var f = V(d.x * c + d.z * s, d.y, -d.x * s + d.z * c);
+  var up0 = V(0, 1, 0);
+  var u = norm(sub(up0, mul(f, dot(up0, f))));
+  var r = norm(cross(f, u));
+  return {f:f, r:r, u:u};
+}
+
+function imagePx(C, pose, P){
+  var d = sub(P, C);
+  var lx = dot(d, pose.r), ly = dot(d, pose.u), lz = dot(d, pose.f);
+  if(lz <= 0.0001) return {u:1e6, v:1e6};
+  return {u: FPX * lx / lz, v: FPX * ly / lz};
+}
+
+function reprojVec(C, target, yawErrDeg){
+  var pe = makePose(C, target, yawErrDeg);
+  var po = makePose(C, target, 0);
+  var a = imagePx(C, pe, target);
+  var b = imagePx(C, po, target);
+  var du = a.u - b.u, dv = a.v - b.v;
+  return {du:du, dv:dv, err:Math.sqrt(du*du + dv*dv)};
+}
+
+function missPoints(yawErrDeg, baseScale){
+  var C1 = getCamPos(1, baseScale);
+  var C2 = getCamPos(2, baseScale);
+  var d1 = norm(sub(P0, C1));
+  var d2 = makePose(C2, P0, yawErrDeg).f;
+  var w = sub(C1, C2);
+  var a = dot(d1, d1), b = dot(d1, d2), c = dot(d2, d2);
+  var d = dot(d1, w), e = dot(d2, w);
+  var den = a * c - b * b;
+  if(den < 1e-9) return {p1:P0, p2:P0, d:0};
+  var t = (b * e - c * d) / den;
+  var s = (a * e - b * d) / den;
+  var p1 = add(C1, mul(d1, t));
+  var p2 = add(C2, mul(d2, s));
+  return {p1:p1, p2:p2, d:len(sub(p1, p2))};
+}
+
+function interAngle(baseScale){
+  var C1 = getCamPos(1, baseScale);
+  var C2 = getCamPos(2, baseScale);
+  var d1 = norm(sub(P0, C1)), d2 = norm(sub(P0, C2));
+  var ang = Math.acos(Math.max(-1, Math.min(1, dot(d1, d2)))) / DEG;
+  return ang > 90 ? 180 - ang : ang;
+}
+
+/* ==================== 2. 7 步教学剧本 ==================== */
+var STEPS = [
+  {
+    short:"① 共线铁律",
+    heading:"① 共线条件方程：像点 p、投影中心 C、物点 P 三点共线",
+    rightMode:"sensor",
+    defaultYaw:0.0,
+    defaultIter:0,
+    cam:{yaw:-0.52, pitch:0.26, dist:7.6, ty:1.05},
+    intuition:"每一张无人机航片本质上都是一束从镜头投影中心 <b>C</b> 射向地面的光线。只要知道焦距 <b>f</b> 和相机 6 个外方位元素，地物点 <b>P</b> 在底片上的像点 <b>p</b> 就被严格锁定在同一直线上。",
+    math:function(){
+      return '<span class="eq-line">x − x₀ = −f · [a₁(X−Xs)+b₁(Y−Ys)+c₁(Z−Zs)] / Z̄</span>'
+        + '<span class="eq-line">y − y₀ = −f · [a₂(X−Xs)+b₂(Y−Ys)+c₂(Z−Zs)] / Z̄</span>'
+        + '每张影像含 <b>6 个外方位未知数</b>：(Xs, Ys, Zs, ω, φ, κ)；旋转矩阵 R(ω,φ,κ) 的元素为 aᵢ, bᵢ, cᵢ。';
+    },
+    sub:"航摄影像的每一束光线都守同一条物理铁律：<b>像点 p、投影中心 C、物点 P 三点共线</b>——空三的全部数学方程都从这里出发。"
+  },
+  {
+    short:"② 多视同名点",
+    heading:"② 多视同名点匹配：一物多像，把孤立航片锁成刚性网",
+    rightMode:"sensor",
+    defaultYaw:0.0,
+    defaultIter:0,
+    cam:{yaw:-0.36, pitch:0.24, dist:8.5, ty:1.08},
+    intuition:"单张照片只能确定一条射线，无法算出地物深度（远的大楼和近的矮墙可能落到同一像素）。无人机以 <b>≥80% 航向重叠</b>拍照，用 <b>SIFT + RANSAC</b> 找出同一物点在不同影像上的像点 <b>p₁, p₂</b>，两根射线才能锁住空间位置。",
+    math:function(){
+      return '<span class="eq-line">p₁(x₁, y₁) ↔ p₂(x₂, y₂)  ⇒  同一物点 P(X, Y, Z)</span>'
+        + '<span class="eq-line">RANSAC 剔除误匹配（基于对极几何 F 矩阵）</span>'
+        + '单像对常提取 <b>300–1000+ 个同名点</b>，构成全网平差的观测方程骨架。';
+    },
+    sub:"倾斜摄影五镜头从多个方向拍摄同一栋建筑：<b>SIFT 提特征 + RANSAC 剔粗差</b>，锁定 <b>368 个</b>高可靠同名点，把两片锁在一起。"
+  },
+  {
+    short:"③ POS 初值错开",
+    heading:"③ POS 初值带误差：航向角偏 Δκ 时，两条同名光线在三维空间异面错开",
+    rightMode:"sensor",
+    defaultYaw:4.0,
+    defaultIter:0,
+    cam:{yaw:-0.56, pitch:0.28, dist:7.4, ty:1.12},
+    intuition:"机载 GNSS/IMU（POS）给出的初始姿态角往往存在 <b>1°–5°</b> 偏差。一旦 C2 航向角偏了 <b>Δκ</b>，从 C1 和 C2 射出的两条同名光线在三维空间里根本不相交，而是成为<b>异面直线</b>，错开一段红虚线距离 <b>d</b>。",
+    math:function(){
+      return '<span class="eq-line">r₁ = C₁ + t·d₁,   r₂ = C₂ + s·d₂(Δκ)</span>'
+        + '<span class="eq-line">错开距 d = | (C₁−C₂) · (d₁×d₂) | / ‖d₁×d₂‖</span>'
+        + '同时在 C2 像平面上，反投点与观测像点产生显著的<b>像素位移 e (px)</b>。';
+    },
+    sub:"机载 POS 初值不够准：C2 航向角偏了 <b>Δκ</b>，两条同名光线在三维空中<b>异面错开</b>，必须通过空三平差把它扳回来。"
+  },
+  {
+    short:"④ 相对定向",
+    heading:"④ 相对定向与交会角：用共面条件消除异面错开，θ 决定高程稳不稳",
+    rightMode:"angle",
+    defaultYaw:0.0,
+    defaultIter:0,
+    cam:{yaw:-0.48, pitch:0.26, dist:7.8, ty:1.12},
+    intuition:"把 C1 固定，只调整 C2 的 <b>5 个相对定向元素</b>（3 姿态角 + 2 基线方向分量），强迫基线 B 与两条同名光线落在同一个核平面内，两条射线重新交于 <b>P</b>！此时交会角 <b>θ</b> 越接近 60°–90°，高程 Z 解算越稳。",
+    math:function(){
+      return '<span class="eq-line">共面条件：B · (r₁ × r₂) = det[B, r₁, r₂] = 0</span>'
+        + '<span class="eq-line">高程误差传递：σ_Z ≈ (H / B) · σ_p ∝ 1 / sinθ</span>'
+        + '拖动下方「基线宽度缩放」观察：交会角 θ 过尖时，微小的像点噪声会被急剧放大成米级高程漂移。';
+    },
+    sub:"共面条件强迫<b>基线 B 与两光线混合积为 0</b>：C2 位姿改正后两光线重新交于 P，交会角 <b>θ = 65°</b> 保证了高程交会稳定。"
+  },
+  {
+    short:"⑤ 重投影误差",
+    heading:"⑤ 为什么空三最小化「像素」而非「米」？—— 像平面重投影误差 e_ij",
+    rightMode:"sensor",
+    defaultYaw:1.8,
+    defaultIter:0,
+    cam:{yaw:-0.44, pitch:0.25, dist:7.6, ty:1.10},
+    intuition:"学生最常问：为什么不直接最小化三维空间距离（米）？因为<b>像素坐标才是相机的直接观测量</b>，噪声在像平面上最均匀！把估算的三维点 <b>Xᵢ</b> 按共线方程反投回像片，与观测像点 <b>xᵢⱼ</b> 的像素差就是<b>重投影误差</b>。",
+    math:function(){
+      return '<span class="eq-line">eᵢⱼ = π(Cⱼ, Xᵢ) − xᵢⱼ  ∈ ℝ²  (单位：px)</span>'
+        + '<span class="eq-line">min Σᵢ Σⱼ ‖ π(Cⱼ, Xᵢ) − xᵢⱼ ‖²</span>'
+        + '右视窗中，<b>红叉</b>为观测像点 p₂，<b>蓝圆</b>为反投点，二者连线即残差向量 eᵢⱼ；落入绿圈（&lt;1.0 px）即合格。';
+    },
+    sub:"空三优化的目标单位是<b>像素 (px)</b>：把解出的物点反投回像平面与观测像点求差，直接向右视窗拖动蓝点感受 <b>1.0 px</b> 合格带。"
+  },
+  {
+    short:"⑥ 光束法平差",
+    heading:"⑥ 光束法平差（Bundle Adjustment）：LM 迭代 + Schur 补分块消元",
+    rightMode:"ba",
+    defaultYaw:0.0,
+    defaultIter:6,
+    cam:{yaw:-0.26, pitch:0.35, dist:9.6, ty:1.25},
+    intuition:"把全测区所有相机（C1, C2, C3…）与全部加密点（12 个点 + GCP 控制点）放进同一张大网联合优化。<b>Levenberg-Marquardt</b> 逐次迭代压缩全网残差箭头，<b>Schur 补</b>则把成千上万个物点先消元，只解小得多的相机方程！",
+    math:function(){
+      return '<span class="eq-line">(JᵀJ + λI) Δx = −Jᵀe   [LM 阻尼迭代]</span>'
+        + '<span class="eq-line">[U  W; Wᵀ V] → (U − W V⁻¹ Wᵀ) Δc = g_c  [Schur 补]</span>'
+        + '因各物点之间互不耦合，<b>V 是严格块对角矩阵</b>，求逆 V⁻¹ 极快，使上千张航片秒级平差成为可能。';
+    },
+    sub:"光束法平差将 <b>3 台相机 + 12 个加密点</b>同网求解：LM 迭代 <b>7 次</b>，全网 RMSE 从 <b>2.15 px</b> 收敛至 <b>0.28 px</b>。"
+  },
+  {
+    short:"⑦ 稀疏点云交付",
+    heading:"⑦ 空三成果交付：精确外方位 6 参数 + 稀疏加密点云 → 实景三维地基",
+    rightMode:"ba",
+    defaultYaw:0.0,
+    defaultIter:6,
+    cam:{yaw:-0.18, pitch:0.30, dist:9.0, ty:1.18},
+    intuition:"空三结束后，我们拿到的不是最终的实景模型，而是最关键的<b>空间地基</b>：每张航片精确的 6 个外方位元素 + 带绝对坐标的稀疏加密点云。后续 <b>MVS 密集匹配</b>靠这些精准位姿逐像素算深度，才能长出不重影、不拉花的三维城市。",
+    math:function(){
+      return '<span class="eq-line">输出 ①：每张影像外方位 (Xs, Ys, Zs, ω, φ, κ) × N</span>'
+        + '<span class="eq-line">输出 ②：稀疏加密点云 {Xᵢ, Yᵢ, Zᵢ} + 内参自检校结果</span>'
+        + '全链路接力：空三（准）→ MVS 密集点云（密）→ TIN 三角网（面）→ 纹理映射（真）。';
+    },
+    sub:"空三交付 <b>每影像 6 个外方位元素 + 稀疏点云</b>，全网误差压到 <b>0.28 px</b>——后续密集匹配与三维建模都站在这份地基上。"
+  }
+];
+
+/* ==================== 3. 全局状态 ==================== */
+var state = {
+  step: 2,              /* 默认打开第 3 步（POS 初值错开），左右视窗信息量最直观 */
+  yawErr: 4.0,          /* C2 航向角误差（度） */
+  baIter: 0,            /* LM 迭代索引 0..6 */
+  baseScale: 1.0,       /* 基线缩放（影响交会角 θ） */
+  rightMode: "sensor",  /* sensor | ba | angle */
+  autoPlaying: false,
+  baPlaying: false,
+  baTimer: 0,
+  autoTimer: 0,
+  voiceOn: false,
+  subOpen: true,
+  cam: {yaw:-0.56, pitch:0.28, dist:7.4, tx:0, ty:1.12, tz:0},
+  camGoal: {yaw:-0.56, pitch:0.28, dist:7.4, tx:0, ty:1.12, tz:0},
+  userOrbitOffset: 0
+};
+
+/* ==================== 4. DOM 引用 ==================== */
+function $(id){ return document.getElementById(id); }
+var cv3d = $("cv3d"), ctx3d = cv3d.getContext("2d");
+var cv2d = $("cv2d"), ctx2d = cv2d.getContext("2d");
+
+/* ==================== 5. 纯 Canvas 2D 软件 3D 引擎 ==================== */
+function getCamBasis(cam){
+  var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  var eye = V(
+    cam.tx + cam.dist * cp * Math.sin(cam.yaw),
+    cam.ty + cam.dist * sp,
+    cam.tz + cam.dist * cp * Math.cos(cam.yaw)
+  );
+  var f = norm(sub(V(cam.tx, cam.ty, cam.tz), eye));
+  var r = norm(cross(f, V(0, 1, 0)));
+  var u = cross(r, f);
+  return {e:eye, f:f, r:r, u:u};
+}
+
+function proj3D(p, B, w, h){
+  var d = sub(p, B.e);
+  var vz = dot(d, B.f);
+  var focal = (h * 0.5) / Math.tan(0.32);
+  if(vz < 0.08) return null;
+  return {
+    sx: w * 0.5 + dot(d, B.r) * focal / vz,
+    sy: h * 0.5 - dot(d, B.u) * focal / vz,
+    z: vz,
+    focal: focal
+  };
+}
+
+function draw3DScene(){
+  var w = cv3d.clientWidth, h = cv3d.clientHeight;
+  if(!w || !h) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if(cv3d.width !== Math.round(w*dpr) || cv3d.height !== Math.round(h*dpr)){
+    cv3d.width = Math.round(w*dpr); cv3d.height = Math.round(h*dpr);
+  }
+  ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx3d.clearRect(0, 0, w, h);
+
+  /* 手账淡纸底 */
+  ctx3d.fillStyle = "#FCF9F2";
+  ctx3d.fillRect(0, 0, w, h);
+
+  var B = getCamBasis(state.cam);
+  var st = state.step;
+  var C1 = getCamPos(1, state.baseScale);
+  var C2 = getCamPos(2, state.baseScale);
+  var C3 = getCamPos(3, state.baseScale);
+  var yaw = (st === 0 || st === 1 || st === 6) ? 0 : state.yawErr;
+  if(st === 2 || st === 3 || st === 4) yaw = state.yawErr;
+  var rmse = BA_SEQ[state.baIter];
+
+  function line3D(a, b, color, lw, dash){
+    var pa = proj3D(a, B, w, h), pb = proj3D(b, B, w, h);
+    if(!pa || !pb) return;
+    ctx3d.save();
+    ctx3d.strokeStyle = color;
+    ctx3d.lineWidth = lw;
+    ctx3d.lineCap = "round";
+    if(dash) ctx3d.setLineDash(dash);
+    ctx3d.beginPath();
+    ctx3d.moveTo(pa.sx, pa.sy);
+    ctx3d.lineTo(pb.sx, pb.sy);
+    ctx3d.stroke();
+    ctx3d.restore();
+  }
+
+  function poly3D(pts, fillCol, strokeCol, lw){
+    var sp = [];
+    for(var i=0;i<pts.length;i++){
+      var q = proj3D(pts[i], B, w, h);
+      if(!q) return;
+      sp.push(q);
+    }
+    ctx3d.save();
+    ctx3d.beginPath();
+    ctx3d.moveTo(sp[0].sx, sp[0].sy);
+    for(var j=1;j<sp.length;j++) ctx3d.lineTo(sp[j].sx, sp[j].sy);
+    ctx3d.closePath();
+    if(fillCol){ ctx3d.fillStyle = fillCol; ctx3d.fill(); }
+    if(strokeCol){ ctx3d.strokeStyle = strokeCol; ctx3d.lineWidth = lw || 1.2; ctx3d.stroke(); }
+    ctx3d.restore();
+  }
+
+  function dot3D(p, rPx, fillCol, strokeCol){
+    var q = proj3D(p, B, w, h);
+    if(!q) return null;
+    ctx3d.save();
+    ctx3d.beginPath();
+    ctx3d.arc(q.sx, q.sy, rPx, 0, Math.PI * 2);
+    ctx3d.fillStyle = fillCol;
+    ctx3d.fill();
+    if(strokeCol){ ctx3d.strokeStyle = strokeCol; ctx3d.lineWidth = 1.3; ctx3d.stroke(); }
+    ctx3d.restore();
+    return q;
+  }
+
+  function pillLabel3D(p, text, color, dx, dy){
+    var q = proj3D(p, B, w, h);
+    if(!q) return;
+    ctx3d.save();
+    ctx3d.font = "700 11px " + getComputedStyle(document.body).fontFamily;
+    var tw = ctx3d.measureText(text).width + 10;
+    var lx = q.sx + (dx || 0) - tw * 0.5;
+    var ly = q.sy + (dy || 0) - 9;
+    lx = Math.max(6, Math.min(w - tw - 6, lx));
+    ly = Math.max(6, Math.min(h - 24, ly));
+    ctx3d.fillStyle = "rgba(255,253,248,0.92)";
+    ctx3d.strokeStyle = color || "#8C7560";
+    ctx3d.lineWidth = 1.1;
+    ctx3d.beginPath();
+    if(ctx3d.roundRect) ctx3d.roundRect(lx, ly, tw, 18, 5);
+    else ctx3d.rect(lx, ly, tw, 18);
+    ctx3d.fill(); ctx3d.stroke();
+    ctx3d.fillStyle = color || "#2C1E14";
+    ctx3d.textAlign = "center"; ctx3d.textBaseline = "middle";
+    ctx3d.fillText(text, lx + tw * 0.5, ly + 9.5);
+    ctx3d.restore();
+  }
+
+  /* 1) 地面测区网格 */
+  poly3D([V(-4.2,0,-3.6), V(4.2,0,-3.6), V(4.2,0,3.6), V(-4.2,0,3.6)], "#F5EFE0", "#D5C5A7", 1.1);
+  for(var gx = -3.6; gx <= 3.61; gx += 1.2){
+    line3D(V(gx,0,-3.6), V(gx,0,3.6), "rgba(182,162,130,0.45)", 0.85);
+  }
+  for(var gz = -3.6; gz <= 3.61; gz += 1.2){
+    line3D(V(-4.2,0,gz), V(4.2,0,gz), "rgba(182,162,130,0.45)", 0.85);
+  }
+
+  /* 2) 目标建筑物轮廓（在 P0 脚下示意倾斜摄影屋顶角点） */
+  var bx = 0.36, bz = 0.32, bh = P0.y;
+  var bTop = [V(-bx,bh,-bz), V(bx,bh,-bz), V(bx,bh,bz), V(-bx,bh,bz)];
+  var bBot = [V(-bx,0,-bz), V(bx,0,-bz), V(bx,0,bz), V(-bx,0,bz)];
+  poly3D([bBot[0],bBot[1],bTop[1],bTop[0]], "rgba(232,216,188,0.55)", "#9E8768", 1.0);
+  poly3D([bBot[1],bBot[2],bTop[2],bTop[1]], "rgba(222,202,168,0.55)", "#9E8768", 1.0);
+  poly3D([bBot[2],bBot[3],bTop[3],bTop[2]], "rgba(232,216,188,0.55)", "#9E8768", 1.0);
+  poly3D(bTop, "rgba(247,236,214,0.82)", "#7C6447", 1.2);
+
+  /* 3) 稀疏加密点云（第 6、7 步全网展示；第 2 步展示多点同名示意） */
+  var showNetwork = (st >= 5);
+  if(showNetwork || st === 1){
+    for(var i=1; i<PTS.length; i++){
+      var pt = PTS[i];
+      var isGcp = (GCP_IDX.indexOf(i) >= 0) && (st >= 5);
+      line3D(V(pt.x,0,pt.z), pt, "rgba(102,77,59,0.42)", 1.0);
+      dot3D(pt, isGcp ? 5.2 : 3.6, isGcp ? "#2F7A52" : "#C88428", "#2C1E14");
+      if(isGcp && i === 1){
+        pillLabel3D(pt, "GCP 控制点", "#2F7A52", 0, -14);
+      }
+      /* 第 6 步：显示随 LM 迭代收缩的红色重投影残差箭头 */
+      if(st === 5){
+        var errLen = Math.max(0.04, rmse * 0.14);
+        var ang = i * 1.37;
+        var tip = V(pt.x + Math.cos(ang)*errLen, pt.y + errLen*0.35, pt.z + Math.sin(ang)*errLen);
+        line3D(pt, tip, "#C24D38", 2.0);
+        dot3D(tip, 2.3, "#C24D38");
+      }
+      /* 第 7 步：淡金辅助交会光线 */
+      if(st === 6 && i % 2 === 1){
+        line3D(C1, pt, "rgba(200,132,40,0.22)", 0.9);
+        line3D(C2, pt, "rgba(42,93,143,0.22)", 0.9);
+        line3D(C3, pt, "rgba(47,122,82,0.22)", 0.9);
+      }
+    }
+  }
+
+  /* 4) 绘制无人机相机（投影中心 + 焦平面 + 视锥 + 像点 + 光线） */
+  function drawCamera(C, target, yawErrDeg, label, imgLbl, rayColor, isSkew){
+    var pose = makePose(C, target, yawErrDeg);
+    var f = pose.f, r = pose.r, u = pose.u;
+    var fd = 0.62, hw = 0.28, hh = 0.20;
+    var cen = add(C, mul(f, fd));
+    var c4 = [
+      add(cen, add(mul(r, hw), mul(u, hh))),
+      add(cen, add(mul(r, -hw), mul(u, hh))),
+      add(cen, add(mul(r, -hw), mul(u, -hh))),
+      add(cen, add(mul(r, hw), mul(u, -hh)))
+    ];
+    /* 视锥四棱线 */
+    for(var k=0;k<4;k++) line3D(C, c4[k], "rgba(42,93,143,0.42)", 1.0);
+    /* 焦平面底片 */
+    poly3D(c4, "rgba(255,253,248,0.80)", "#2A5D8F", 1.5);
+    line3D(c4[0], c4[2], "rgba(42,93,143,0.25)", 0.8, [3,3]);
+    line3D(c4[1], c4[3], "rgba(42,93,143,0.25)", 0.8, [3,3]);
+
+    /* 像点落点 */
+    var img = imagePx(C, pose, target);
+    var scl = 0.0045;
+    var ip = add(cen, add(mul(r, Math.max(-hw*0.9, Math.min(hw*0.9, img.u * scl))),
+                          mul(u, Math.max(-hh*0.9, Math.min(hh*0.9, img.v * scl)))));
+
+    /* 主光线：如果有航向误差，画出偏移后的实际射出光线（到地面附近） */
+    if(isSkew && Math.abs(yawErrDeg) > 0.08){
+      var rayDist = len(sub(target, C)) * 1.15;
+      var rayEnd = add(C, mul(f, rayDist));
+      line3D(C, rayEnd, "#C24D38", 2.2);
+      /* 理想正确光线虚线对照 */
+      line3D(C, target, "rgba(200,132,40,0.45)", 1.2, [4,4]);
+    }else{
+      line3D(C, target, rayColor, 2.2);
+    }
+
+    dot3D(ip, 3.5, "#C24D38", "#FFF");
+    dot3D(C, 5.2, "#2C1E14", "#FFFDF8");
+    pillLabel3D(C, label, "#2A5D8F", 0, -16);
+    if(imgLbl) pillLabel3D(ip, imgLbl, "#C24D38", 16, 0);
+  }
+
+  /* 基线向量 B（第 2、3、4 步显式画出 C1→C2 蓝色虚线基线） */
+  if(st >= 1 && st <= 4){
+    line3D(C1, C2, "rgba(42,93,143,0.65)", 1.5, [5,4]);
+    var midB = mul(add(C1, C2), 0.5);
+    pillLabel3D(midB, "基线 B", "#2A5D8F", 0, -12);
+  }
+
+  /* C1 始终绘制 */
+  drawCamera(C1, P0, 0, "C1 (已知基准)", st <= 1 ? "p₁" : "", "#C88428", false);
+
+  /* C2 从第 2 步起绘制 */
+  if(st >= 1){
+    var c2Skew = (st === 2 || st === 3 || st === 4) && Math.abs(yaw) > 0.08;
+    drawCamera(C2, P0, yaw, Math.abs(yaw) > 0.08 ? ("C2 (偏 "+yaw.toFixed(1)+"°)") : "C2 (已对齐)", st === 1 ? "p₂" : "", "#2A5D8F", c2Skew);
+  }
+
+  /* C3 在第 6、7 步加入全网光束法平差 */
+  if(st >= 5){
+    drawCamera(C3, P0, 0, "C3 (全网平差)", "", "#2F7A52", false);
+  }
+
+  /* 主物点 P */
+  dot3D(P0, 5.5, "#C88428", "#2C1E14");
+  pillLabel3D(P0, "物点 P(X,Y,Z)", "#8D5B12", 0, 18);
+
+  /* 异面错开标记（当两条射线错开明显时） */
+  if(st >= 2 && st <= 4 && Math.abs(yaw) > 0.14){
+    var mp = missPoints(yaw, state.baseScale);
+    line3D(mp.p1, mp.p2, "#C24D38", 2.4, [4,3]);
+    dot3D(mp.p1, 3.6, "#C24D38", "#FFF");
+    dot3D(mp.p2, 3.6, "#C24D38", "#FFF");
+    var midM = mul(add(mp.p1, mp.p2), 0.5);
+    pillLabel3D(midM, "错开 d = " + mp.d.toFixed(2) + " m", "#C24D38", 32, -14);
+  }
+
+  /* 交会角 θ 弧线与标注（第 4 步或当对齐时） */
+  if((st === 3 || (st >= 1 && Math.abs(yaw) <= 0.14)) && st >= 1){
+    var d1 = norm(sub(C1, P0)), d2 = norm(sub(C2, P0));
+    var arcPts = [];
+    for(var ai=0; ai<=14; ai++){
+      var t = ai / 14;
+      var dir = norm(add(mul(d1, 1-t), mul(d2, t)));
+      arcPts.push(add(P0, mul(dir, 0.52)));
+    }
+    for(var aj=0; aj<arcPts.length-1; aj++){
+      line3D(arcPts[aj], arcPts[aj+1], "#2F7A52", 2.0);
+    }
+    var midArc = arcPts[7];
+    pillLabel3D(midArc, "交会角 θ = " + interAngle(state.baseScale).toFixed(1) + "°", "#2F7A52", 0, -14);
+  }
+
+  /* 第 6 步左上角全网 RMSE 浮标 */
+  if(st === 5){
+    ctx3d.save();
+    ctx3d.fillStyle = "rgba(255,253,248,0.92)";
+    ctx3d.strokeStyle = rmse < 0.5 ? "#2F7A52" : "#C24D38";
+    ctx3d.lineWidth = 1.4;
+    ctx3d.beginPath();
+    if(ctx3d.roundRect) ctx3d.roundRect(12, 12, 196, 28, 7);
+    else ctx3d.rect(12, 12, 196, 28);
+    ctx3d.fill(); ctx3d.stroke();
+    ctx3d.fillStyle = rmse < 0.5 ? "#2F7A52" : "#C24D38";
+    ctx3d.font = "700 12px " + getComputedStyle(document.body).fontFamily;
+    ctx3d.textAlign = "left"; ctx3d.textBaseline = "middle";
+    ctx3d.fillText("LM 迭代 " + (state.baIter+1) + "/7 · RMSE = " + rmse.toFixed(2) + " px", 22, 26);
+    ctx3d.restore();
+  }
+}
+
+/* ==================== 6. 右视窗三通道绘图 ==================== */
+function draw2DScene(){
+  var w = cv2d.clientWidth, h = cv2d.clientHeight;
+  if(!w || !h) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if(cv2d.width !== Math.round(w*dpr) || cv2d.height !== Math.round(h*dpr)){
+    cv2d.width = Math.round(w*dpr); cv2d.height = Math.round(h*dpr);
+  }
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx2d.clearRect(0, 0, w, h);
+  ctx2d.fillStyle = "#FFFDF9";
+  ctx2d.fillRect(0, 0, w, h);
+
+  if(state.rightMode === "sensor") drawRightSensor(w, h);
+  else if(state.rightMode === "ba") drawRightBA(w, h);
+  else drawRightAngle(w, h);
+}
+
+/* 通道 1：C2 像平面重投影显微镜（可直接左右拖拽蓝点改 Δκ） */
+function drawRightSensor(w, h){
+  var C2 = getCamPos(2, state.baseScale);
+  var rv = reprojVec(C2, P0, state.yawErr);
+  var cx = w * 0.5, cy = h * 0.52;
+  var pxScale = Math.min(w, h) / 92; /* 视野覆盖 ±42 px */
+
+  /* 传感器像素网格 */
+  ctx2d.strokeStyle = "rgba(180,162,135,0.28)";
+  ctx2d.lineWidth = 1;
+  for(var u = -40; u <= 40; u += 10){
+    var gx = cx + u * pxScale;
+    ctx2d.beginPath(); ctx2d.moveTo(gx, 38); ctx2d.lineTo(gx, h - 28); ctx2d.stroke();
+  }
+  for(var v = -30; v <= 30; v += 10){
+    var gy = cy - v * pxScale;
+    ctx2d.beginPath(); ctx2d.moveTo(28, gy); ctx2d.lineTo(w - 28, gy); ctx2d.stroke();
+  }
+
+  /* 主轴 u, v */
+  ctx2d.strokeStyle = "rgba(102,77,59,0.5)";
+  ctx2d.lineWidth = 1.2;
+  ctx2d.beginPath(); ctx2d.moveTo(28, cy); ctx2d.lineTo(w - 28, cy); ctx2d.stroke();
+  ctx2d.beginPath(); ctx2d.moveTo(cx, 38); ctx2d.lineTo(cx, h - 28); ctx2d.stroke();
+
+  ctx2d.fillStyle = "#8C7560";
+  ctx2d.font = "600 10.5px ui-monospace,Consolas,monospace";
+  ctx2d.textAlign = "right"; ctx2d.fillText("+u (px)", w - 30, cy - 6);
+  ctx2d.textAlign = "left"; ctx2d.fillText("+v (px)", cx + 6, 48);
+
+  /* 1.0 px 合格圆（放大可见的绿色高亮环，标出实际 1.0 px 阈值半径） */
+  var rOkVis = Math.max(8, 1.0 * pxScale * 2.2);
+  ctx2d.save();
+  ctx2d.beginPath();
+  ctx2d.arc(cx, cy, rOkVis, 0, Math.PI * 2);
+  ctx2d.fillStyle = "rgba(47,122,82,0.12)";
+  ctx2d.fill();
+  ctx2d.strokeStyle = "#2F7A52";
+  ctx2d.lineWidth = 1.6;
+  ctx2d.setLineDash([4, 3]);
+  ctx2d.stroke();
+  ctx2d.restore();
+
+  /* 10 px / 20 px 辅助同心圆 */
+  [10, 20, 30].forEach(function(rad){
+    ctx2d.save();
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, rad * pxScale, 0, Math.PI * 2);
+    ctx2d.strokeStyle = "rgba(140,117,96,0.22)";
+    ctx2d.lineWidth = 1;
+    ctx2d.stroke();
+    ctx2d.fillStyle = "#8C7560";
+    ctx2d.font = "600 10px ui-monospace,Consolas,monospace";
+    ctx2d.textAlign = "center";
+    ctx2d.fillText(rad + "px", cx + rad * pxScale, cy + 12);
+    ctx2d.restore();
+  });
+
+  /* 观测像点 p2（红叉，固定在原点） */
+  ctx2d.strokeStyle = "#C24D38";
+  ctx2d.lineWidth = 2.4;
+  ctx2d.beginPath();
+  ctx2d.moveTo(cx - 7, cy - 7); ctx2d.lineTo(cx + 7, cy + 7);
+  ctx2d.moveTo(cx + 7, cy - 7); ctx2d.lineTo(cx - 7, cy + 7);
+  ctx2d.stroke();
+
+  /* 反投像点 P(C2, X)（蓝点，随 Δκ 移动） */
+  var rx = cx + Math.max(-42, Math.min(42, rv.du)) * pxScale;
+  var ry = cy - Math.max(-32, Math.min(32, rv.dv)) * pxScale;
+
+  /* 残差向量连线 */
+  var isOk = rv.err < 1.0;
+  ctx2d.save();
+  ctx2d.strokeStyle = isOk ? "#2F7A52" : "#C24D38";
+  ctx2d.lineWidth = 2.4;
+  ctx2d.setLineDash([5, 3]);
+  ctx2d.beginPath(); ctx2d.moveTo(cx, cy); ctx2d.lineTo(rx, ry); ctx2d.stroke();
+  ctx2d.restore();
+
+  /* 蓝色可拖动控制点 */
+  ctx2d.beginPath();
+  ctx2d.arc(rx, ry, 7.5, 0, Math.PI * 2);
+  ctx2d.fillStyle = isOk ? "#2F7A52" : "#2A5D8F";
+  ctx2d.fill();
+  ctx2d.strokeStyle = "#FFFDF8";
+  ctx2d.lineWidth = 2;
+  ctx2d.stroke();
+
+  /* 标题与随动读数气泡 */
+  ctx2d.fillStyle = "#2C1E14";
+  ctx2d.font = "700 12.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "left";
+  ctx2d.fillText("C2 焦平面重投影显微镜（虚线绿圈 = 1.0 px 合格红线）", 16, 22);
+
+  var tagTxt = "e = " + rv.err.toFixed(2) + " px  (Δκ = " + state.yawErr.toFixed(2) + "°)";
+  ctx2d.font = "700 11.5px ui-monospace,Consolas,monospace";
+  var tw = ctx2d.measureText(tagTxt).width + 16;
+  var bx = Math.max(12, Math.min(w - tw - 12, rx - tw * 0.5));
+  var by = ry - 34 < 34 ? ry + 16 : ry - 34;
+  ctx2d.fillStyle = isOk ? "#E7F5ED" : "#FFF8EE";
+  ctx2d.strokeStyle = isOk ? "#2F7A52" : "#C88428";
+  ctx2d.lineWidth = 1.3;
+  ctx2d.beginPath();
+  if(ctx2d.roundRect) ctx2d.roundRect(bx, by, tw, 22, 6);
+  else ctx2d.rect(bx, by, tw, 22);
+  ctx2d.fill(); ctx2d.stroke();
+  ctx2d.fillStyle = isOk ? "#2F7A52" : "#2C1E14";
+  ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+  ctx2d.fillText(tagTxt, bx + tw * 0.5, by + 11.5);
+}
+
+/* 通道 2：LM 7次迭代收敛曲线 + Schur 补矩阵分块示意图 */
+function drawRightBA(w, h){
+  var padL = 52, padR = 24, padT = 36, padB = 136;
+  var pw = w - padL - padR, ph = h - padT - padB;
+
+  ctx2d.fillStyle = "#2C1E14";
+  ctx2d.font = "700 12.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "left";
+  ctx2d.fillText("Levenberg-Marquardt 全网 RMSE 收敛曲线（点击圆点切换迭代）", 16, 21);
+
+  /* 坐标轴 */
+  ctx2d.strokeStyle = "#8C7560"; ctx2d.lineWidth = 1.2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(padL, padT); ctx2d.lineTo(padL, padT + ph); ctx2d.lineTo(padL + pw, padT + ph);
+  ctx2d.stroke();
+
+  function ix(i){ return padL + (i / 6) * pw; }
+  function iy(val){ return padT + ph - (val / 2.4) * ph; }
+
+  /* 1.0 px 合格红线 */
+  var y1 = iy(1.0);
+  ctx2d.save();
+  ctx2d.strokeStyle = "#2F7A52"; ctx2d.lineWidth = 1.3; ctx2d.setLineDash([5,4]);
+  ctx2d.beginPath(); ctx2d.moveTo(padL, y1); ctx2d.lineTo(padL + pw, y1); ctx2d.stroke();
+  ctx2d.fillStyle = "#2F7A52"; ctx2d.font = "700 10.5px ui-monospace,Consolas,monospace";
+  ctx2d.textAlign = "right"; ctx2d.fillText("1.0 px 工程红线", padL + pw, y1 - 5);
+  ctx2d.restore();
+
+  /* Y 轴刻度 */
+  [0, 0.5, 1.0, 1.5, 2.0].forEach(function(v){
+    var yy = iy(v);
+    ctx2d.fillStyle = "#8C7560"; ctx2d.font = "600 10px ui-monospace,Consolas,monospace";
+    ctx2d.textAlign = "right"; ctx2d.textBaseline = "middle";
+    ctx2d.fillText(v.toFixed(1), padL - 8, yy);
+  });
+
+  /* 折线 */
+  ctx2d.strokeStyle = "#C24D38"; ctx2d.lineWidth = 2.4;
+  ctx2d.beginPath();
+  for(var i=0;i<BA_SEQ.length;i++){
+    var x = ix(i), y = iy(BA_SEQ[i]);
+    if(i === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
+  }
+  ctx2d.stroke();
+
+  /* 迭代圆点 */
+  for(var j=0;j<BA_SEQ.length;j++){
+    var xj = ix(j), yj = iy(BA_SEQ[j]);
+    var active = (j === state.baIter);
+    ctx2d.beginPath();
+    ctx2d.arc(xj, yj, active ? 7 : 4.5, 0, Math.PI * 2);
+    ctx2d.fillStyle = active ? "#2A5D8F" : (BA_SEQ[j] < 1.0 ? "#2F7A52" : "#C24D38");
+    ctx2d.fill();
+    ctx2d.strokeStyle = "#FFFDF8"; ctx2d.lineWidth = 1.6; ctx2d.stroke();
+    ctx2d.fillStyle = active ? "#2A5D8F" : "#664D3B";
+    ctx2d.font = (active ? "800 11px " : "600 10px ") + "ui-monospace,Consolas,monospace";
+    ctx2d.textAlign = "center";
+    ctx2d.fillText(BA_SEQ[j].toFixed(2), xj, yj - 12);
+    ctx2d.fillText("Iter " + (j+1), xj, padT + ph + 14);
+  }
+
+  /* 下方：Schur 补稀疏分块矩阵示意图 */
+  var boxY = h - 102, boxH = 88;
+  ctx2d.fillStyle = "#FAF4E6";
+  ctx2d.strokeStyle = "#DAC9A9"; ctx2d.lineWidth = 1.2;
+  ctx2d.beginPath();
+  if(ctx2d.roundRect) ctx2d.roundRect(16, boxY, w - 32, boxH, 9);
+  else ctx2d.rect(16, boxY, w - 32, boxH);
+  ctx2d.fill(); ctx2d.stroke();
+
+  /* 绘制小分块矩阵 [U W; W^T V] */
+  var mx = 28, my = boxY + 14, ms = 60;
+  ctx2d.fillStyle = "#2A5D8F"; ctx2d.fillRect(mx, my, 20, 20);       /* U: 相机块 */
+  ctx2d.fillStyle = "rgba(200,132,40,0.45)"; ctx2d.fillRect(mx+22, my, 38, 20); /* W */
+  ctx2d.fillRect(mx, my+22, 20, 38);                                 /* W^T */
+  /* V: 严格对角小块（物点互不耦合） */
+  for(var d=0; d<4; d++){
+    ctx2d.fillStyle = "#2F7A52";
+    ctx2d.fillRect(mx + 22 + d*9.5, my + 22 + d*9.5, 8, 8);
+  }
+  ctx2d.strokeStyle = "#2C1E14"; ctx2d.lineWidth = 1;
+  ctx2d.strokeRect(mx, my, ms, ms);
+
+  ctx2d.fillStyle = "#2C1E14";
+  ctx2d.font = "700 12px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "left"; ctx2d.textBaseline = "top";
+  ctx2d.fillText("Schur 补加速原理：为什么上千张航片能秒级平差？", mx + 74, boxY + 11);
+  ctx2d.fillStyle = "#664D3B";
+  ctx2d.font = "500 11.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.fillText("• 蓝块 U = 18 个相机参数（3 相机×6），绿块 V = 36 个物点坐标（12 点×3）", mx + 74, boxY + 32);
+  ctx2d.fillText("• 绿块 V 严格块对角，求逆 V⁻¹ 极快 → 先消去全部物点，仅解 S = U − WV⁻¹Wᵀ", mx + 74, boxY + 51);
+  ctx2d.fillStyle = "#2F7A52";
+  ctx2d.font = "700 11.5px ui-monospace,Consolas,monospace";
+  ctx2d.fillText("矩阵维度瞬间从 54×54 降为 18×18（实测万点级场景提速 100× 以上）", mx + 74, boxY + 69);
+}
+
+/* 通道 3：交会角 θ 与高程误差放大倍数 1/sinθ 曲线 */
+function drawRightAngle(w, h){
+  var padL = 52, padR = 24, padT = 40, padB = 56;
+  var pw = w - padL - padR, ph = h - padT - padB;
+  var curTheta = interAngle(state.baseScale);
+
+  ctx2d.fillStyle = "#2C1E14";
+  ctx2d.font = "700 12.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "left";
+  ctx2d.fillText("交会角 θ 对高程误差的放大倍数（σ_Z ∝ 1 / sinθ）", 16, 22);
+
+  function ax(deg){ return padL + ((deg - 10) / 110) * pw; }
+  function ay(mult){ return padT + ph - (Math.min(6, mult) / 6) * ph; }
+
+  /* 最佳交会区（60°–100°）淡绿底带 */
+  ctx2d.fillStyle = "rgba(47,122,82,0.11)";
+  ctx2d.fillRect(ax(60), padT, ax(100) - ax(60), ph);
+  ctx2d.fillStyle = "#2F7A52";
+  ctx2d.font = "700 10.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "center";
+  ctx2d.fillText("黄金交会区 (60°–100°)", (ax(60)+ax(100))*0.5, padT + 14);
+
+  /* 坐标轴 */
+  ctx2d.strokeStyle = "#8C7560"; ctx2d.lineWidth = 1.2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(padL, padT); ctx2d.lineTo(padL, padT + ph); ctx2d.lineTo(padL + pw, padT + ph);
+  ctx2d.stroke();
+
+  [1, 2, 3, 4, 5, 6].forEach(function(m){
+    var yy = ay(m);
+    ctx2d.strokeStyle = "rgba(180,162,135,0.28)"; ctx2d.lineWidth = 1;
+    ctx2d.beginPath(); ctx2d.moveTo(padL, yy); ctx2d.lineTo(padL + pw, yy); ctx2d.stroke();
+    ctx2d.fillStyle = "#8C7560"; ctx2d.font = "600 10px ui-monospace,Consolas,monospace";
+    ctx2d.textAlign = "right"; ctx2d.textBaseline = "middle";
+    ctx2d.fillText(m + "×", padL - 7, yy);
+  });
+  [20, 40, 60, 80, 100, 120].forEach(function(d){
+    ctx2d.fillStyle = "#8C7560"; ctx2d.font = "600 10px ui-monospace,Consolas,monospace";
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "top";
+    ctx2d.fillText(d + "°", ax(d), padT + ph + 6);
+  });
+
+  /* 1/sinθ 曲线 */
+  ctx2d.strokeStyle = "#2A5D8F"; ctx2d.lineWidth = 2.6;
+  ctx2d.beginPath();
+  for(var deg = 10; deg <= 120; deg += 1){
+    var mult = 1 / Math.sin(deg * DEG);
+    var x = ax(deg), y = ay(mult);
+    if(deg === 10) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
+  }
+  ctx2d.stroke();
+
+  /* 当前 θ 标记点 */
+  var curMult = 1 / Math.sin(curTheta * DEG);
+  var cx = ax(curTheta), cy = ay(curMult);
+  ctx2d.save();
+  ctx2d.strokeStyle = "#C24D38"; ctx2d.lineWidth = 1.4; ctx2d.setLineDash([4,3]);
+  ctx2d.beginPath(); ctx2d.moveTo(cx, padT + ph); ctx2d.lineTo(cx, cy); ctx2d.stroke();
+  ctx2d.restore();
+  ctx2d.beginPath();
+  ctx2d.arc(cx, cy, 7, 0, Math.PI * 2);
+  ctx2d.fillStyle = "#C24D38"; ctx2d.fill();
+  ctx2d.strokeStyle = "#FFFDF8"; ctx2d.lineWidth = 2; ctx2d.stroke();
+
+  ctx2d.fillStyle = "#C24D38";
+  ctx2d.font = "700 11.5px ui-monospace,Consolas,monospace";
+  ctx2d.textAlign = "center";
+  ctx2d.fillText("当前 θ=" + curTheta.toFixed(1) + "° → 放大 " + curMult.toFixed(2) + "×", Math.max(padL + 90, Math.min(w - 95, cx)), Math.max(padT + 26, cy - 16));
+
+  ctx2d.fillStyle = "#664D3B";
+  ctx2d.font = "600 11.5px " + getComputedStyle(document.body).fontFamily;
+  ctx2d.textAlign = "center";
+  ctx2d.fillText("拖动下方「基线宽度缩放」滑块，实时观察交会角 θ 与高程精度权衡", w * 0.5, h - 18);
+}
+
+/* ==================== 7. UI 文本、公式与读数同步 ==================== */
+function syncUI(){
+  var s = STEPS[state.step];
+  var C2 = getCamPos(2, state.baseScale);
+  var rv = reprojVec(C2, P0, state.yawErr);
+  var mp = missPoints(state.yawErr, state.baseScale);
+  var theta = interAngle(state.baseScale);
+  var rmse = BA_SEQ[state.baIter];
+  var isOk = rv.err < 1.0;
+
+  /* 步进高亮 */
+  var pills = $("stepper").querySelectorAll(".step-pill");
+  for(var i=0;i<pills.length;i++) pills[i].classList.toggle("active", i === state.step);
+
+  $("stepTag").textContent = "第 " + (state.step + 1) + " 步 / 共 7 步";
+  $("stepHeading").textContent = s.heading;
+  $("fIntuition").innerHTML = s.intuition;
+  $("fMath").innerHTML = s.math();
+
+  /* 实时数值代入卡 */
+  var liveHtml = "";
+  if(state.step <= 1){
+    liveHtml = "当前焦距 <b>f = " + FOCAL_MM + " mm</b>，主像对同名点 <b>368 个</b>，航向重叠 <b>≥80%</b>。"
+      + '<div class="kpi-row">'
+      + '<span class="kpi-chip">外方位 = 6 参数/像片</span>'
+      + '<span class="kpi-chip ok">当前交会角 θ = ' + theta.toFixed(1) + '°</span>'
+      + '</div>';
+  }else if(state.step <= 4){
+    liveHtml = "C2 航向误差 <b>Δκ = " + state.yawErr.toFixed(2) + "°</b> → 三维异面错开 <b>d = " + mp.d.toFixed(3) + " m</b>，像平面反投偏差 <b>e = " + rv.err.toFixed(2) + " px</b>。"
+      + '<div class="kpi-row">'
+      + '<span class="kpi-chip ' + (isOk ? 'ok' : 'bad') + '">' + (isOk ? '✓ 像方误差 < 1.0 px 合格' : '✗ 超出 1.0 px 红线') + '</span>'
+      + '<span class="kpi-chip">1/sinθ = ' + (1/Math.sin(theta*DEG)).toFixed(2) + '×</span>'
+      + '</div>';
+  }else{
+    liveHtml = "LM 迭代 <b>" + (state.baIter+1) + " / 7</b>：全网 3 相机（18 参）+ 12 加密点（36 参）同步平差，RMSE 降至 <b>" + rmse.toFixed(2) + " px</b>。"
+      + '<div class="kpi-row">'
+      + '<span class="kpi-chip ' + (rmse < 0.5 ? 'ok' : 'bad') + '">RMSE = ' + rmse.toFixed(2) + ' px</span>'
+      + '<span class="kpi-chip">Schur 降维 54→18</span>'
+      + '</div>';
+  }
+  $("fLive").innerHTML = liveHtml;
+
+  /* 滑块与顶栏读数同步 */
+  $("yawTopSlider").value = state.yawErr;
+  $("yawTopVal").textContent = state.yawErr.toFixed(2) + "°";
+  $("slYaw").value = state.yawErr;
+  $("lblYaw").textContent = state.yawErr.toFixed(2) + "°";
+  $("chSlider").value = state.yawErr;
+  $("chYawVal").textContent = state.yawErr.toFixed(2) + "°";
+  $("slIter").value = state.baIter;
+  $("lblIter").textContent = "Iter " + (state.baIter + 1) + " / 7";
+  $("slBase").value = state.baseScale;
+  $("lblBase").textContent = "θ = " + theta.toFixed(1) + "°";
+
+  $("leftReadout").textContent = "Δκ = " + state.yawErr.toFixed(2) + "° · 错开 d = " + mp.d.toFixed(2) + " m · θ = " + theta.toFixed(1) + "°";
+  $("rightQuickStat").textContent = state.rightMode === "sensor"
+    ? ("e = " + rv.err.toFixed(2) + " px")
+    : (state.rightMode === "ba" ? ("RMSE = " + rmse.toFixed(2) + " px") : ("1/sinθ = " + (1/Math.sin(theta*DEG)).toFixed(2) + "×"));
+  $("rightFootStat").textContent = "LM 迭代 " + (state.baIter + 1) + "/7 · RMSE " + rmse.toFixed(2) + " px";
+
+  /* 右视窗 Tab 与提示 */
+  var tabs = $("rightTabs").querySelectorAll(".vp-tab");
+  for(var t=0;t<tabs.length;t++) tabs[t].classList.toggle("active", tabs[t].getAttribute("data-mode") === state.rightMode);
+  if(state.rightMode === "sensor"){
+    $("rightHint").textContent = "左右拖动蓝点直接校准 C2 航向角 Δκ";
+    $("rightLegend").textContent = "红叉=观测 p₂ · 蓝圆=反投点 · 绿圈=1.0 px 合格带";
+    $("rightBox").className = "canvas-box ew";
+  }else if(state.rightMode === "ba"){
+    $("rightHint").textContent = "点击曲线上的迭代圆点切换 LM 步数";
+    $("rightLegend").textContent = "红/绿点 = 第 1~7 次 LM 迭代 RMSE · 下方展示 Schur 补矩阵分块消元";
+    $("rightBox").className = "canvas-box";
+  }else{
+    $("rightHint").textContent = "拖动下方基线滑块观察交会角 θ 移动";
+    $("rightLegend").textContent = "绿带 = 60°–100° 黄金交会角区 · 红点 = 当前基线下的高程误差倍数";
+    $("rightBox").className = "canvas-box";
+  }
+
+  /* 挑战读数表 */
+  $("chBody").innerHTML =
+    '<tr><td>C2 航向角误差 Δκ</td><td class="val ' + (Math.abs(state.yawErr)<=0.15?'ok':'bad') + '">' + state.yawErr.toFixed(2) + '°</td><td>|Δκ| ≤ 0.14°</td></tr>'
+    + '<tr><td>像平面重投影误差 e</td><td class="val ' + (isOk?'ok':'bad') + '">' + rv.err.toFixed(2) + ' px</td><td>&lt; 1.00 px</td></tr>'
+    + '<tr><td>三维同名光线错开 d</td><td class="val ' + (isOk?'ok':'bad') + '">' + mp.d.toFixed(3) + ' m</td><td>≈ 0.000 m</td></tr>';
+
+  /* 底部字幕条 */
+  $("subLine").innerHTML = s.sub;
+  $("subNum").textContent = s.short + " · Δκ=" + state.yawErr.toFixed(2) + "° · e=" + rv.err.toFixed(2) + " px · θ=" + theta.toFixed(1) + "° · BA RMSE=" + rmse.toFixed(2) + " px";
+  var dots = $("subDots").querySelectorAll(".sub-dot");
+  for(var d=0;d<dots.length;d++) dots[d].classList.toggle("active", d === state.step);
+}
+
+/* ==================== 8. 步进切换与语音朗读 ==================== */
+var lastSpoken = "";
+function speakCurrent(){
+  if(!state.voiceOn || !window.speechSynthesis) return;
+  var div = document.createElement("div");
+  div.innerHTML = STEPS[state.step].sub;
+  var txt = div.textContent || "";
+  if(!txt || txt === lastSpoken) return;
+  lastSpoken = txt;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  var u = new SpeechSynthesisUtterance(txt);
+  u.lang = "zh-CN";
+  u.rate = 1.25;
+  window.speechSynthesis.speak(u);
+}
+
+function setStep(idx, applyDefaults){
+  state.step = Math.max(0, Math.min(STEPS.length - 1, idx));
+  var s = STEPS[state.step];
+  state.rightMode = s.rightMode;
+  state.camGoal = {yaw:s.cam.yaw + state.userOrbitOffset, pitch:s.cam.pitch, dist:s.cam.dist, tx:0, ty:s.cam.ty, tz:0};
+  if(applyDefaults !== false){
+    state.yawErr = s.defaultYaw;
+    if(state.step === 5){
+      state.baIter = 0;
+      state.baPlaying = true;
+      state.baTimer = 0;
+    }else{
+      state.baPlaying = false;
+      state.baIter = s.defaultIter;
+    }
+  }
+  syncUI();
+  speakCurrent();
+}
+
+/* ==================== 9. 交互事件绑定 ==================== */
+function bindEvents(){
+  /* 7步按钮与底部圆点 */
+  var pills = $("stepper").querySelectorAll(".step-pill");
+  for(var i=0;i<pills.length;i++){
+    (function(idx){
+      pills[idx].addEventListener("click", function(){
+        stopAutoPlay();
+        setStep(idx, true);
+      });
+    })(i);
+  }
+
+  var dotWrap = $("subDots");
+  for(var k=0;k<STEPS.length;k++){
+    (function(idx){
+      var b = document.createElement("button");
+      b.className = "sub-dot"; b.textContent = String(idx + 1);
+      b.title = STEPS[idx].short;
+      b.addEventListener("click", function(){ stopAutoPlay(); setStep(idx, true); });
+      dotWrap.appendChild(b);
+    })(k);
+  }
+
+  /* 右视窗三通道切换 */
+  var tabs = $("rightTabs").querySelectorAll(".vp-tab");
+  for(var t=0;t<tabs.length;t++){
+    (function(btn){
+      btn.addEventListener("click", function(){
+        state.rightMode = btn.getAttribute("data-mode");
+        syncUI();
+      });
+    })(tabs[t]);
+  }
+
+  /* 滑块联动 */
+  function setYaw(v){
+    state.yawErr = Math.max(-6, Math.min(6, v));
+    syncUI();
+  }
+  $("yawTopSlider").addEventListener("input", function(e){ setYaw(parseFloat(e.target.value)); });
+  $("slYaw").addEventListener("input", function(e){ setYaw(parseFloat(e.target.value)); });
+  $("chSlider").addEventListener("input", function(e){
+    setYaw(parseFloat(e.target.value));
+    if(state.step < 2 || state.step > 4) setStep(2, false);
+  });
+  $("slIter").addEventListener("input", function(e){
+    state.baPlaying = false;
+    state.baIter = parseInt(e.target.value, 10);
+    syncUI();
+  });
+  $("slBase").addEventListener("input", function(e){
+    state.baseScale = parseFloat(e.target.value);
+    syncUI();
+  });
+
+  /* 快捷按钮 */
+  $("btnRunBA").addEventListener("click", function(){
+    stopAutoPlay();
+    setStep(5, true);
+  });
+  $("btnZeroYaw").addEventListener("click", function(){
+    setYaw(0);
+  });
+  $("btnResetAll").addEventListener("click", function(){
+    stopAutoPlay();
+    state.baseScale = 1.0;
+    state.userOrbitOffset = 0;
+    setStep(2, true);
+  });
+
+  /* 7步自动连播 */
+  $("btnAutoPlay").addEventListener("click", function(){
+    if(state.autoPlaying){ stopAutoPlay(); return; }
+    state.autoPlaying = true;
+    state.autoTimer = 0;
+    $("btnAutoPlay").classList.add("playing");
+    $("btnAutoPlay").textContent = "■ 停止连播";
+    setStep(0, true);
+  });
+
+  /* 挑战验收与重置 */
+  $("btnJudge").addEventListener("click", function(){
+    var C2 = getCamPos(2, state.baseScale);
+    var rv = reprojVec(C2, P0, state.yawErr);
+    var v = $("chVerdict"), st = $("stamp");
+    if(rv.err < 1.0){
+      v.className = "verdict-box ok";
+      v.innerHTML = "✓ <b>验收合格！</b>重投影误差 <b>" + rv.err.toFixed(2) + " px</b>（&lt; 1.0 px），两条同名光线已精确交于 P，加盖空三合格印章。";
+      st.classList.add("on");
+    }else{
+      v.className = "verdict-box bad";
+      v.innerHTML = "✗ <b>尚未达标：</b>当前重投影误差 <b>" + rv.err.toFixed(2) + " px</b>，请把 Δκ 继续往 0° 收敛（±0.14° 以内）。";
+      st.classList.remove("on");
+    }
+  });
+  $("btnResetCh").addEventListener("click", function(){
+    setYaw(4.0);
+    $("chVerdict").className = "verdict-box";
+    $("chVerdict").textContent = "已重置为 4.00° 初始误差：试着把蓝点拖回绿圈内再验收。";
+    $("stamp").classList.remove("on");
+  });
+
+  /* 3D 翻盖预测卡 */
+  var quizzes = document.querySelectorAll(".quiz-item");
+  for(var q=0;q<quizzes.length;q++){
+    (function(card){
+      var ans = parseInt(card.getAttribute("data-ans"), 10);
+      var opts = card.querySelectorAll(".q-opt");
+      var flap = card.querySelector(".flap");
+      for(var o=0;o<opts.length;o++){
+        (function(btn, idx){
+          btn.addEventListener("click", function(){
+            for(var m=0;m<opts.length;m++) opts[m].classList.remove("right","wrong");
+            btn.classList.add(idx === ans ? "right" : "wrong");
+            flap.classList.add("open");
+          });
+        })(opts[o], o);
+      }
+      flap.addEventListener("click", function(){ flap.classList.toggle("open"); });
+    })(quizzes[q]);
+  }
+
+  /* 左视窗 3D 拖拽旋转与缩放 */
+  var dragging3d = false, prev3d = {x:0, y:0};
+  cv3d.addEventListener("pointerdown", function(e){
+    dragging3d = true; prev3d.x = e.clientX; prev3d.y = e.clientY;
+    $("leftBox").classList.remove("grab"); $("leftBox").classList.add("grabbing");
+    if(cv3d.setPointerCapture) cv3d.setPointerCapture(e.pointerId);
+  });
+  cv3d.addEventListener("pointermove", function(e){
+    if(!dragging3d) return;
+    var dx = e.clientX - prev3d.x, dy = e.clientY - prev3d.y;
+    prev3d.x = e.clientX; prev3d.y = e.clientY;
+    state.userOrbitOffset -= dx * 0.008;
+    state.camGoal.yaw -= dx * 0.008;
+    state.camGoal.pitch = Math.max(0.06, Math.min(1.15, state.camGoal.pitch + dy * 0.006));
+  });
+  function end3d(){
+    dragging3d = false;
+    $("leftBox").classList.remove("grabbing"); $("leftBox").classList.add("grab");
+  }
+  cv3d.addEventListener("pointerup", end3d);
+  cv3d.addEventListener("pointercancel", end3d);
+  cv3d.addEventListener("wheel", function(e){
+    e.preventDefault();
+    state.camGoal.dist = Math.max(4.5, Math.min(14, state.camGoal.dist + e.deltaY * 0.004));
+  }, {passive:false});
+
+  /* 右视窗直接交互：像平面模式下左右拖拽改 Δκ；BA 模式下点击圆点切换迭代 */
+  var dragging2d = false;
+  function handle2dPointer(e){
+    var rect = cv2d.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    if(state.rightMode === "sensor"){
+      var cx = rect.width * 0.5;
+      var pxScale = Math.min(rect.width, rect.height) / 92;
+      var duPx = (mx - cx) / pxScale;
+      /* 近似反解 Δκ（每 1° 约 6.98 px） */
+      var estYaw = Math.max(-6, Math.min(6, duPx / 5.825));
+      setYaw(Math.round(estYaw * 20) / 20);
+    }else if(state.rightMode === "ba"){
+      var padL = 52, padR = 24, pw = rect.width - padL - padR;
+      var idx = Math.round(((mx - padL) / pw) * 6);
+      state.baPlaying = false;
+      state.baIter = Math.max(0, Math.min(6, idx));
+      syncUI();
+    }
+  }
+  cv2d.addEventListener("pointerdown", function(e){
+    dragging2d = true;
+    handle2dPointer(e);
+    if(cv2d.setPointerCapture) cv2d.setPointerCapture(e.pointerId);
+  });
+  cv2d.addEventListener("pointermove", function(e){
+    if(dragging2d && state.rightMode === "sensor") handle2dPointer(e);
+  });
+  cv2d.addEventListener("pointerup", function(){ dragging2d = false; });
+  cv2d.addEventListener("pointercancel", function(){ dragging2d = false; });
+
+  /* 底部字幕控制与快捷键 */
+  $("btnSubPrev").addEventListener("click", function(){ stopAutoPlay(); setStep(state.step - 1, true); });
+  $("btnSubNext").addEventListener("click", function(){ stopAutoPlay(); setStep(state.step + 1, true); });
+  $("btnSubToggle").addEventListener("click", function(){
+    state.subOpen = !state.subOpen;
+    $("subbar").classList.toggle("collapsed", !state.subOpen);
+  });
+  $("btnVoice").addEventListener("click", function(){
+    state.voiceOn = !state.voiceOn;
+    $("btnVoice").classList.toggle("on", state.voiceOn);
+    if(!state.voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+    else { lastSpoken = ""; speakCurrent(); }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if(e.key === "ArrowLeft"){ stopAutoPlay(); setStep(state.step - 1, true); }
+    else if(e.key === "ArrowRight"){ stopAutoPlay(); setStep(state.step + 1, true); }
+    else if(e.key === "c" || e.key === "C"){
+      state.subOpen = !state.subOpen;
+      $("subbar").classList.toggle("collapsed", !state.subOpen);
+    }else if(e.key === "v" || e.key === "V"){
+      state.voiceOn = !state.voiceOn;
+      $("btnVoice").classList.toggle("on", state.voiceOn);
+      if(!state.voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+      else { lastSpoken = ""; speakCurrent(); }
+    }
+  });
+}
+
+function stopAutoPlay(){
+  state.autoPlaying = false;
+  $("btnAutoPlay").classList.remove("playing");
+  $("btnAutoPlay").textContent = "▶ 7 步自动连播";
+}
+
+/* ==================== 10. 动画主循环 ==================== */
+var lastTs = 0;
+function loop(ts){
+  var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+
+  /* 相机平滑插值 */
+  var k = 1 - Math.exp(-dt * 5.2);
+  state.cam.yaw += (state.camGoal.yaw - state.cam.yaw) * k;
+  state.cam.pitch += (state.camGoal.pitch - state.cam.pitch) * k;
+  state.cam.dist += (state.camGoal.dist - state.cam.dist) * k;
+  state.cam.ty += (state.camGoal.ty - state.cam.ty) * k;
+
+  /* 第 6 步 LM 7次迭代自动演进 */
+  if(state.baPlaying){
+    state.baTimer += dt;
+    if(state.baTimer >= 0.55){
+      state.baTimer = 0;
+      if(state.baIter < 6){
+        state.baIter++;
+        syncUI();
+      }else{
+        state.baPlaying = false;
+      }
+    }
+  }
+
+  /* 7步自动连播 */
+  if(state.autoPlaying){
+    state.autoTimer += dt;
+    /* 第 3 步连播时演示 Δκ 从 5° 渐归零 */
+    if(state.step === 2 && state.autoTimer > 1.2){
+      var t = Math.min(1, (state.autoTimer - 1.2) / 2.2);
+      state.yawErr = 4.0 * (1 - t);
+      syncUI();
+    }
+    var dur = (state.step === 5) ? 4.8 : 3.8;
+    if(state.autoTimer >= dur){
+      state.autoTimer = 0;
+      if(state.step < STEPS.length - 1) setStep(state.step + 1, true);
+      else stopAutoPlay();
+    }
+  }
+
+  draw3DScene();
+  draw2DScene();
+  requestAnimationFrame(loop);
+}
+
+bindEvents();
+setStep(2, true);
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

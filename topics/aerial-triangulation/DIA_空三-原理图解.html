@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空三解算完全图解 · 光束法平差：原理、数学运算与应用场景</title>
+<meta name="description" content="用动态剖面动画与六阶段认知链讲解空中三角测量（空三）与光束法平差的原理：共线方程、同名光线交会、重投影残差、LM 迭代与 Schur 补，全部数值由代码真算。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FBFAF6'/%3E%3Cpath d='M5 25 L15 6 L27 25' fill='none' stroke='%233B3A34' stroke-width='1.8'/%3E%3Ccircle cx='15' cy='14' r='3' fill='%23C46A0A'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;color:#1F1E1A;font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.75;font-size:15px}
+.page{max-width:920px;margin:0 auto;padding:0 20px 80px}
+.hero{padding:52px 0 26px;border-bottom:1px solid #ECEAE2}
+.hero .kicker{font-size:13px;color:#C46A0A;font-weight:500;letter-spacing:2px}
+.hero h1{font-size:29px;font-weight:600;margin:8px 0 10px;line-height:1.4}
+.hero p{color:#6B695F;margin:0;max-width:700px}
+.method-chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.method-chain .mnode{background:#1F1E1A;color:#F5F4EF;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:500}
+.method-chain .marr{color:#C46A0A;font-weight:600}
+.lab{background:#ffffff;padding:12px 0 10px;border-bottom:1px solid #ECEAE2}
+.lab .frame{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:14px;padding:6px 10px 2px}
+svg{width:100%;height:auto;display:block}
+.th{font-size:15px;font-weight:500;fill:#1F1E1A}
+.ts{font-size:12px;fill:#6B695F}
+.tb{font-size:12px;fill:#3B3A34}
+.tn{font-size:11px;fill:#1F1E1A}
+.ta{font-size:13.5px;fill:#854F0B;font-weight:600}
+.tl{font-size:11px;fill:#6B695F}
+.instruments{display:grid;grid-template-columns:250px 1fr 1fr;gap:10px;margin:8px 4px 2px}
+.inst{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:8px 10px 6px;min-width:0}
+.inst-h{font-size:12px;color:#6B695F;margin-bottom:4px;font-weight:500}
+.mrow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2.5px 0;border-bottom:1px dashed #ECEAE2}
+.mrow:last-child{border-bottom:none}
+.mrow span{color:#6B695F}
+.mrow b{font-weight:600;font-variant-numeric:tabular-nums;font-family:"Consolas","Microsoft YaHei",monospace;color:#1F1E1A}
+.ctrl{display:flex;align-items:center;gap:14px;margin:6px 4px 2px;font-size:13px;color:#6B695F;flex-wrap:wrap}
+.btn{padding:5px 16px;border-radius:8px;border:1px solid #D3D1C7;background:#ffffff;color:#1F1E1A;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#888780}
+.btn.warn{background:#FFF6E8;border-color:#EF9F27;color:#854F0B}
+.spd{display:flex;align-items:center;gap:8px}
+.spd input{width:100px;accent-color:#C46A0A}
+.rpm{margin-left:auto;font-variant-numeric:tabular-nums}
+.stepbar{display:flex;align-items:center;gap:0;margin:8px 4px 0}
+.stepnode{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;background:none;border:none;font-family:inherit;padding:0}
+.stepnode .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid #B4B2A9;background:#fff;color:#6B695F;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:2}
+.stepnode .lab2{font-size:11px;color:#8A877C;margin-top:4px;white-space:nowrap}
+.stepnode:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 14px);right:calc(-50% + 14px);height:1.5px;background:#D3D1C7;z-index:1}
+.stepnode.on .dot{background:#EF9F27;border-color:#D97E06;color:#1F1E1A;font-weight:600}
+.stepnode.on .lab2{color:#854F0B;font-weight:600}
+.steppanel{display:flex;align-items:center;gap:12px;margin:8px 4px 2px;background:#FFF6E8;border:1px solid #F2D9A7;border-radius:10px;padding:8px 14px;font-size:13px}
+.steppanel .st{flex:none;font-weight:600;color:#854F0B;white-space:nowrap}
+.steppanel .sx{color:#3B3A34}
+.steppanel .snav{margin-left:auto;flex:none;display:flex;gap:8px}
+.steppanel .snav button{padding:3px 12px;font-size:12px}
+section{padding:36px 0 6px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-num{flex:none;width:30px;height:30px;border-radius:50%;background:#1F1E1A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.sec-head h2{font-size:21px;font-weight:600;margin:0}
+.sec-sub{color:#6B695F;font-size:14px;margin:0 0 16px 42px}
+.quote{border-left:3px solid #EF9F27;background:#FBFAF6;padding:10px 16px;margin:0 0 18px 42px;font-size:13px;color:#6B695F;border-radius:0 8px 8px 0}
+.quote i{font-style:normal;color:#8A877C}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:16px}
+.flow .node{background:#fff;border:1px solid #D3D1C7;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:500}
+.flow .arr{color:#C46A0A;font-weight:600}
+.flow .fcol{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.partgroup{margin-bottom:16px}
+.partgroup .gname{font-size:13px;font-weight:600;color:#854F0B;margin-bottom:8px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.part{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s;text-align:left;font-family:inherit;font-size:14px}
+.part:hover{border-color:#C46A0A}
+.part b{display:block;font-weight:600;margin-bottom:2px}
+.part span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.hint{font-size:13px;color:#C46A0A;margin:10px 0 0}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+table.grid td,table.grid th{border:1px solid #ECEAE2;padding:9px 10px;text-align:center}
+table.grid th{background:#FBFAF6;font-weight:600}
+table.grid td:first-child{font-weight:600;text-align:left;background:#FBFAF6}
+table.grid td.hot{background:#FFF1D6;color:#854F0B;font-weight:600}
+table.grid td.act{background:#FAEEDA}
+table.grid.small{font-size:12.5px}
+table.grid.small td,table.grid.small th{padding:7px 6px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.envcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.env{border:1px solid #ECEAE2;border-radius:10px;padding:12px 14px;background:#fff}
+.env b{display:block;font-weight:600;margin-bottom:2px;font-size:14px}
+.env span{color:#6B695F;font-size:13px;line-height:1.5;display:block}
+.q{border:1px solid #ECEAE2;border-radius:12px;padding:16px;margin-bottom:14px;background:#fff}
+.q .qt{font-weight:600;margin-bottom:10px}
+.q .opt{display:block;width:100%;text-align:left;border:1px solid #ECEAE2;background:#FBFAF6;border-radius:8px;padding:9px 14px;margin:6px 0;cursor:pointer;font-size:14px;font-family:inherit}
+.q .opt:hover{border-color:#888780}
+.q .opt.right{background:#EAF3DE;border-color:#639922}
+.q .opt.wrong{background:#FCEBEB;border-color:#E24B4A}
+.q .exp{display:none;font-size:13px;color:#6B695F;margin-top:8px;border-top:1px dashed #ECEAE2;padding-top:8px}
+.q.done .exp{display:block}
+.summary{background:#1F1E1A;color:#F5F4EF;border-radius:14px;padding:26px 28px;margin-top:40px}
+.summary h2{margin:0 0 10px;font-size:19px}
+.summary p{margin:6px 0;color:#D3D1C7;font-size:14px}
+.summary .chant{font-size:17px;color:#FAC775;font-weight:600;letter-spacing:1px}
+.backtop{position:fixed;right:22px;bottom:22px;z-index:20;text-decoration:none}
+.hl,.hl *{stroke:#D96C06 !important}
+#eng .hot{filter:drop-shadow(0 0 3px rgba(239,159,39,.95))}
+/* 公式块 */
+.fbox{background:#FBFAF6;border:1px solid #ECEAE2;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:14px;line-height:2.1;overflow-x:auto}
+.fbox .fh{font-weight:600;color:#854F0B;font-size:13.5px;margin-bottom:2px}
+.fbox .fn{color:#6B695F;font-size:12.5px;line-height:1.6;margin-top:2px}
+.math{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:15.5px;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.2}
+.frac .num{border-bottom:1.2px solid #1F1E1A;padding:0 4px}
+.frac .den{padding:0 4px}
+.figcap{font-size:12.5px;color:#6B695F;text-align:center;margin:4px 0 14px}
+@media (max-width:760px){
+  .instruments{grid-template-columns:1fr}
+  .hero h1{font-size:23px}
+  .partgroup .parts{grid-template-columns:1fr}
+  .steppanel{flex-wrap:wrap}
+  .steppanel .snav{margin-left:0}
+  .tscroll table.grid.small{min-width:560px}
+  .lab .frame{overflow-x:auto}
+  #eng{min-width:760px}
+}
+@media print{
+  .backtop,.ctrl,.stepbar,.steppanel,.lab .instruments{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+<div class="kicker">INTERACTIVE LESSON · 动静结合认知法</div>
+<h1>空三解算：把几千张航片，解成相机位姿与三维坐标</h1>
+<p>认识它要走两条线：<b>静态结构</b>（像片、光线、方程、求解器）与<b>动态行为</b>（迭代、收敛、成果）。上方动画由公式逐帧驱动，支持<b>自动运转</b>与<b>分步定格</b>两种模式；所有读数都是代码真算出来的。</p>
+<div class="method-chain">
+<span class="mnode">① 表象观察（黑盒）</span><span class="marr">→</span>
+<span class="mnode">② 静态分解（结构）</span><span class="marr">→</span>
+<span class="mnode">③ 动态分析（流程）</span><span class="marr">→</span>
+<span class="mnode">④ 动静融合（协同）</span><span class="marr">→</span>
+<span class="mnode">⑤ 环境场景（关系）</span><span class="marr">→</span>
+<span class="mnode">⑥ 复盘自测（闭环）</span>
+</div>
+</header>
+
+<div class="lab" id="lab">
+<div class="frame">
+<svg id="eng" viewBox="0 0 1000 520" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>空三解算（光束法平差）动态示意：C2 航向角从 5° 经 LM 迭代收敛到 0°，蓝色光束与琥珀色光束交于物点 P</title>
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="8" stroke="#B4B2A9" stroke-width="0.7"/>
+</pattern>
+<marker id="arrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#3B3A34" stroke-width="1.4" stroke-linecap="round"/>
+</marker>
+</defs>
+<text class="th" x="500" y="26" text-anchor="middle">空三解算 · 光束法平差（俯斜轴测）</text>
+<text class="ts" x="500" y="46" text-anchor="middle">C1 / C3 位姿已知（琥珀）· C2 位姿待求，航向角 κ 带误差（蓝）· 红线 = 两束同名光线的错开距离 d</text>
+<text class="ta" id="stepTag" x="30" y="82">① 初值</text>
+<text class="tl" x="982" y="82" text-anchor="end"><tspan fill="#C46A0A">●</tspan> 已知光束 C1 / C3　<tspan fill="#2F6280">●</tspan> 待求光束 C2　<tspan fill="#B4462F">●</tspan> 错开段 d</text>
+<text class="tl" id="hintNu" x="982" y="100" text-anchor="end">像点残差 r 见下方「像片放大」；RMSE 见「LM 迭代」曲线</text>
+<g id="scene"></g>
+<text class="tl" x="30" y="506">实心小点 = 11 个加密点（第 12 个是 P）；像平面按 400 px 像幅、焦距 1 单位示意</text>
+</svg>
+</div>
+
+<div class="instruments">
+  <div class="inst" id="insetWrap">
+    <div class="inst-h">C2 像片放大 · 观测像点 × 与反投像点 +（两点之差 = 残差 r）</div>
+    <svg id="inset" viewBox="0 0 250 176" xmlns="http://www.w3.org/2000/svg">
+      <title>C2 像片局部放大：观测像点与反投像点的像素差</title>
+      <rect x="26" y="16" width="198" height="136" rx="3" fill="#fff" stroke="#3B3A34" stroke-width="1.4"/>
+      <line x1="125" y1="16" x2="125" y2="152" stroke="#ECEAE2" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="26" y1="84" x2="224" y2="84" stroke="#ECEAE2" stroke-width="1" stroke-dasharray="4 4"/>
+      <line id="insVec" x1="125" y1="84" x2="125" y2="84" stroke="#B4462F" stroke-width="1.8"/>
+      <g id="insPred" transform="translate(125,84)">
+        <line x1="-6" y1="0" x2="6" y2="0" stroke="#2F6280" stroke-width="2"/>
+        <line x1="0" y1="-6" x2="0" y2="6" stroke="#2F6280" stroke-width="2"/>
+      </g>
+      <g transform="translate(125,84)">
+        <line x1="-6" y1="-6" x2="6" y2="6" stroke="#1F1E1A" stroke-width="1.6"/>
+        <line x1="-6" y1="6" x2="6" y2="-6" stroke="#1F1E1A" stroke-width="1.6"/>
+      </g>
+      <text class="tl" x="28" y="166">× 观测像点 x_obs</text>
+      <text class="tl" x="222" y="166" text-anchor="end">+ 反投像点 π(C₂,R,P)</text>
+      <text class="tn" id="insVal" x="125" y="10" text-anchor="middle" fill="#B4462F">r = 29.04 px</text>
+    </svg>
+  </div>
+  <div class="inst" id="chartWrap">
+    <div class="inst-h">LM 迭代 · 全网 RMSE（C2 像幅内 7 个加密点，对数刻度）</div>
+    <svg id="rmseChart" viewBox="0 0 280 176" xmlns="http://www.w3.org/2000/svg">
+      <title>光束法平差 LM 迭代的全网重投影 RMSE 收敛曲线</title>
+      <g id="chartStatic"></g>
+      <polyline id="rmseLine" fill="none" stroke="#C46A0A" stroke-width="1.8" points=""/>
+      <g id="rmseDots"></g>
+      <circle id="rmseMark" cx="0" cy="0" r="4.6" fill="#EF9F27" stroke="#854F0B" stroke-width="1.4"/>
+      <text class="tn" id="rmseVal" x="0" y="0"></text>
+    </svg>
+  </div>
+  <div class="inst" id="mathWrap">
+    <div class="inst-h">此刻的演算（逐帧真算，无写死数字）</div>
+    <div class="mrow"><span>航向误差 κ</span><b id="mvE">5.000°</b></div>
+    <div class="mrow"><span>单点残差 r(P)</span><b id="mvR">29.04 px</b></div>
+    <div class="mrow"><span>同名错开 d</span><b id="mvD">0.175 m</b></div>
+    <div class="mrow"><span>全网 RMSE</span><b id="mvRm">40.41 px</b></div>
+    <div class="mrow"><span>偏导 ∂r/∂κ（P 点）</span><b id="mvJ">+5.83 px/°</b></div>
+    <div class="mrow"><span>阻尼 λ / 本轮 Δκ</span><b id="mvLam">12000 / −0.18°</b></div>
+    <div class="mrow"><span>LM 轮次</span><b id="mvK">第 0 / 7 轮</b></div>
+  </div>
+</div>
+
+<div class="ctrl">
+<button class="btn" id="engBtn">暂停</button>
+<span class="spd"><span>速度</span><input type="range" id="engSpd" min="0.5" max="2.5" step="0.25" value="1"><span id="engSpdV">1×</span></span>
+<span class="rpm" id="engNote">一圈 12 s · 8 个阶段 · 读数随相位变化</span>
+</div>
+<div class="stepbar" id="stepBar"></div>
+<div class="steppanel">
+<span class="st" id="stepT">自动运转模式</span>
+<span class="sx" id="stepX">点下方步骤点可切换到分步演示：8 个关键时刻，随你点击定格。</span>
+<span class="snav">
+<button class="btn" onclick="goStep(stepIdx-1)">‹ 上一步</button>
+<button class="btn warn" onclick="goStep(stepIdx+1)">下一步 ›</button>
+</span>
+</div>
+</div>
+
+<!-- ============================ 第 1 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">1</span><h2>表象观察：先把它当黑盒</h2></div>
+<p class="sec-sub">不拆方程、不看代码，只看它吃什么、吐什么。</p>
+<div class="quote">「对事物的观察包括了静态结构 + 动态生命周期 + 环境场景三个方面的内容。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>无人机飞过一片城区，拍下成叠的倾斜航片。把这些照片喂给空三，它吐出来的不是一张「拼好的图」，而是两样东西：<b>每张照片在哪里、朝哪拍</b>，以及<b>地面上一批三维点</b>。至于里面怎么算，先不管。</p>
+<div class="flow">
+<span class="node">重叠航片 + 内方位 f, x₀, y₀</span><span class="arr">→</span>
+<span class="node">空三解算（黑盒）</span><span class="arr">→</span>
+<span class="fcol">
+<span class="node">输出① 6 个外方位元素 Xs, Ys, Zs, ω, φ, κ</span>
+<span class="node">输出② 加密点坐标（稀疏点云）+ 重投影 RMSE</span>
+</span>
+</div>
+<p>黑盒观察的结论：空三是一台<b>位姿反解器</b>——靠「像点、投影中心、物点三点共线」这一条几何铁律，和「全部重投影误差平方和最小」这一个目标，把像素上的残差反推成空间里的位姿与坐标。带着这句话，现在打开黑盒。</p>
+</section>
+
+<!-- ============================ 第 2 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">2</span><h2>静态分解：它由什么组成</h2></div>
+<p class="sec-sub">沿空间维度拆解。点部件卡片，动画中对应元素会高亮成琥珀色。</p>
+<div class="quote">「它由什么构成？这关乎事物的内部组成、关键属性以及各元素之间的关系。核心方法是分解、分类、结构化——分解需符合 MECE 法则，同层必须粒度一致。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>按「原料 → 约束 → 求解 → 产物」四层，把一套空三系统拆成 10 个部件，互不重叠、互不遗漏：</p>
+
+<div class="partgroup">
+<div class="gname">观测层 —— 喂进去的原料</div>
+<div class="parts">
+<button class="part" data-part="photo"><b>重叠航片 + 内方位</b><span>每张像片给出一个投影中心和一个像平面；f、x₀、y₀ 由标定给出，空三中视为已知。</span></button>
+<button class="part" data-part="tie"><b>同名像点</b><span>同一物点在多张像片上的像点。航向重叠 ≥ 80% 才连得成网，是空三的连接链。</span></button>
+</div>
+</div>
+
+<div class="partgroup">
+<div class="gname">几何层 —— 约束的方程</div>
+<div class="parts">
+<button class="part" data-part="colli"><b>共线方程</b><span>像点、投影中心、物点三点共线的中心投影式，是全部误差方程的来源。</span></button>
+<button class="part" data-part="rot"><b>姿态 R（ω, φ, κ）</b><span>三个角把像片坐标系转到物方坐标系；航向角 κ 错 1°，像点就偏几十像素。</span></button>
+<button class="part" data-part="coplan"><b>共面条件 / 相对定向</b><span>两张像片的两条同名光线与基线，三向量混合积为 0，可解 5 个相对定向元素。</span></button>
+</div>
+</div>
+
+<div class="partgroup">
+<div class="gname">求解层 —— 把误差压下去</div>
+<div class="parts">
+<button class="part" data-part="unk"><b>未知参数</b><span>每张影像 6 个外方位元素 + 每个加密点 3 个坐标；一张大网动辄上百万未知数。</span></button>
+<button class="part" data-part="jac"><b>误差方程与雅可比</b><span>对每个参数求偏导 J = ∂r/∂p，把非线性残差一阶展开：r(p+Δ) ≈ r + JΔ。</span></button>
+<button class="part" data-part="solver"><b>LM 迭代 + Schur 补</b><span>法方程 (JᵀJ + λI)Δ = −Jᵀr；先消去物点再解相机，把巨型矩阵压成相机规模的块。</span></button>
+</div>
+</div>
+
+<div class="partgroup">
+<div class="gname">成果层 —— 交出去的东西</div>
+<div class="parts">
+<button class="part" data-part="pose"><b>外方位元素</b><span>每张影像 6 个：位置 Xs, Ys, Zs 与姿态 ω, φ, κ。下游定向、量测全靠它。</span></button>
+<button class="part" data-part="cloud"><b>加密点与精度</b><span>稀疏点云（加密点坐标）加上全网重投影 RMSE，是接密集匹配、长模型的入场券。</span></button>
+</div>
+</div>
+
+<p class="hint">静态分解只回答了「有什么」。一张像片 6 个未知数、每个点 3 个未知数，凭什么能被「像素差」反解出来？答案在时间维度上——下一节。</p>
+</section>
+
+<!-- ============================ 第 3 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">3</span><h2>动态分析：它如何运转</h2></div>
+<p class="sec-sub">用动画下方的 8 个步骤点逐帧走完一次解算。</p>
+<div class="quote">「它如何演变与运作？这关注事物在时间轴上的发展规律、行为模式和内部流程。核心方法是流程分析、行为追溯。」<i>—— 人月聊IT · 思维系列</i></div>
+<p><b>操作：</b>点步骤条圆点（或「下一步」），画面定格在对应相位。建议走两遍：<b>第一遍</b>只盯 C2 那束蓝线——它如何从 P 旁 0.175 m 处一步步贴近；<b>第二遍</b>同时看左下「像片放大」的残差箭头、下方 RMSE 曲线，以及「此刻的演算」里 κ、Δκ、λ 的变化。</p>
+
+<div class="tscroll"><table class="grid small">
+<tr><th>阶段</th><th>相位</th><th>C2 航向误差 κ</th><th>单点残差 r(P)</th><th>全网 RMSE</th><th>同名错开 d</th><th>这一步在干什么</th></tr>
+<tr><td>① 初值定位</td><td>0°</td><td>5.000°</td><td>29.04 px</td><td>40.41 px</td><td>0.175 m</td><td>C2 只有初值：航向偏 5°，光束从 P 旁擦过</td></tr>
+<tr><td>② 共线列式</td><td>90°</td><td>5.000°</td><td>29.04 px</td><td>40.41 px</td><td>0.175 m</td><td>按共线方程把「投影中心→像点→物点」写成一条射线</td></tr>
+<tr><td>③ 同名连接</td><td>180°</td><td>5.000°</td><td>29.04 px</td><td>40.41 px</td><td>0.175 m</td><td>同一物点 P 在多张像片上的同名点被锁进同一组误差方程</td></tr>
+<tr><td>④ 残差评估</td><td>270°</td><td>5.000°</td><td>29.04 px</td><td>40.41 px</td><td>0.175 m</td><td>把 P 反投回 C2 像片：反投像点与观测像点差 29.04 px</td></tr>
+<tr><td>⑤ 线性化</td><td>360°</td><td>5.000°</td><td>29.04 px</td><td>40.41 px</td><td>0.175 m</td><td class="hot">对 κ 求偏导 J ≈ +5.83 px/°，把非线性残差摊平成一次方程</td></tr>
+<tr><td>⑥ LM 更新（2 轮后）</td><td>450°</td><td>4.175°</td><td>24.24 px</td><td>33.71 px</td><td>0.146 m</td><td class="hot">Δκ = −(JᵀJ+λ)⁻¹Jᵀr；λ 经两轮成功 12000→750，本轮 Δκ = −1.58°</td></tr>
+<tr><td>⑦ 迭代收敛（4 轮后）</td><td>540°</td><td>0.760°</td><td>4.41 px</td><td>6.12 px</td><td>0.0265 m</td><td class="hot">λ 每成功一轮 ÷4，残差从 33.7 掉到 6.1；越近解收敛越快</td></tr>
+<tr><td>⑧ 成果输出（7 轮后）</td><td>630°</td><td>0.000011°</td><td>0.0001 px</td><td>0.0001 px</td><td>0.0000 m</td><td class="hot">κ 到位、错开归零；输出每影像 6 外方位元素 + 加密点坐标</td></tr>
+</table></div>
+
+<p><b>三个容易错过、值得在分步模式细看的点：</b>① 阻尼 λ 的第 1 步只把 κ 从 5° 推到 4.82°（Δκ = −0.18°）——步子小不是慢，是保护一阶近似；λ 随成功每轮 ÷4，步子会自己变大。② 最后两轮残差从 4.41 px 掉到 0.41 px 再到 0.01 px，是高斯-牛顿型算法的<b>超线性收敛</b>：越接近解，误差平方级缩小。③ 按课标达标线「重投影误差 &lt; 1.0 px ↔ κ ≤ 0.14°」，本页第 5 轮更新后残差就是 0.41 px，已达标；剩下两轮是在逼近噪声下限。</p>
+
+<h3 style="font-size:17px;margin:22px 0 6px">运算链：从一条光线到一个法方程</h3>
+<div class="fbox">
+<div class="fh">① 共线方程（中心投影）</div>
+<div class="math">[x − x₀, y − y₀, −f]ᵀ = λ · Rᵀ (X − Xs)</div>
+<div class="fn">像点、投影中心、物点三点共线。向量式里 3D 点先转到像空间：Xc = Rᵀ(X − Xs)，再按 u = f·Xc/Zc、v = f·Yc/Zc 落到像片（本页内核 <code>imagePx</code> 即此式）。中文教材常见式子里那个负号，来自「像片放在投影中心后方」的约定。</div>
+</div>
+<div class="fbox">
+<div class="fh">② 同名光线交会（相对定向 / 前方交会）</div>
+<div class="math">d = <span class="frac"><span class="num">|(C₁ − C₂) · (d₁ × d₂)|</span><span class="den">|d₁ × d₂|</span></span>　　（共面条件：B · (d₁ × d₂) = 0）</div>
+<div class="fn">两条射线最近点之间的距离就是「错开量」。分子为 0 时两线共面相交，这正是相对定向要满足的共面条件。本页数字：κ = 5° 时 d = 0.175 m，交会角 θ = 64.9°。</div>
+</div>
+<div class="fbox">
+<div class="fh">③ 光束法平差的目标</div>
+<div class="math">min Σ<sub>i</sub> Σ<sub>j</sub> ‖ π(C<sub>j</sub>, R<sub>j</sub>, P<sub>i</sub>) − x<sub>ij</sub> ‖²　　RMSE = √( Σ r² / n )</div>
+<div class="fn">把全部相机位姿与物点坐标放进同一个目标函数；残差单位是<b>像素</b>。C2 像幅内 7 个点、初值 κ = 5° 时 RMSE = 40.41 px，收敛后 0.0001 px。</div>
+</div>
+<div class="fbox">
+<div class="fh">④ 线性化与 LM 法方程</div>
+<div class="math">r(p + Δ) ≈ r + JΔ，　J = ∂r/∂p；　　(JᵀJ + λI) Δ = −Jᵀr；　　单参数时 Δκ = −<span class="frac"><span class="num">Σ(J · r)</span><span class="den">ΣJ² + λ</span></span></div>
+<div class="fn">J 是残差对所有参数的偏导矩阵（雅可比）；λ 是 LM 阻尼，越大步子越短。本页动画就是这条式子的一维版本：未知数只有 κ，观测是 7 个点的 14 个像素坐标，所以 13 个多余观测。</div>
+</div>
+<div class="fbox">
+<div class="fh">⑤ Schur 补：把巨型法方程压小</div>
+<div class="math"><span class="frac"><span class="num">A　B</span><span class="den">Bᵀ　C</span></span> <span class="frac"><span class="num">Δc</span><span class="den">Δp</span></span> = <span class="frac"><span class="num">g<sub>c</sub></span><span class="den">g<sub>p</sub></span></span>　⇒　(A − B C⁻¹ Bᵀ) Δc = g<sub>c</sub> − B C⁻¹ g<sub>p</sub></div>
+<div class="fn">相机块 A、物点块 C 都是稀疏对角块（每相机 6×6、每点 3×3）。先用 3×3 的 C⁻¹ 把物点消掉，剩下的「简化法方程」只含相机——几十万点也解得动。解出 Δc 后回代 Δp = C⁻¹(g<sub>p</sub> − BᵀΔc)。</div>
+</div>
+</section>
+
+<!-- ============================ 第 4 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">4</span><h2>动静融合：部件如何协同出解算结果</h2></div>
+<p class="sec-sub">把第 2 节的结构和第 3 节的流程叠在一起。</p>
+<div class="quote">「动静融合的关键是建立映射：将组成部件与操作步骤一一对应，理解各部件如何协同产生外在行为。系统 = 元素 + 连接 + 目标。」<i>—— 人月聊IT · 思维系列</i></div>
+<p>第一张映射表：<b>每个部件在每个阶段承担什么角色</b>。竖着看是一个阶段的全体协同，横着看是一个部件的完整职责。</p>
+
+<div class="tscroll"><table class="grid small">
+<tr><th>部件 ＼ 阶段</th><th>① 观测与初值</th><th>② 共线列式</th><th>③ 同名连接</th><th>④ 残差评估</th><th>⑤⑥ 迭代更新</th><th>⑦⑧ 成果输出</th></tr>
+<tr><td>像片 + 内方位</td><td>提供像点坐标基准</td><td>固定投影几何</td><td>同名点的载体</td><td class="act">把 P 反投成像素</td><td>不变（已知）</td><td>每张像片的成像模型</td></tr>
+<tr><td>相机外方位</td><td class="hot">给初值（GNSS/IMU）</td><td>组成旋转 R</td><td>—</td><td>—</td><td class="hot">被 Δ 一轮轮更新</td><td class="hot">输出 6 参数 / 张</td></tr>
+<tr><td>同名像点</td><td>从影像匹配得到</td><td>—</td><td class="hot">把多束光线连成一组</td><td>提供观测值 x_obs</td><td>残差 r 的来源</td><td>—</td></tr>
+<tr><td>共线方程</td><td>—</td><td class="hot">写出投影函数 π()</td><td>同名约束落进方程</td><td>算预测像点</td><td>每轮重算</td><td>用来评精度</td></tr>
+<tr><td>共面条件</td><td class="act">给相对位姿初值</td><td>—</td><td class="hot">叠对两束光</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>雅可比 J</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="hot">线性化、组法方程</td><td>—</td></tr>
+<tr><td>LM + Schur 补</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="hot">解 Δ、调 λ</td><td>—</td></tr>
+<tr><td>加密点 P</td><td>—</td><td>—</td><td class="hot">被列为待求量</td><td>反投的输入</td><td class="hot">随 Δ 同步更新</td><td class="hot">输出稀疏点云</td></tr>
+</table></div>
+
+<p style="margin-top:16px">第二张图：<b>一次解算的接力回路</b>。注意 ⑤⑥ 到 ②③ 的回环——没有收敛就回去再算一轮，这是「动态」真正发生的地方。</p>
+<div class="frame" style="background:#FBFAF6;border:1px solid #ECEAE2;border-radius:12px;padding:10px 12px;margin:10px 0">
+<svg viewBox="0 0 860 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="空三解算流程接力图：上行从左到右，下行按箭头从右往左，未收敛时回到共线投影">
+<title>空三解算接力回路：观测 → 初值 → 共线投影 → 残差 → 线性化 → LM 更新 → 收敛判断 → 成果；未收敛时回到共线投影再算一轮</title>
+<g font-family="Microsoft YaHei,PingFang SC,sans-serif" text-anchor="middle">
+<g font-size="13" fill="#1F1E1A">
+<rect x="39" y="24" width="170" height="58" rx="9" fill="#fff" stroke="#3B3A34" stroke-width="1.2"/>
+<text x="124" y="48">① 观测</text><text x="124" y="66" font-size="10.5" fill="#6B695F">像点 x_obs · 内方位</text>
+<rect x="243" y="24" width="170" height="58" rx="9" fill="#fff" stroke="#3B3A34" stroke-width="1.2"/>
+<text x="328" y="48">② 初值</text><text x="328" y="66" font-size="10.5" fill="#6B695F">外方位 + 物点坐标</text>
+<rect x="447" y="24" width="170" height="58" rx="9" fill="#fff" stroke="#3B3A34" stroke-width="1.2"/>
+<text x="532" y="48">③ 共线投影 π()</text><text x="532" y="66" font-size="10.5" fill="#6B695F">中心 → 像点 → 物点</text>
+<rect x="651" y="24" width="170" height="58" rx="9" fill="#fff" stroke="#3B3A34" stroke-width="1.2"/>
+<text x="736" y="48">④ 残差 r = π() − x</text><text x="736" y="66" font-size="10.5" fill="#6B695F">单位：像素</text>
+<rect x="651" y="150" width="170" height="58" rx="9" fill="#FFF1D6" stroke="#EF9F27" stroke-width="1.4"/>
+<text x="736" y="174" fill="#854F0B">⑤ 线性化</text><text x="736" y="192" font-size="10.5" fill="#854F0B">J = ∂r/∂p</text>
+<rect x="447" y="150" width="170" height="58" rx="9" fill="#FFF1D6" stroke="#EF9F27" stroke-width="1.4"/>
+<text x="532" y="174" fill="#854F0B">⑥ LM 更新</text><text x="532" y="192" font-size="10.5" fill="#854F0B">Δ = −(JᵀJ+λ)⁻¹Jᵀr</text>
+<rect x="243" y="150" width="170" height="58" rx="9" fill="#fff" stroke="#3B3A34" stroke-width="1.2"/>
+<text x="328" y="174">收敛？</text><text x="328" y="192" font-size="10.5" fill="#6B695F">RMSE &lt; 1 px</text>
+<rect x="39" y="150" width="170" height="58" rx="9" fill="#1F1E1A" stroke="#1F1E1A"/>
+<text x="124" y="174" fill="#F5F4EF">⑦⑧ 成果</text><text x="124" y="192" font-size="10.5" fill="#D3D1C7">位姿 + 稀疏点云</text>
+</g>
+<g stroke="#C46A0A" stroke-width="1.6" fill="none" marker-end="url(#arrInk)">
+<path d="M211 53 H239"/><path d="M415 53 H443"/><path d="M619 53 H647"/>
+<path d="M736 84 V146"/>
+<path d="M649 179 H619"/><path d="M445 179 H415"/><path d="M241 179 H211"/>
+<path d="M328 148 V110 H532 V86" stroke-dasharray="5 4"/>
+</g>
+<text x="340" y="104" font-size="10.5" fill="#854F0B" text-anchor="start">未收敛：调 λ，回 ③ 再算一轮</text>
+<text x="226" y="174" font-size="10.5" fill="#6B695F">是</text>
+<text x="430" y="248" font-size="11.5" fill="#6B695F">上行从左到右，下行沿箭头从右往左；每一次「观测 → 残差 → 更新」闭合一次，参数就向真值靠近一步：7 轮后 RMSE 从 40.41 px 降到 0.0001 px。</text>
+</g>
+</svg>
+</div>
+
+<p><b>涌现属性：</b>单张像片只有二维像素，单条光线只给一个方向，谁也给不出三维坐标；只有整网把同名光线、共线方程、雅可比与法方程协同起来，才涌现出两样本单个部件不具备的能力——<b>一致的相机位姿与可量测的三维点</b>，以及<b>可评价的精度</b>（重投影 RMSE）。另一面是「冗余」：每个同名点给 2 个方程，未知数只有 3 个点坐标 + 6 个相机参数，<b>观测 &gt; 未知</b>的那部分多余观测正是平差能把误差压下去、并且能自我评价的原因；没有冗余，就没有残差，也就无从判断对错。同时要记得基准：整网有 7 个自由度（3 平移 + 3 旋转 + 1 尺度）自身固定不住，必须靠像控点、GNSS 或自由网平差约束来「锚定」。</p>
+</section>
+
+<!-- ============================ 第 5 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">5</span><h2>环境场景：它依赖什么，又用在哪里</h2></div>
+<p class="sec-sub">主体之外的一圈支撑系统，以及它落地的地方。</p>
+<div class="quote">「对事物的认识 = 空间属性 + 时间属性 + 环境属性（外在关系和依赖）。」<i>—— 人月聊IT · 思维系列</i></div>
+<div class="envcards">
+<div class="env"><b>相机标定</b><span>提供内方位元素 f、x₀、y₀ 与畸变系数。拆掉它，像点坐标失去基准，共线方程写不出来。</span></div>
+<div class="env"><b>GNSS / IMU（POS 系统）</b><span>给外方位元素初值。没有初值，非线性迭代可能落在错误极值或不收敛。</span></div>
+<div class="env"><b>影像匹配</b><span>特征提取与匹配，产生同名像点。没有同名点就没有多余观测，网连不起来。</span></div>
+<div class="env"><b>像控点 / RTK</b><span>固定 7 个基准自由度（3 平移 + 3 旋转 + 1 尺度）。没有它，整网可任意平移旋转缩放。</span></div>
+<div class="env"><b>稀疏矩阵求解器</b><span>LM + Schur 补。百万级未知数的法方程，只有分块消元才解得动。</span></div>
+<div class="env"><b>算力与工程调度</b><span>多核 / GPU / 集群。决定一套空三是几小时出成果还是拖几天。</span></div>
+</div>
+<p>拆掉任何一个，外在行为立即消失：没有标定就没有方程，没有 POS 就没有起点，没有匹配就没有连接，没有控制点就定不住坐标系，没有求解器就解不开，没有算力就等不到结果。这条边界，就是「一套能跑的空三」与「一堆照片」的分界。</p>
+
+<h3 style="font-size:17px;margin:22px 0 6px">它在哪些场景里干活</h3>
+<div class="tscroll"><table class="grid small">
+<tr><th>应用场景</th><th>空三在这里解决什么</th><th>通常盯的关键量</th></tr>
+<tr><td>倾斜摄影实景三维</td><td>把几百张倾斜 / 垂直像片拼成一张网，输出位姿 + 稀疏点云，交给密集匹配生成网格与纹理。</td><td>连接点数、重投影 RMSE</td></tr>
+<tr><td>无人机 1:2000 地形航测</td><td>用少量像控点或 RTK 把整网拉进地面坐标系，输出空三加密成果作为 DEM / DOM 的前置数据。</td><td>平面 / 高程中误差</td></tr>
+<tr><td>卫星影像区域网平差</td><td>多景长条带影像靠图像连接点拼成区域网，校正轨道与姿态误差，实现少控甚至无控定位。</td><td>CE90 / LE90 定位精度</td></tr>
+<tr><td>近景与工业摄影测量</td><td>文物、桥梁、模具、大尺寸工件的非接触量测；像幅小、交会角大，要亚毫米级精度。</td><td>交会角、标定残差</td></tr>
+<tr><td>视觉 SLAM / VIO 后端</td><td>关键帧位姿与路标点一起做滑动窗 BA，目标函数与空三同型：共线投影 + 重投影误差 + Schur 消元。</td><td>每帧重投影误差</td></tr>
+<tr><td>应急测绘与灾损评估</td><td>震后、洪涝后抢时间成图，用最少的地面控制快速解算并建模，为救援与评估供图。</td><td>成图时间、相对精度</td></tr>
+</table></div>
+</section>
+
+<!-- ============================ 第 6 节 ============================ -->
+<section>
+<div class="sec-head"><span class="sec-num">6</span><h2>复盘自测：学习 → 实践 → 复盘的闭环</h2></div>
+<p class="sec-sub">用自己的话能讲清楚，才算真的懂。</p>
+<div id="quiz"></div>
+</section>
+
+<div class="summary">
+<h2>一页带走</h2>
+<p class="chant">三点一线立方程，同名光线织成网；偏导成阵 LM 降，Schur 消元解放程；残差归零位姿定，稀疏点云接着干。</p>
+<p>· 方法：黑盒看输入输出 → 拆 10 个部件 → 逐帧走 8 阶段 → 建映射看协同 → 画环境边界 → 自测闭卷。</p>
+<p>· 结构：观测层（航片 + 内方位、同名像点）→ 几何层（共线方程、姿态 R、共面条件）→ 求解层（未知参数、雅可比、LM + Schur）→ 成果层（外方位、加密点与精度）。</p>
+<p>· 行为：非线性最小二乘在时间上的形态——初值误差 → 残差 → 线性化 → 加阻尼更新 → 收敛；本页实算：κ 5.000° → 0.000011°，RMSE 40.41 → 0.0001 px（7 轮），错开 0.175 m → 0 m。</p>
+<p>· 协同：位姿与三维坐标不是任何单张像片、单条光线的属性，而是整网协同 + 多余观测涌现出来的；没有冗余就没有残差，没有残差就既压不下误差、也评不了精度。</p>
+</div>
+
+</div>
+<a class="btn backtop" href="#lab">↑ 回到动画</a>
+
+<script>
+(function(){
+'use strict';
+/* ============ 空三解算数学内核（纯函数，QC 直接调用） ============ */
+var DEG = Math.PI / 180;
+function V(x,y,z){ return {x:x,y:y,z:z}; }
+function sub(a,b){ return V(a.x-b.x,a.y-b.y,a.z-b.z); }
+function add(a,b){ return V(a.x+b.x,a.y+b.y,a.z+b.z); }
+function mul(a,k){ return V(a.x*k,a.y*k,a.z*k); }
+function dot(a,b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
+function cross(a,b){ return V(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x); }
+function len(a){ return Math.sqrt(dot(a,a)); }
+function norm(a){ var l=len(a)||1; return V(a.x/l,a.y/l,a.z/l); }
+
+var P0=V(0,0.55,0), C1=V(-1.6,1.7,1.1), C2=V(1.8,1.9,-0.9), C3=V(0.4,2.3,1.7);
+var FPX=400;   /* 焦距（像素 / 场景单位） */
+var PTS=[V(0,0.55,0),V(-2.2,0.40,0.8),V(2.4,0.35,-1.2),V(-0.8,0.30,2.2),V(1.9,0.45,1.9),V(-1.5,0.50,-1.8),V(0.3,0.25,3.0),V(-2.6,0.28,-0.6),V(2.7,0.42,0.4),V(-0.2,0.38,-2.3),V(1.2,0.22,2.8),V(-3.0,0.33,1.6)];
+
+/* 相机姿态：forward 绕世界 Y 轴转 yawErr 度（航向角误差 κ） */
+function makePose(C,target,yawErr){
+  var d=norm(sub(target,C)); var c=Math.cos(yawErr*DEG), s=Math.sin(yawErr*DEG);
+  var f=V(d.x*c+d.z*s, d.y, -d.x*s+d.z*c);
+  var up0=V(0,1,0);
+  var upRaw=sub(up0,mul(f,dot(up0,f)));
+  var u=norm(upRaw), r=cross(f,u);
+  return {f:f,r:r,u:u};
+}
+function imagePx(C,pose,P){
+  var d=sub(P,C);
+  var lx=dot(d,pose.r), ly=dot(d,pose.u), lz=dot(d,pose.f);
+  if(lz<=1e-4) return {u:1e9,v:1e9};
+  return {u:FPX*lx/lz, v:FPX*ly/lz};
+}
+function reprojPx(C,target,e){
+  var pe=makePose(C,target,e), po=makePose(C,target,0);
+  var a=imagePx(C,pe,target), b=imagePx(C,po,target);
+  return Math.hypot(a.u-b.u, a.v-b.v);
+}
+function missPoints(e){
+  var d1=norm(sub(P0,C1)), pe=makePose(C2,P0,e), d2=pe.f, w=sub(C1,C2);
+  var a=dot(d1,d1), b=dot(d1,d2), c=dot(d2,d2), d=dot(d1,w), ee=dot(d2,w);
+  var den=a*c-b*b;
+  if(Math.abs(den)<1e-9) return {p1:P0,p2:P0,d:0};
+  var t=(b*ee-c*d)/den, s=(a*ee-b*d)/den;
+  var p1=add(C1,mul(d1,t)), p2=add(C2,mul(d2,s));
+  return {p1:p1,p2:p2,d:len(sub(p1,p2))};
+}
+function interAngle(){
+  var d1=norm(sub(P0,C1)), d2=norm(sub(P0,C2));
+  var cs=Math.max(-1,Math.min(1,dot(d1,d2)));
+  var a=Math.acos(cs)/DEG;
+  return a>90?180-a:a;
+}
+
+/* ---------- 演示网：C2 一台相机、像幅内（|u|<=400,|v|<=300 px）的加密点观测 ---------- */
+var OBS = (function(){
+  var pose0 = makePose(C2,P0,0), out=[];
+  for(var i=0;i<PTS.length;i++){
+    var o = imagePx(C2,pose0,PTS[i]);
+    if(Math.abs(o.u)<=400 && Math.abs(o.v)<=300) out.push({i:i, u:o.u, v:o.v});
+  }
+  return out;
+})();
+
+/* 残差向量 r(e)：预测像点 − 观测像点（2×N）与全网 RMSE（每点径向，px） */
+function residualAt(e){
+  var pe = makePose(C2,P0,e), R=[], ss=0;
+  for(var i=0;i<OBS.length;i++){
+    var q = imagePx(C2,pe,PTS[OBS[i].i]);
+    var du = q.u-OBS[i].u, dv = q.v-OBS[i].v;
+    R.push(du,dv); ss += du*du+dv*dv;
+  }
+  return {R:R, rmse:Math.sqrt(ss/OBS.length)};
+}
+/* 数值雅可比 J = ∂r/∂κ（px/度） */
+function jacAt(e){
+  var h=1e-4, a=residualAt(e+h/2).R, b=residualAt(e-h/2).R, J=[];
+  for(var i=0;i<a.length;i++) J.push((a[i]-b[i])/h);
+  return J;
+}
+/* LM 迭代：λ 成功减半其实为 /4，失败 ×6；返回每一轮的 [e, rmse, λ, Δκ] */
+function lmRun(e0, lam0){
+  var e=e0, lam=lam0, out=[], guard=0;
+  while(guard++ < 40){
+    var r0=residualAt(e), J=jacAt(e), jr=0, jj=0, i;
+    for(i=0;i<r0.R.length;i++){ jr += J[i]*r0.R[i]; jj += J[i]*J[i]; }
+    if(r0.rmse < 1e-4){ out.push({e:e, rmse:r0.rmse, lam:lam, delta:0, jn:Math.sqrt(jj)}); break; }
+    var d = -jr/(jj+lam), r1 = residualAt(e+d);
+    if(r1.rmse < r0.rmse){
+      out.push({e:e, rmse:r0.rmse, lam:lam, delta:d, jn:Math.sqrt(jj)});
+      e = e+d; lam = Math.max(1e-12, lam/4);
+    } else lam *= 6;
+  }
+  return out;
+}
+
+/* ============================================================
+   页面应用层：场景投影 / 双模式播放 / 仪表 / 部件高亮 / 自测
+   ============================================================ */
+
+/* ---------- 1. 演示配置 ---------- */
+var PERIOD = 12000, PHASE_MAX = 720;     /* 一圈 12 s，对应 720°（8 个阶段 × 90°） */
+var LM = lmRun(5, 12000);                /* 真算出来的 LM 轨迹：7 轮更新（8 条记录） */
+var KMAX = LM.length - 1;
+
+var STEPS = [
+  {d:0,   t:'初值',  tag:'① 初值 · C2 航向角偏 5.0°，两束同名光线错开 0.175 m',
+   x:'C2 的位姿只有初值：航向角 κ 偏 5.0°。蓝色光束从物点 P 旁 0.175 m 处擦过，P 在像片上的反投像点偏了 29.04 px。'},
+  {d:90,  t:'共线',  tag:'② 共线方程 · 像点 — 投影中心 — 物点，三点一线',
+   x:'共线方程：像点、投影中心、物点三点共线。每条光线由「投影中心 → 像点」的方向确定，像平面就是这束射线的截口——图上每台相机前方的虚线片。'},
+  {d:180, t:'同名',  tag:'③ 同名像点 · 同一个物点 P 串起多束光线',
+   x:'同名像点：同一物点 P 在 C1、C2（以及 C3）上的像点被认成同一点。几束光线因此指向同一个三维坐标 P；同一物点的两条光线，就是这个网的连接链。'},
+  {d:270, t:'残差',  tag:'④ 重投影残差 · 反投像点 − 观测像点 = 29.04 px',
+   x:'把解出的 P 反投回 C2 像片：反投像点与观测像点相差 29.04 px，这就是重投影残差 r(P)。全网 7 个像幅内加密点的 RMSE = 40.41 px（左下曲线第 0 轮）。'},
+  {d:360, t:'线性化', tag:'⑤ 线性化 · J = ∂r/∂κ ≈ +5.83 px/°',
+   x:'对 κ 求偏导：J = ∂r/∂κ ≈ +5.83 px/°（P 点；全网 7 点雅可比范数 21.6 px/°）。一阶展开 r(κ+Δ) ≈ r + J·Δ：非线性残差从此变成一次方程；J·r > 0 说明下降方向是 Δκ < 0。'},
+  {d:450, t:'更新',  tag:'⑥ LM 更新 · 从 κ = 4.18° 起步，Δκ = −1.58°',
+   x:'LM 法方程：Δκ = −Σ(J·r)/(ΣJ² + λ)。此刻 λ 已经过两轮成功从 12000 ÷4 降到 750，本轮 Δκ = −1.58°：κ 从 4.18° 起步、执行后落到 2.60°，RMSE 由 33.71 降到 20.92 px。而第 1 轮 λ=12000 时 Δκ 只有 −0.18°——小步是保护一阶近似。'},
+  {d:540, t:'收敛',  tag:'⑦ 迭代收敛 · 4 轮后 κ = 0.76°，RMSE = 6.12 px',
+   x:'每成功一轮 λ ÷ 4，步子自己变大：4 轮后 κ = 0.76°、残差 4.41 px、RMSE 6.12 px（此刻 λ 已降到 47，本轮 Δκ = −0.69°）。越接近解收敛越快：再一轮残差就压到 0.41 px，跨过 1.0 px 达标线（κ ≤ 0.14°）。'},
+  {d:630, t:'成果',  tag:'⑧ 成果输出 · 外方位元素 + 加密点（稀疏点云）',
+   x:'七轮迭代收敛：κ 残差 0.000011°、错开归零、RMSE 0.0001 px。输出每张影像 6 个外方位元素 + 加密点三维坐标，交给密集匹配生成实景三维。'}
+];
+
+var PARTS = {
+  photo:  ['cam1g','cam2g','cam3g'],
+  tie:    ['P0dot','ghost2','ray1','ray2','ray3','missSeg'],
+  colli:  ['ray1','ray2','ray3','cam1g','cam2g','cam3g'],
+  rot:    ['cam2g'],
+  coplan: ['ray1','ray2','missSeg','missLab'],
+  unk:    ['P0dot','ptsG'],
+  jac:    ['insetWrap'],
+  solver: ['chartWrap'],
+  pose:   ['cam2g','c2Lab'],
+  cloud:  ['ptsG','P0dot','groundG']
+};
+
+var QUIZ = [
+  {q:'认识「空三解算」这类事物，下面哪种认知顺序是正确的？',
+   opts:['先背公式，再背代码，最后看图','先当黑盒看输入输出 → 拆静态部件 → 逐帧看动态流程 → 建部件×阶段映射 → 画环境边界 → 闭卷自测','直接读源码，从第一行读到最后一行'],
+   a:1, exp:'答案 B。先骨架后血肉、先黑盒后白盒、动静不混层——这就是本页六节依次做的事。'},
+  {q:'共线方程的几何本质是什么？',
+   opts:['像点、投影中心、物点三点共线','像片近似是一个平面','相机的内参永不改变'],
+   a:0, exp:'答案 A。中心投影下，物点 P、投影中心 C、像点 x 一定在同一条射线上；空三全部误差方程都从这条铁律出发。'},
+  {q:'为什么必须要有同名像点？',
+   opts:['为了让照片更好看','同名像点是同一物点在多张像片上的观测：多视光线因此指向同一 P，网才连得起来，平差才有冗余','为了增加图像分辨率'],
+   a:1, exp:'答案 B。没有同名点，每张像片各解各的，网连不成整体；多余观测带来的残差正是压误差、评精度的依据。'},
+  {q:'光束法平差要最小化的对象，单位是什么？',
+   opts:['像点在影像上的位移，单位是米','重投影误差平方和，单位是像素','参与平差的像片数量'],
+   a:1, exp:'答案 B。把解出的物点反投回影像，与观测像点作差，差的单位是像素；目标函数是这个差的平方和。'},
+  {q:'只做两张像片的相对定向不就行了吗，为什么还要光束法平差？',
+   opts:['因为相对定向算得太慢','相对定向只解两像片间 5 个相对元素，多张像片的误差会逐步传递；整体平差把全部相机与物点放进同一组误差方程，用冗余观测把误差一起压下去并给出精度','因为 λ 需要有地方填'],
+   a:1, exp:'答案 B。相对定向是链式传递，误差会累积；光束法平差是整网同时求解，精度可评价，也能用控制点锚定基准。'},
+  {q:'下面哪一项是「整网协同」才涌现出来的、单张像片或单条光线都不具备的能力？',
+   opts:['一张像片的二维像素坐标','一条光线的方向','全网一致的三维坐标与可评价的精度（重投影 RMSE）'],
+   a:2, exp:'答案 C。三维坐标与精度不是任何单个部件的属性，而是多余观测 + 整体平差协同后的涌现属性——这正是第 4 节映射表要说明的事。'}
+];
+
+/* ---------- 2. 相位 → 状态（单一真源） ---------- */
+function smooth(x){ x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); }
+function iterFrac(th){
+  /* 分段落点：450° → 2 轮、540° → 4 轮、630° → 7 轮，与阶段表/步骤文案严格一致 */
+  if(th <= 360) return 0;
+  if(th <= 450) return (th-360)/45;             /* 0 → 2 */
+  if(th <= 540) return 2 + (th-450)/45;         /* 2 → 4 */
+  if(th >= 630) return KMAX;
+  return 4 + (th-540)/(630-540)*(KMAX-4);       /* 4 → 7 */
+}
+function stateAt(th){
+  var kf = iterFrac(th), k = Math.min(KMAX, Math.floor(kf)), f = kf-k;
+  var e0 = LM[k].e, e1 = LM[Math.min(KMAX,k+1)].e;
+  var e = e0 + (e1-e0)*smooth(f);
+  var rec = LM[k], mp = missPoints(e);
+  return {
+    kf: kf, k: k, e: e, lam: rec.lam, delta: rec.delta,
+    rmse: residualAt(e).rmse, rP: reprojPx(C2,P0,e), miss: mp.d, p1: mp.p1, p2: mp.p2,
+    jn: rec.jn
+  };
+}
+
+/* ---------- 3. 场景投影（俯斜轴测，固定视角） ---------- */
+var EL = 38*Math.PI/180, CE = Math.cos(EL), SE = Math.sin(EL);
+var VX = 0.8, VZ = -0.6, FX = 0.6, FZ = 0.8;   /* 视图右向 r=(0.8,0,-0.6)，视线水平向 fh=(0.6,0,0.8) */
+var SC = 92, OX = 450, OY = 336;
+function scr(p){
+  var X = VX*p.x + VZ*p.z, zq = FX*p.x + FZ*p.z;
+  var Y = -(p.y*CE - zq*SE);
+  return { x: OX + X*SC, y: OY + Y*SC };
+}
+function scrDir(f){
+  var dx = VX*f.x + VZ*f.z, dy = -(f.y*CE - (FX*f.x + FZ*f.z)*SE);
+  var l = Math.hypot(dx, dy) || 1;
+  return { x: dx/l, y: dy/l };
+}
+function fmt(n){ return (Math.round(n*10)/10).toFixed(1); }
+function P2(p){ var q = scr(p); return fmt(q.x)+','+fmt(q.y); }
+
+var FPL = 42;   /* 像平面（虚线段）贴在镜头前方的屏幕距离，焦距 1 场景单位 = 92 px 仅用于成像公式 */
+function camGlyph(id){
+  return '<g id="'+id+'">'
+    + '<line x1="0" y1="0" x2="'+FPL+'" y2="0" stroke="#9D9A8E" stroke-width="1" stroke-dasharray="2 3" opacity="0.85"/>'
+    + '<rect x="'+(FPL-6)+'" y="-27" width="12" height="54" fill="#FFFFFF" fill-opacity="0.6" stroke="#9D9A8E" stroke-width="1.2" stroke-dasharray="5 4"/>'
+    + '<line x1="'+(FPL-8)+'" y1="-27" x2="'+(FPL+8)+'" y2="-27" stroke="#3B3A34" stroke-width="1.3"/>'
+    + '<line x1="'+(FPL-8)+'" y1="27" x2="'+(FPL+8)+'" y2="27" stroke="#3B3A34" stroke-width="1.3"/>'
+    + '<circle cx="'+FPL+'" cy="0" r="1.7" fill="#9D9A8E"/>'
+    + '<rect x="-34" y="-12" width="22" height="24" rx="3.5" fill="#F7F3E9" stroke="#3B3A34" stroke-width="1.5"/>'
+    + '<path d="M-12,-6 L-2,-10 L-2,10 L-12,6 Z" fill="#F7F3E9" stroke="#3B3A34" stroke-width="1.5"/>'
+    + '<circle cx="-23" cy="0" r="2.6" fill="#3B3A34"/>'
+    + '</g>';
+}
+
+var S1 = scr(C1), S2 = scr(C2), S3 = scr(C3), SP0 = scr(P0), SP0G = scr(V(0,0,0));
+var F1 = norm(sub(P0,C1)), F3 = norm(sub(P0,C3)), F20 = norm(sub(P0,C2));
+
+function buildScene(){
+  var s = '';
+  /* 地面多边形 */
+  var gp = [[-3.43,-0.43],[-2.2,-2.0],[-0.6,-2.2],[2.8,-2.2],[2.4,1.8],[-2.2,2.6],[-3.4,0.4]].map(function(c){
+    return P2(V(c[0],0,c[1]));
+  });
+  s += '<polygon id="groundG" points="'+gp.join(' ')+'" fill="#F3EFE3" stroke="#DAD3C2" stroke-width="1.2"/>';
+
+  /* 加密点（11 个，除 P） */
+  var pts = '';
+  for(var i=1;i<PTS.length;i++){
+    var p = PTS[i], b = scr(V(p.x,0,p.z)), t = scr(p);
+    pts += '<line x1="'+fmt(b.x)+'" y1="'+fmt(b.y)+'" x2="'+fmt(t.x)+'" y2="'+fmt(t.y)+'" stroke="#A9A598" stroke-width="1"/>'
+         + '<circle cx="'+fmt(t.x)+'" cy="'+fmt(t.y)+'" r="3.4" fill="#3B3A34" opacity="0.6"/>';
+  }
+  s += '<g id="ptsG">'+pts+'</g>';
+
+  /* 已知光束：C1、C3；真值视线 ghost2（C2→P，灰虚线） */
+  var e1 = add(C1, mul(sub(P0,C1), 1.30));
+  var e3 = add(C3, mul(sub(P0,C3), 1.30));
+  var g2 = add(C2, mul(F20, 2.62));
+  var Q1 = scr(e1), Q3 = scr(e3), QG = scr(g2);
+  s += '<line id="ray1" x1="'+fmt(S1.x)+'" y1="'+fmt(S1.y)+'" x2="'+fmt(Q1.x)+'" y2="'+fmt(Q1.y)+'" stroke="#C46A0A" stroke-width="1.9"/>';
+  s += '<line id="ray3" x1="'+fmt(S3.x)+'" y1="'+fmt(S3.y)+'" x2="'+fmt(Q3.x)+'" y2="'+fmt(Q3.y)+'" stroke="#C46A0A" stroke-width="1.5" opacity="0.8"/>';
+  s += '<line id="ghost2" x1="'+fmt(S2.x)+'" y1="'+fmt(S2.y)+'" x2="'+fmt(QG.x)+'" y2="'+fmt(QG.y)+'" stroke="#B4B2A9" stroke-width="1.4" stroke-dasharray="6 4"/>';
+  s += '<line id="ray2" x1="'+fmt(S2.x)+'" y1="'+fmt(S2.y)+'" x2="'+fmt(S2.x-150)+'" y2="'+fmt(S2.y+60)+'" stroke="#2F6280" stroke-width="2"/>';
+
+  /* 错开段 + 端点 + 标注 */
+  s += '<line id="missSeg" x1="0" y1="0" x2="0" y2="0" stroke="#B4462F" stroke-width="3.2" stroke-linecap="round"/>';
+  s += '<circle id="missDot1" cx="0" cy="0" r="3.2" fill="#B4462F"/>';
+  s += '<circle id="missDot2" cx="0" cy="0" r="3.2" fill="#B4462F"/>';
+  s += '<line id="missLead" x1="0" y1="0" x2="0" y2="0" stroke="#B4462F" stroke-width="1" opacity="0.75"/>';
+  s += '<text id="missLab" class="tn" x="0" y="0" text-anchor="end" fill="#B4462F" paint-order="stroke" stroke="#F3EFE3" stroke-width="3" stroke-linejoin="round">错开 d = 0.175 m</text>';
+
+  /* 三台相机（C2 每帧按航向旋转） */
+  s += '<g id="cam1g" transform="translate('+fmt(S1.x)+','+fmt(S1.y)+') rotate('+(Math.atan2(scrDir(F1).y,scrDir(F1).x)*180/Math.PI).toFixed(2)+')">'+camGlyph('c1body')+'</g>';
+  s += '<g id="cam3g" transform="translate('+fmt(S3.x)+','+fmt(S3.y)+') rotate('+(Math.atan2(scrDir(F3).y,scrDir(F3).x)*180/Math.PI).toFixed(2)+')">'+camGlyph('c3body')+'</g>';
+  s += '<g id="cam2g" transform="translate('+fmt(S2.x)+','+fmt(S2.y)+') rotate('+(Math.atan2(scrDir(F20).y,scrDir(F20).x)*180/Math.PI).toFixed(2)+')">'+camGlyph('c2body')+'</g>';
+
+  /* 物点 P：竖杆 + 实心点 + 环 */
+  s += '<line x1="'+fmt(SP0G.x)+'" y1="'+fmt(SP0G.y)+'" x2="'+fmt(SP0.x)+'" y2="'+fmt(SP0.y)+'" stroke="#1F1E1A" stroke-width="2.6"/>';
+  s += '<g id="P0dot"><circle cx="'+fmt(SP0.x)+'" cy="'+fmt(SP0.y)+'" r="9.5" fill="none" stroke="#EF9F27" stroke-width="1.4" opacity="0.7"/>'
+     + '<circle cx="'+fmt(SP0.x)+'" cy="'+fmt(SP0.y)+'" r="5" fill="#EF9F27" stroke="#854F0B" stroke-width="1.3"/></g>';
+
+  /* 标注 */
+  s += '<text class="tn" x="'+fmt(S1.x-6)+'" y="'+fmt(S1.y-30)+'" text-anchor="middle" paint-order="stroke" stroke="#F3EFE3" stroke-width="3">C1 · 位姿已知</text>';
+  s += '<text class="tn" x="'+fmt(S3.x)+'" y="'+fmt(S3.y-34)+'" text-anchor="middle" paint-order="stroke" stroke="#F3EFE3" stroke-width="3">C3 · 多视光束</text>';
+  s += '<text class="tn" id="c2Lab" x="'+fmt(S2.x+16)+'" y="'+fmt(S2.y-26)+'" text-anchor="start" paint-order="stroke" stroke="#F3EFE3" stroke-width="3">C2 · 航向 κ 偏 5.00°</text>';
+  s += '<text class="tn" x="'+fmt(SP0.x+14)+'" y="'+fmt(SP0.y-12)+'" paint-order="stroke" stroke="#F3EFE3" stroke-width="3" stroke-linejoin="round">P (X, Y, Z)</text>';
+
+  document.getElementById('scene').innerHTML = s;
+}
+
+/* ---------- 4. 元素表（必须在 buildScene() 之后收集：场景是动态生成的） ---------- */
+var el = {};
+function collectEls(){
+  ['ray2','cam2g','cam1g','cam3g','ghost2','ray1','ray3','missSeg','missDot1','missDot2','missLead','missLab',
+   'stepTag','c2Lab','P0dot','ptsG','groundG'].forEach(function(id){ el[id] = document.getElementById(id); });
+}
+
+/* ---------- 5. 像片放大 + 曲线静态层 ---------- */
+var IN_K = 1.5, IN_CX = 125, IN_CY = 84;
+var CH = {L:42, R:272, T:16, B:136, ymin:-5, ymax:2};
+function chX(k){ return CH.L + (CH.R-CH.L)*k/KMAX; }
+function chY(v){
+  var lg = Math.log(Math.max(v,1e-7))/Math.LN10;
+  var t = (CH.ymax - lg)/(CH.ymax - CH.ymin);
+  return CH.T + Math.max(0, Math.min(1, t))*(CH.B-CH.T);
+}
+function buildChart(){
+  var s = '', ticks = [[100,'100'],[1,'1'],[0.01,'0.01'],[0.0001,'0.0001']];
+  s += '<line x1="'+CH.L+'" y1="'+CH.T+'" x2="'+CH.L+'" y2="'+CH.B+'" stroke="#D3D1C7" stroke-width="1"/>';
+  s += '<line x1="'+CH.L+'" y1="'+CH.B+'" x2="'+CH.R+'" y2="'+CH.B+'" stroke="#D3D1C7" stroke-width="1"/>';
+  ticks.forEach(function(t){
+    var y = chY(t[0]);
+    s += '<line x1="'+CH.L+'" y1="'+fmt(y)+'" x2="'+CH.R+'" y2="'+fmt(y)+'" stroke="#ECEAE2" stroke-width="1"/>';
+    s += '<text class="tl" x="'+(CH.L-5)+'" y="'+(y+3.5)+'" text-anchor="end">'+t[1]+'</text>';
+  });
+  /* 达标线 1 px */
+  var y1 = chY(1);
+  s += '<line x1="'+CH.L+'" y1="'+fmt(y1)+'" x2="'+CH.R+'" y2="'+fmt(y1)+'" stroke="#639922" stroke-width="1.1" stroke-dasharray="5 4"/>';
+  s += '<text class="tl" x="'+(CH.L+6)+'" y="'+(y1-5)+'" text-anchor="start" fill="#639922">达标线 1 px</text>';
+  for(var k=0;k<=KMAX;k++){
+    s += '<text class="tl" x="'+fmt(chX(k))+'" y="'+(CH.B+14)+'" text-anchor="middle">'+k+'</text>';
+  }
+  s += '<text class="tl" x="'+((CH.L+CH.R)/2)+'" y="'+(CH.B+30)+'" text-anchor="middle">LM 轮次（记录号）· 纵轴 px，对数刻度</text>';
+  document.getElementById('chartStatic').innerHTML = s;
+
+  var line = LM.map(function(r,k){ return fmt(chX(k))+','+fmt(chY(r.rmse)); }).join(' ');
+  document.getElementById('rmseLine').setAttribute('points', line);
+  var dots = '';
+  LM.forEach(function(r,k){
+    dots += '<circle cx="'+fmt(chX(k))+'" cy="'+fmt(chY(r.rmse))+'" r="2.4" fill="#fff" stroke="#C46A0A" stroke-width="1.3"/>';
+  });
+  document.getElementById('rmseDots').innerHTML = dots;
+}
+
+/* ---------- 6. 每帧绘制（全部由 phase 派生） ---------- */
+var prev = {};
+function setText(node, key, txt){ if(prev[key] !== txt){ prev[key] = txt; node.textContent = txt; } }
+
+function draw(th){
+  var st = stateAt(th);
+  var pe = makePose(C2, P0, st.e), f2 = pe.f;
+
+  /* C2 光束 */
+  var q = scr(add(C2, mul(f2, 3.25)));
+  var ray2x2 = fmt(q.x), ray2y2 = fmt(q.y);
+  if(prev.ray2 !== ray2x2+ray2y2){
+    prev.ray2 = ray2x2+ray2y2;
+    el.ray2.setAttribute('x2', ray2x2); el.ray2.setAttribute('y2', ray2y2);
+  }
+  /* C2 机身随航向旋转 */
+  var d1 = scrDir(f2);
+  var ang = Math.atan2(d1.y,d1.x)*180/Math.PI;      /* 屏幕绝对朝向角（不是 delta） */
+  var tr = 'translate('+fmt(S2.x)+','+fmt(S2.y)+') rotate('+ang.toFixed(3)+')';
+  if(prev.cam2 !== tr){ prev.cam2 = tr; el.cam2g.setAttribute('transform', tr); }
+  /* 初值方向虚影 gh2 与蓝线的夹角标注（小圆弧） */
+  /* 错开段 */
+  var p1 = scr(st.p1), p2 = scr(st.p2);
+  if(st.miss > 0.0012){
+    el.missSeg.setAttribute('x1', fmt(p1.x)); el.missSeg.setAttribute('y1', fmt(p1.y));
+    el.missSeg.setAttribute('x2', fmt(p2.x)); el.missSeg.setAttribute('y2', fmt(p2.y));
+    el.missSeg.setAttribute('opacity', '1');
+    el.missDot1.setAttribute('cx', fmt(p1.x)); el.missDot1.setAttribute('cy', fmt(p1.y));
+    el.missDot2.setAttribute('cx', fmt(p2.x)); el.missDot2.setAttribute('cy', fmt(p2.y));
+    var mx = (p1.x+p2.x)/2, my = (p1.y+p2.y)/2;
+    el.missLab.setAttribute('x', fmt(mx-20)); el.missLab.setAttribute('y', fmt(my+34));
+    el.missLead.setAttribute('x1', fmt(mx-16)); el.missLead.setAttribute('y1', fmt(my+28));
+    el.missLead.setAttribute('x2', fmt(mx)); el.missLead.setAttribute('y2', fmt(my));
+    el.missLead.setAttribute('opacity', '0.75');
+    setText(el.missLab, 'misstxt', '错开 d = '+st.miss.toFixed(3)+' m');
+  } else {
+    el.missSeg.setAttribute('opacity', '0');
+    el.missDot1.setAttribute('cx', '-99'); el.missDot2.setAttribute('cx', '-99');
+    el.missLead.setAttribute('opacity', '0');
+    setText(el.missLab, 'misstxt', '已交于 P · d = 0.000 m');
+    el.missLab.setAttribute('x', fmt(SP0.x-14)); el.missLab.setAttribute('y', fmt(SP0.y+24));
+  }
+  /* C2 标签 */
+  setText(el.c2Lab, 'c2lab', 'C2 · 航向 κ 偏 '+st.e.toFixed(2)+'°');
+
+  /* 阶段标签 + 柔和聚焦 */
+  var si = Math.max(0, Math.min(STEPS.length-1, Math.floor(th/90)));
+  setText(el.stepTag, 'tag', STEPS[si].tag);
+  if(prev.si !== si){
+    prev.si = si;
+    HOT.forEach(function(id){ var n = document.getElementById(id); if(n) n.classList.remove('hot'); });
+    HOT_BY_STEP[si].forEach(function(id){ var n = document.getElementById(id); if(n) n.classList.add('hot'); });
+  }
+
+  /* 像片放大 */
+  var pp = imagePx(C2, pe, P0);
+  var px = IN_CX + pp.u*IN_K, py = IN_CY + pp.v*IN_K;
+  var itr = 'translate('+fmt(px)+','+fmt(py)+')';
+  if(prev.insP !== itr){
+    prev.insP = itr;
+    document.getElementById('insPred').setAttribute('transform', itr);
+    var v = document.getElementById('insVec');
+    v.setAttribute('x2', fmt(px)); v.setAttribute('y2', fmt(py));
+  }
+  setText(document.getElementById('insVal'), 'insV', 'r = '+st.rP.toFixed(2)+' px');
+
+  /* RMSE 曲线游标 */
+  var mx2 = fmt(chX(Math.min(KMAX, st.kf))), my2 = fmt(chY(st.rmse));
+  if(prev.math !== mx2+my2){
+    prev.math = mx2+my2;
+    var mk = document.getElementById('rmseMark');
+    mk.setAttribute('cx', mx2); mk.setAttribute('cy', my2);
+    var vl = document.getElementById('rmseVal');
+    vl.setAttribute('x', (+mx2 < CH.R-70) ? (+mx2+8) : (+mx2-8));
+    vl.setAttribute('y', Math.max(10, (+my2)-7));
+    vl.setAttribute('text-anchor', (+mx2 < CH.R-70) ? 'start' : 'end');
+  }
+  setText(document.getElementById('rmseVal'), 'rmseV', st.rmse < 0.01 ? st.rmse.toFixed(4) : st.rmse.toFixed(2));
+
+  /* 此刻的演算 */
+  setText(document.getElementById('mvE'), 'mvE', st.e.toFixed(3)+'°');
+  setText(document.getElementById('mvR'), 'mvR', st.rP.toFixed(2)+' px');
+  setText(document.getElementById('mvD'), 'mvD', st.miss.toFixed(3)+' m');
+  setText(document.getElementById('mvRm'), 'mvRm', (st.rmse < 0.01 ? st.rmse.toFixed(4) : st.rmse.toFixed(2))+' px');
+  /* P 点偏导：对 |r| 做中心差分（κ→0 时从单侧取斜率） */
+  var hh = 1e-3, eA = Math.max(st.e, hh), eB = Math.max(st.e-hh, 0);
+  var jr = (reprojPx(C2,P0,eA) - reprojPx(C2,P0,eB))/(eA-eB);
+  setText(document.getElementById('mvJ'), 'mvJ', (jr<0?'−':'+')+Math.abs(jr).toFixed(2)+' px/°');
+  var lamTxt = (st.lam >= 10 ? String(Math.round(st.lam)) : st.lam.toFixed(2)) + ' / ' + (Math.abs(st.delta) < 1e-4 ? '—' : (st.delta<0?'−':'+')+Math.abs(st.delta).toFixed(2)+'°');
+  setText(document.getElementById('mvLam'), 'mvLam', lamTxt);
+  setText(document.getElementById('mvK'), 'mvK', '第 '+(Math.round(st.kf*10)/10).toFixed(1)+' / '+KMAX+' 轮（记录 #'+st.k+'）');
+
+  return st;
+}
+
+/* ---------- 7. 播放控制（照搬模板脚手架） ---------- */
+var btn = document.getElementById('engBtn'), spd = document.getElementById('engSpd'), spdV = document.getElementById('engSpdV');
+var stepBar = document.getElementById('stepBar'), stepT = document.getElementById('stepT'), stepX = document.getElementById('stepX');
+var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mode = 'auto', run = !reduced, speed = 1, phase = 0, last = performance.now();
+var dots = [], stepIdx = -1;
+
+for(var s=0; s<STEPS.length; s++){
+  (function(n){
+    var b = document.createElement('button');
+    b.className = 'stepnode';
+    b.innerHTML = '<span class="dot">'+(n+1)+'</span><span class="lab2">'+STEPS[n].t+'</span>';
+    b.onclick = function(){ window.goStep(n); };
+    stepBar.appendChild(b); dots.push(b);
+  })(s);
+}
+function setAuto(on){
+  mode = 'auto'; run = on;
+  btn.textContent = on ? '暂停' : '播放';
+  if(on){
+    stepIdx = -1;
+    dots.forEach(function(d){ d.classList.remove('on'); });
+    stepT.textContent = '自动运转模式';
+    stepX.textContent = '点下方步骤点可切换到分步演示：8 个关键时刻，随你点击定格。';
+  }
+}
+window.goStep = function(i){
+  stepIdx = (i + STEPS.length) % STEPS.length;
+  mode = 'step'; run = false;
+  phase = STEPS[stepIdx].d / PHASE_MAX * PERIOD;
+  btn.textContent = '继续自动运转';
+  dots.forEach(function(d,n){ d.classList.toggle('on', n === stepIdx); });
+  stepT.textContent = '第 '+(stepIdx+1)+'/'+STEPS.length+' 步 · 相位 '+STEPS[stepIdx].d+'° · '+STEPS[stepIdx].t;
+  stepX.textContent = STEPS[stepIdx].x;
+  draw(STEPS[stepIdx].d);
+};
+btn.textContent = run ? '暂停' : '播放';
+btn.onclick = function(){
+  if(mode === 'step'){ setAuto(true); return; }
+  setAuto(!run);
+};
+spd.oninput = function(){ speed = parseFloat(spd.value); spdV.textContent = speed + '×'; };
+
+function tick(now){
+  var dt = Math.min(50, now - last); last = now;
+  if(run && mode === 'auto') phase = (phase + dt*speed) % PERIOD;
+  var th = phase / PERIOD * PHASE_MAX;
+  draw(th);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- 8. 部件点选高亮 + 自测 ---------- */
+document.querySelectorAll('.part').forEach(function(b){
+  b.onclick = function(){
+    var ids = PARTS[b.getAttribute('data-part')] || [];
+    ids.forEach(function(id){
+      var n = document.getElementById(id);
+      if(!n) return;
+      n.classList.add('hl');
+      setTimeout(function(){ n.classList.remove('hl'); }, 2200);
+    });
+    var labEl = document.getElementById('lab');
+    if(labEl && labEl.scrollIntoView) labEl.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+});
+var qz = document.getElementById('quiz');
+QUIZ.forEach(function(it, qi){
+  var d = document.createElement('div'); d.className = 'q';
+  var h = '<div class="qt">'+(qi+1)+'. '+it.q+'</div>';
+  it.opts.forEach(function(o, oi){ h += '<button class="opt" data-qi="'+qi+'" data-oi="'+oi+'">'+o+'</button>'; });
+  h += '<div class="exp">'+it.exp+'</div>';
+  d.innerHTML = h; qz.appendChild(d);
+});
+qz.addEventListener('click', function(e){
+  var b = e.target.closest('.opt'); if(!b) return;
+  var box = b.parentElement; if(box.classList.contains('done')) return;
+  box.classList.add('done');
+  var qi = +b.getAttribute('data-qi'), oi = +b.getAttribute('data-oi');
+  box.querySelectorAll('.opt').forEach(function(x){
+    var xi = +x.getAttribute('data-oi');
+    if(xi === QUIZ[qi].a) x.classList.add('right');
+    else if(x === b) x.classList.add('wrong');
+  });
+});
+
+/* ---------- 9. 启动 ---------- */
+var HOT_BY_STEP = [
+  ['cam2g','ghost2','missSeg','missLab'],
+  ['cam1g','cam2g','cam3g','ray1','ray2','ray3'],
+  ['P0dot','ghost2','ray1','ray2','ray3'],
+  ['missSeg','missLab','missDot1','missDot2'],
+  ['cam2g','ghost2'],
+  ['ray2','missSeg'],
+  ['cam2g','ray2'],
+  ['ptsG','P0dot','groundG']
+];
+var HOT = [];
+HOT_BY_STEP.forEach(function(arr){ arr.forEach(function(id){ if(HOT.indexOf(id) < 0 && id !== 'groundG') HOT.push(id); }); });
+
+buildScene();
+collectEls();
+buildChart();
+draw(0);
+if(reduced){ stepT.textContent = '已按系统「减少动态效果」暂停'; }
+requestAnimationFrame(tick);
+
+/* 调试 / QC 接口 */
+window.KS = {
+  S: { PERIOD: PERIOD, PHASE_MAX: PHASE_MAX, STEPS: STEPS, LM: LM, KMAX: KMAX },
+  reprojPx: reprojPx, missPoints: missPoints, missDist: function(e){ return missPoints(e).d; },
+  interAngle: interAngle, residualAt: residualAt, jacAt: jacAt, lmRun: lmRun,
+  stateAt: stateAt, iterFrac: iterFrac, OBS: OBS,
+  C1: C1, C2: C2, C3: C3, P0: P0, PTS: PTS, makePose: makePose, imagePx: imagePx, scr: scr,
+  phase: function(){ return phase; }, mode: function(){ return mode; }, run: function(){ return run; },
+  setPhase: function(th){ phase = th / PHASE_MAX * PERIOD; draw(th); },
+  ready: true
+};
+
+})();
+</script>
+</body>
+</html>
